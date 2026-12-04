@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, validModel,
+  DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay,
+  replayPaperSignals, trendConfirmationMinimum, validModel, wilsonInterval,
 } from "./adaptive-learner.mjs";
 
 const start = Date.UTC(2026, 0, 1);
@@ -30,6 +31,18 @@ test("model validation and paper identity include all selected indicators", () =
 
 test("self-healing backoff grows and caps at two minutes", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 99].map(recoveryDelay), [5_000, 15_000, 30_000, 60_000, 120_000, 120_000]);
+});
+
+test("Trend watch uses a two-thirds confirmation quorum while strict entries stay fully filtered", () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(trendConfirmationMinimum), [0, 1, 2, 2, 3]);
+});
+
+test("win-rate interval stays wide for small samples and is unavailable without closed trades", () => {
+  const small = wilsonInterval(8, 10);
+  const large = wilsonInterval(80, 100);
+  assert.ok(small[0] < 0.8 && small[1] > 0.8);
+  assert.ok(small[1] - small[0] > large[1] - large[0]);
+  assert.equal(wilsonInterval(0, 0), null);
 });
 
 test("learning keeps train, validation, and final test windows separate", () => {
@@ -69,4 +82,58 @@ test("live inspection ignores an unfinished candle and reports indicator context
   assert.ok(result.atr > 0);
   assert.equal(result.indicators.ema.startsWith("EMA 8/34"), true);
   assert.equal(result.confluence.selected, 2);
+});
+
+test("historical replay enters only on the candle after a closed-candle signal", () => {
+  const interval = 15 * 60_000;
+  const replayBars = (count, step, amplitude = 4) => Array.from({ length: count }, (_, i) => {
+    const close = 100 + i * 0.01 + amplitude * Math.sin(i / 5);
+    const prior = i ? 100 + (i - 1) * 0.01 + amplitude * Math.sin((i - 1) / 5) : close;
+    const openTime = start + i * step;
+    return {
+      openTime: new Date(openTime).toISOString(), open: prior,
+      high: Math.max(prior, close) + 0.1, low: Math.min(prior, close) - 0.1, close,
+    };
+  });
+  const base = replayBars(240, interval);
+  const higher = replayBars(80, 4 * interval, 2);
+  base.push({ ...base.at(-1), openTime: new Date(start + base.length * interval).toISOString(), isOpen: true });
+  const result = replayPaperSignals(base, higher, {
+    interval: "15m", higherInterval: "1h", signalMode: "trend",
+    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 1.5,
+      useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
+  });
+  assert.equal(result.status, "ready");
+  assert.ok(result.trades.length > 0);
+  for (const trade of result.trades) {
+    assert.ok(trade.openedAt > trade.signalAt);
+    assert.equal(trade.entry, base.find(row => Date.parse(row.openTime) === trade.openedAt).open);
+    assert.ok(["OPEN", "WIN", "LOSS", "FLAT"].includes(trade.result));
+  }
+  assert.equal(result.bars, 240);
+});
+
+test("incremental replay resumes saved positions after the last processed candle", () => {
+  const interval = 5 * 60_000;
+  const base = Array.from({ length: 120 }, (_, i) => ({
+    openTime: new Date(start + i * interval).toISOString(),
+    open: 100, high: 101, low: 99, close: 100,
+  }));
+  const higher = Array.from({ length: 40 }, (_, i) => ({
+    openTime: new Date(start + i * 15 * 60_000).toISOString(),
+    open: 100, high: 101, low: 99, close: 100,
+  }));
+  base[111] = { ...base[111], high: 106 };
+  const result = replayPaperSignals(base, higher, {
+    interval: "5m", higherInterval: "15m", signalMode: "strict", allowEntries: false,
+    fromTime: start + 110 * interval,
+    initialPositions: [{
+      side: "long", signalAt: start + 49 * interval, openedAt: start + 50 * interval,
+      entry: 100, stop: 95, target: 105, risk: 5,
+    }],
+  });
+  assert.equal(result.trades[0].exitReason, "TAKE PROFIT");
+  assert.equal(result.trades[0].closedAt, start + 112 * interval);
+  assert.deepEqual(result.openPositions, []);
+  assert.equal(result.pending, null);
 });
