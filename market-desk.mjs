@@ -119,6 +119,48 @@ export function t1GoldskySignals(rows, interval = "15m") {
   return events;
 }
 
+export function pairGoldskySignals(events) {
+  const pairs = [];
+  let entry = null;
+  const ordered = (Array.isArray(events) ? events : [])
+    .filter(event => event && ["BUY", "SELL"].includes(event.side))
+    .sort((a, b) => Number(a.timestamp_ms) - Number(b.timestamp_ms));
+  for (const event of ordered) {
+    const price = Number(event.price);
+    if (!Number.isFinite(price) || price <= 0) continue;
+    if (event.side === "BUY") {
+      if (!entry) entry = event;
+      continue;
+    }
+    if (!entry) continue;
+    const resultPct = 100 * (price - Number(entry.price)) / Number(entry.price);
+    pairs.push({ entry, exit: event, pnlPct: resultPct, result: resultPct > 0 ? "WIN" : resultPct < 0 ? "LOSS" : "FLAT" });
+    entry = null;
+  }
+  if (entry) pairs.push({ entry, exit: null, pnlPct: null, result: "OPEN" });
+  return pairs;
+}
+
+export function summarizeGoldskySignals(events) {
+  const pairs = pairGoldskySignals(events);
+  const closedPairs = pairs.filter(pair => pair.exit);
+  const wins = closedPairs.filter(pair => pair.result === "WIN");
+  const losses = closedPairs.filter(pair => pair.result === "LOSS");
+  const flats = closedPairs.filter(pair => pair.result === "FLAT");
+  const returnSumPct = closedPairs.reduce((sum, pair) => sum + pair.pnlPct, 0);
+  const gainsPct = wins.reduce((sum, pair) => sum + pair.pnlPct, 0);
+  const lossesPct = losses.reduce((sum, pair) => sum + Math.abs(pair.pnlPct), 0);
+  const closed = closedPairs.length;
+  return {
+    closed, wins: wins.length, losses: losses.length, flats: flats.length,
+    open: pairs.some(pair => !pair.exit) ? 1 : 0,
+    winRate: closed ? 100 * wins.length / closed : null,
+    returnSumPct,
+    averagePct: closed ? returnSumPct / closed : null,
+    profitFactor: lossesPct ? gainsPct / lossesPct : gainsPct ? Infinity : null,
+  };
+}
+
 function closedBars(rows) {
   return (Array.isArray(rows) ? rows : []).filter(row => row && row.isOpen !== true)
     .map(row => ({
@@ -779,6 +821,7 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   const bars = (chartRows || analysis?.bars || []).slice(-72), plan = analysis?.plan;
   const interval = el("market-interval").value;
   const goldsky = symbol === "BTCUSD" ? t1GoldskySignals(analysis?.bars || [], interval) : [];
+  renderGoldskyResults(symbol, interval, analysis?.bars || [], goldsky);
   const showGoldsky = symbol === "BTCUSD" && Boolean(analysis?.bars?.length);
   const goldskyLegend = el("goldsky-marker-legend");
   goldskyLegend.hidden = !showGoldsky;
@@ -900,6 +943,7 @@ function clearAnalysis(message = "Loading closed candles and current quote.") {
   el("market-chart").replaceChildren();
   el("market-chart").classList.remove("has-data");
   el("market-chart-empty").textContent = message;
+  renderGoldskyResults(state.symbol, el("market-interval").value, [], []);
   renderAutoPaperStatus();
 }
 
@@ -978,6 +1022,47 @@ function makeCell(title, detail, result = null) {
   return cell;
 }
 
+function renderGoldskyResults(symbol, interval, bars, events) {
+  const summary = summarizeGoldskySignals(events);
+  const available = symbol === "BTCUSD" && bars.length > 0;
+  const signedPct = value => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+  el("goldsky-closed").textContent = summary.closed;
+  el("goldsky-open").textContent = summary.open;
+  el("goldsky-wins").textContent = summary.wins;
+  el("goldsky-losses").textContent = summary.losses;
+  el("goldsky-flats").textContent = summary.flats;
+  el("goldsky-rate").textContent = summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`;
+  el("goldsky-return").textContent = signedPct(summary.returnSumPct);
+  el("goldsky-average").textContent = summary.averagePct === null ? "—" : signedPct(summary.averagePct);
+  el("goldsky-profit-factor").textContent = Number.isFinite(summary.profitFactor) ? summary.profitFactor.toFixed(2)
+    : summary.profitFactor === Infinity ? "∞" : "—";
+  el("goldsky-sample-summary").textContent = available
+    ? `T1 Goldsky sample (${symbol} · ${interval}): ${summary.closed} closed BUY→SELL pairs · ${summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`} wins · ${summary.open} open BUY.`
+    : `T1 Goldsky sample: waiting for BTCUSD ${interval} closed candles.`;
+  el("goldsky-note").textContent = available
+    ? `Only T1 Goldsky ALB markers from ${bars.length} loaded closed candles are counted. Pair returns use the BUY and SELL candle closes; gross return sum excludes fees, slippage, and position sizing. These are marker-based simulations, not saved or executed trades.`
+    : "Select BTCUSD and load closed candle history to see T1 Goldsky marker results. Paper-journal trades and the separate 5-minute EMA/ATR replay are excluded.";
+  const list = el("goldsky-results-list");
+  list.replaceChildren();
+  const pairs = pairGoldskySignals(events).slice(-30).reverse();
+  if (!pairs.length) {
+    const empty = document.createElement("div");
+    empty.className = "goldsky-results-empty";
+    empty.textContent = available ? "No T1 Goldsky BUY→SELL pair in this candle window yet." : "Select BTCUSD to load T1 Goldsky results.";
+    list.append(empty);
+  }
+  for (const pair of pairs) {
+    const row = document.createElement("article"), result = document.createElement("strong"), detail = document.createElement("small");
+    row.className = "goldsky-result-row";
+    row.dataset.result = pair.result.toLowerCase();
+    result.textContent = pair.exit ? `${pair.result} · ${signedPct(pair.pnlPct)}` : "OPEN BUY";
+    detail.textContent = `${localTime(pair.entry.at)} · BUY ${priceText(pair.entry.price, symbol, "Crypto")}`
+      + (pair.exit ? ` → ${localTime(pair.exit.at)} · SELL ${priceText(pair.exit.price, symbol, "Crypto")}` : " · awaiting SELL marker");
+    row.append(result, detail);
+    list.append(row);
+  }
+}
+
 function renderJournal() {
   const summary = summarizeJournal(state.journal);
   const robot = summary.robot;
@@ -1001,17 +1086,10 @@ function renderJournal() {
     : robot.profitFactor === Infinity ? "∞" : "—";
   el("robot-drawdown").textContent = `${robot.maxDrawdownR.toFixed(2)}R`;
   el("robot-note").textContent = robot.closed
-    ? `${robot.closed} automatic stop/target exits across this browser. ${robot.manualClosed} automatic entries were closed manually and are excluded from robot win rate. Manual entries and the historical gold study are also excluded. Current ${state.symbol} ${interval}: ${selectedRobot.closed} system exits, ${selectedRobot.open} open.`
+    ? `${robot.closed} automatic stop/target exits across this browser. ${robot.manualClosed} automatic entries were closed manually and are excluded from robot win rate. Current ${state.symbol} ${interval}: ${selectedRobot.closed} system exits, ${selectedRobot.open} open.`
     : robot.manualClosed
       ? `${robot.manualClosed} automatic entries were closed manually; no automatic stop/target result is available yet. Manual closes are tracked separately and excluded from robot win rate.`
       : `No automatic robot trades have closed at a stop or target yet. The robot follows ${state.symbol} ${interval} while this page is open and records each qualified closed-candle entry.`;
-  const selectedAverageR = selectedRobot.averageR === null ? "—" : `${selectedRobot.averageR > 0 ? "+" : ""}${selectedRobot.averageR.toFixed(2)}R`;
-  const selectedScore = selectedRobot.closed
-    ? `${selectedRobot.closed} closed · ${selectedRobot.winRate.toFixed(1)}% wins · ${selectedAverageR} average`
-    : selectedRobot.manualClosed ? `${selectedRobot.manualClosed} manually closed · waiting for a system exit`
-      : selectedRobot.open ? `${selectedRobot.open} open · waiting for the first robot result`
-      : `No robot results yet for ${state.symbol} ${interval}`;
-  el("auto-paper-summary").textContent = `Robot sample (${state.symbol} · ${interval}): ${selectedScore}`;
   const list = el("journal-list");
   list.replaceChildren();
   const trades = [...state.journal].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 100);
@@ -1335,9 +1413,13 @@ function bindControls() {
     renderHealingStatus();
   });
   el("paper-open").addEventListener("click", logPaperTrade);
-  el("robot-results-link").addEventListener("click", () => { el("tool-drawer").open = true; });
-  el("history-replay-link").addEventListener("click", () => {
+  el("goldsky-results-link").addEventListener("click", event => {
+    event.preventDefault();
     el("tool-drawer").open = true;
+    el("goldsky-performance").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  el("history-replay-link").addEventListener("click", () => {
+    el("research-drawer").open = true;
     el("historical-replay").open = true;
   });
   el("historical-replay").addEventListener("toggle", event => {
