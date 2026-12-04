@@ -22,9 +22,17 @@ jobs:
           node-version: "22"
       - name: Verify push implementation
         run: node --test push-worker.test.mjs
+      - name: Verify Cloudflare token
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "9106bdb0bc0e944c7784b8206b9c2338"
+          wranglerVersion: "4.136.3"
+          command: whoami
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: "9106bdb0bc0e944c7784b8206b9c2338"
-          command: deploy --config push-worker.toml
+          wranglerVersion: "4.136.3"
+          command: deploy --config push-worker.toml --log-level debug
