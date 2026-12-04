@@ -71,7 +71,7 @@
       const all=curve.flatMap(p=>[p.strategy,p.buy_hold]).map(Number).filter(Number.isFinite), min=Math.min(...all), max=Math.max(...all);
       const splitIndex=curve.findIndex(p=>p.date>=data.test_start);
       const x=splitIndex<0?null:42+splitIndex*700/Math.max(curve.length-1,1);
-      svg.innerHTML=`<line class="axis" x1="42" y1="170" x2="742" y2="170"/><line class="axis" x1="42" y1="16" x2="42" y2="170"/><path class="train" d="${linePath(curve.map(p=>Number(p.strategy)),min,max)}"/><path class="hold" d="${linePath(curve.map(p=>Number(p.buy_hold)),min,max)}"/>${x===null?"":`<line class="split" x1="${x}" y1="12" x2="${x}" y2="170"/><text x="${Math.min(x+6,660)}" y="13">test starts</text>`}<text x="42" y="194">${date(curve[0].date)}</text><text x="742" y="194" text-anchor="end">${date(curve[curve.length-1].date)}</text><text x="42" y="11">$${Math.round(max).toLocaleString()}</text><text x="42" y="188">$${Math.round(min).toLocaleString()}</text>`;
+      svg.innerHTML=`<line class="axis" x1="42" y1="170" x2="742" y2="170"/><line class="axis" x1="42" y1="16" x2="42" y2="170"/><path class="train" d="${linePath(curve.map(p=>Number(p.strategy)),min,max)}"/><path class="hold" d="${linePath(curve.map(p=>Number(p.buy_hold)),min,max)}"/>${x===null?"":`<line class="split" x1="${x}" y1="12" x2="${x}" y2="170"/><text x="${Math.min(x+6,660)}" y="13">test starts</text>`}<text x="42" y="194">${date(curve[0].date)}</text><text x="742" y="194" text-anchor="end">${date(curve[curve.length-1].date)}</text><text x="42" y="11">$${Math.round(max).toLocaleString()}</text>`;
     }
     async function loadData() {
       byId("refresh").disabled=true;
