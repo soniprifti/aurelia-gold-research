@@ -109,14 +109,14 @@
           <label>Subcategory<select id="asset-category"></select></label>
           <label class="market-search">Search<input id="asset-search" type="search" placeholder="Name or symbol" autocomplete="off"></label>
           <label>Instrument<select id="asset-symbol" aria-label="Choose instrument"></select></label>
-          <label>Interval<select id="market-interval"><option value="1m">1 minute · live</option><option value="5m">5 minutes · live</option><option value="15m" selected>15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
+          <label>Interval<select id="market-interval"><option value="1m">1 minute · live</option><option value="5m" selected>5 minutes · live</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
           <button class="market-refresh" id="market-refresh" type="button">Refresh analysis</button>
         </div>
         <div class="market-layout">
           <article class="market-chart-panel" aria-labelledby="instrument-title">
             <header class="market-chart-head"><div><h3 id="instrument-title">BTCUSD</h3><p id="instrument-meta">Waiting for live candles</p></div><div class="live-price"><span>LIVE MID</span><strong id="market-price">—</strong><small id="market-price-meta">No quote yet</small></div></header>
             <div class="market-chart-wrap"><svg id="market-chart" class="market-chart" viewBox="0 0 960 390" role="img" aria-label="Recent market candles with suggested entry, stop, and target levels"></svg><div class="market-chart-empty" id="market-chart-empty">Select an active instrument to load market data.</div></div>
-            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Live forming candle · signal waits for close</span></div>
+            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Live forming candle · signal waits for close</span><span id="goldsky-marker-legend" hidden>Goldsky BUY/SELL markers · BTCUSD 5m</span></div>
           </article>
           <aside class="plan-panel" aria-labelledby="plan-title" aria-live="polite">
             <div class="plan-top"><div><span class="micro-label">Current signal · updates automatically</span><h3 id="plan-title">Reading trend alignment</h3></div><span id="plan-bias" class="plan-bias" data-side="none">WAIT</span></div>
@@ -273,7 +273,7 @@
     loadData();setInterval(loadData,60*60*1000);
   </script>
   <script type="module" src="./app-shell.mjs"></script>
-  <script type="module" src="./market-desk.mjs"></script>
-  <script type="module" src="./goldsky-monitor.mjs?v=goldsky-5m"></script>
+  <script type="module" src="./market-desk.mjs?v=goldsky-overlay"></script>
+  <script type="module" src="./goldsky-monitor.mjs?v=goldsky-overlay"></script>
 </body>
 </html>

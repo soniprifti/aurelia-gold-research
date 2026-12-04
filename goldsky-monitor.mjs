@@ -255,6 +255,9 @@ async function refreshMonitor() {
     baseBars = base;
     latestQuote = quote ? { ...quote, localReceivedAt: Date.now() } : null;
     saveState();
+    window.dispatchEvent(new CustomEvent("aurelia:goldsky-events", { detail: {
+      symbol: CONFIG.symbol, interval: CONFIG.timeframe, events: modelState.events,
+    } }));
     if (wasInitialized) {
       for (const event of modelState.events.filter(row => !previousEvents.has(`${row.timestamp_ms}:${row.side}`))) {
         window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {

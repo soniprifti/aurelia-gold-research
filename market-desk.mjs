@@ -221,7 +221,7 @@ const state = {
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
-  signalMode: readSignalMode(), signalWatch: { key: "", side: "none" },
+  signalMode: readSignalMode(), signalWatch: { key: "", side: "none" }, goldskySignals: null,
   recovery: { timer: null, dueAt: 0, attempts: 0, lastError: "", retryAction: null },
   learning: { marketKey: "", signature: "", model: null, result: null, busy: false },
 };
@@ -540,6 +540,9 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   const svg = el("market-chart"), empty = el("market-chart-empty");
   svg.replaceChildren();
   const bars = (chartRows || analysis?.bars || []).slice(-72), plan = analysis?.plan;
+  const goldsky = state.goldskySignals;
+  const showGoldsky = goldsky?.symbol === symbol && goldsky.interval === el("market-interval").value;
+  el("goldsky-marker-legend").hidden = !showGoldsky;
   const compact = matchMedia("(max-width: 680px)").matches;
   svg.setAttribute("viewBox", `0 0 ${compact ? 700 : 960} 390`);
   if (bars.length < 2) {
@@ -573,6 +576,22 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
     group.append(svgEl("rect", { x: x - bodyWidth / 2, y: topY, width: bodyWidth, height, class: up ? "candle-up" : "candle-down", rx: 0.6 }));
     svg.append(group);
   });
+  if (showGoldsky) {
+    const visible = new Map(bars.map((bar, index) => [Number(bar.time), { bar, index }]));
+    for (const event of goldsky.events) {
+      const row = visible.get(Number(event.timestamp_ms));
+      if (!row || !["BUY", "SELL"].includes(event.side)) continue;
+      const buy = event.side === "BUY", x = left + (row.index + 0.5) * step;
+      const markerY = Math.max(top + 7, Math.min(bottom - 7, y(buy ? row.bar.low : row.bar.high) + (buy ? 9 : -9)));
+      const points = buy
+        ? `M${x},${markerY - 5} L${x - 5},${markerY + 4} L${x + 5},${markerY + 4} Z`
+        : `M${x - 5},${markerY - 4} L${x + 5},${markerY - 4} L${x},${markerY + 5} Z`;
+      const marker = svgEl("g", { class: `goldsky-marker ${buy ? "buy" : "sell"}` });
+      marker.append(svgEl("title", {}, `Goldsky ${event.side} · ${localTime(event.at)} · ${priceText(event.price, symbol, type)} · ${event.trigger.replaceAll("_", " ")}`));
+      marker.append(svgEl("path", { d: points, fill: buy ? "#72f2c1" : "#ff867c", stroke: "#07100e", "stroke-width": 1 }));
+      svg.append(marker);
+    }
+  }
   const labels = [[plan?.entry, "entry", "ENTRY"], [plan?.stop, "stop", "STOP"], [plan?.target, "target", "TARGET"], [quoteIsFresh(quote) ? Number(quote.mid) : null, "current", "LIVE"]]
     .filter(([value]) => Number.isFinite(value))
     .map(([value, cls, label]) => ({ value, cls, label, levelY: y(value) }))
@@ -1044,6 +1063,13 @@ function initMarketDesk() {
     }
   });
   window.addEventListener("aurelia:refresh-live", loadAnalysis);
+  window.addEventListener("aurelia:goldsky-events", event => {
+    const signals = event.detail;
+    if (!signals || !Array.isArray(signals.events)) return;
+    state.goldskySignals = signals;
+    if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
+      liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
+  });
   window.addEventListener("resize", () => {
     if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
       liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
