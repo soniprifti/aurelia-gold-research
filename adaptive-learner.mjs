@@ -156,8 +156,11 @@ export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, 
   const active = [selected.useMacd && macdDirection === bias, selected.useRsi && rsiDirection === bias,
     selected.useHigherTimeframe && higherDirection === bias, selected.useBollinger && bollingerDirection === bias].filter(Boolean).length;
   const required = [selected.useMacd, selected.useRsi, selected.useHigherTimeframe, selected.useBollinger].filter(Boolean).length;
+  const allAligned = active === required && bias !== "neutral";
   return {
-    signalSide: signalAt(features, index, selected) || "none", bias, atr: features.atr[index],
+    signalSide: signalAt(features, index, selected) || "none",
+    watchSide: allAligned ? (bias === "bullish" ? "long" : "short") : "none",
+    bias, atr: features.atr[index],
     lastClosedBar: bars[index], indicators: {
       ema: `EMA ${selected.fast}/${selected.slow} ${bias}`,
       macd: `${macdDirection} · ${features.macdHistogram[index].toPrecision(4)}`,
@@ -165,7 +168,7 @@ export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, 
       higher: `Higher-timeframe ${higherDirection}`,
       bollinger: `Bollinger ${bollingerDirection}`,
     },
-    confluence: { aligned: active, selected: required },
+    confluence: { aligned: active, selected: required, allAligned },
   };
 }
 
