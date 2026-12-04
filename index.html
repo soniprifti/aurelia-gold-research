@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070a0e">
   <meta name="description" content="Aurelia Lab combines historical gold research with live crypto and forex analysis and a local paper-trade journal.">
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="manifest" href="./manifest.json" type="application/manifest+json">
   <link rel="apple-touch-icon" href="./icon-512.png">
-  <title>Aurelia Lab | Multi-Market Research</title>
+  <title>Aurelia | Market Signals</title>
   <style>
     :root{color-scheme:dark;--bg:#070a0e;--panel:#0d1319;--panel2:#101920;--line:#202c34;--ink:#eef4f2;--muted:#87959d;--soft:#b2c0c2;--mint:#72f2c1;--gold:#e8bb70;--red:#ff867c;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--sans:"Space Grotesk",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 76% -10%,#16332f 0,transparent 32%),radial-gradient(ellipse at 4% 28%,#12202c 0,transparent 30%),var(--bg);color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh}
@@ -239,7 +239,7 @@
         byId("updated").textContent="SNAPSHOT UNAVAILABLE";byId("verdict").textContent="Could not load the latest research snapshot.";
         byId("verdict-note").textContent="The page will keep its verified labels; try again after the data file is available.";
         byId("chart").hidden=true;byId("chart-empty").hidden=false;
-      } finally {button.disabled=false;button.textContent="Refresh snapshot";}
+      } finally {button.disabled=false;button.textContent="Refresh data";}
     }
     const btcEndpoint=byId("btc-endpoint"),btcPill=byId("btc-status");
     const money=(n)=>n!==null&&n!==undefined&&Number.isFinite(Number(n))?new Intl.NumberFormat(undefined,{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(n)):"—";
