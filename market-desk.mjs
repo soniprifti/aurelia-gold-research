@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, validModel } from "./adaptive-learner.mjs";
+import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, validModel } from "./adaptive-learner.mjs";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
@@ -85,6 +85,38 @@ function rollingMean(values, length) {
     if (sample.every(Number.isFinite)) result[i] = sample.reduce((sum, value) => sum + value, 0) / length;
   }
   return result;
+}
+
+// Reimplements the user's MPL-2.0 T1 Goldsky ALB defaults on confirmed chart candles.
+export function t1GoldskySignals(rows, interval = "15m") {
+  const bars = closedBars(rows);
+  if (bars.length < 10) return [];
+  const closes = bars.map(bar => bar.close);
+  const temaLine = tema(closes, 8);
+  const macdFast = ema(closes, 8), macdSlow = ema(closes, 14);
+  const macdLine = macdFast.map((value, index) => value - macdSlow[index]);
+  const macdSignal = rollingMean(macdLine, 9);
+  const events = [];
+  let lastTran = false, buyPrice = 0;
+  const barDuration = INTERVAL_MS[interval] || 0;
+  for (let index = 1; index < bars.length; index++) {
+    if (![temaLine[index - 1], temaLine[index], macdLine[index], macdSignal[index]].every(Number.isFinite)) continue;
+    const rising = temaLine[index] >= temaLine[index - 1];
+    const falling = !rising;
+    const macdBullish = macdLine[index] >= macdSignal[index];
+    if (rising && !lastTran && macdBullish) {
+      const bar = bars[index];
+      buyPrice = bar.close;
+      lastTran = true;
+      events.push({ side: "BUY", timestamp_ms: bar.time, at: new Date(bar.time + barDuration).toISOString(), price: bar.close, trigger: "tema_rising_macd_bullish", color: "#0028ff" });
+    } else if (falling && lastTran && !macdBullish) {
+      const bar = bars[index];
+      const color = bar.close > buyPrice ? "#ff0000" : "#000000";
+      lastTran = false;
+      events.push({ side: "SELL", timestamp_ms: bar.time, at: new Date(bar.time + barDuration).toISOString(), price: bar.close, trigger: "tema_falling_macd_bearish", color });
+    }
+  }
+  return events;
 }
 
 function closedBars(rows) {
@@ -181,10 +213,13 @@ export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
   const rewardRisk = learnedModel ? model.rewardRisk : (Number(options.rewardRisk) || 2);
   const plan = buildPlan(planSide, quote, atr, stopAtrMultiple, rewardRisk);
   const sideLabel = side => side === "long" ? "Bullish" : "Bearish";
+  const confirmationStatus = readout.confluence.selected
+    ? `${readout.confluence.aligned}/${readout.confluence.selected} selected confirmations align (minimum ${readout.confluence.minimum})`
+    : "no extra confirmations selected; EMA bias only";
   const reason = !quoteIsFresh(quote) ? "The latest quote is stale or the market is closed."
     : requested !== "auto" && signalSide === "none" ? `Hypothetical ${requested} scenario only; no fresh EMA crossover is active.`
-      : signalMode === "trend" && watchSide !== "none" ? `${sideLabel(watchSide)} trend watch. ${readout.confluence.aligned}/${readout.confluence.selected} selected confirmations align; wait for a closed-candle price confirmation.`
-        : signalMode === "trend" ? `No aligned trend watch. ${readout.confluence.aligned}/${readout.confluence.selected} selected confirmations align with the ${readout.bias} bias.`
+      : signalMode === "trend" && watchSide !== "none" ? `${sideLabel(watchSide)} trend watch. ${confirmationStatus}; wait for a closed-candle price confirmation.`
+        : signalMode === "trend" ? `No aligned trend watch. ${confirmationStatus} with the ${readout.bias} bias.`
           : signalSide === "none" ? "No fresh EMA crossover trigger. Switch to Trend watch for the current directional bias."
             : `${sideLabel(signalSide)} EMA ${model.fast}/${model.slow} cross confirmed by the selected indicators.`;
   return { bars, higher, quote, atr, signalSide, watchSide, signalMode, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
@@ -247,6 +282,56 @@ export function summarizeJournal(trades) {
   };
 }
 
+export function reconcileBackgroundPaperTrades(trades, events) {
+  const rows = Array.isArray(trades) ? [...trades] : [];
+  let changed = false;
+  const locate = event => rows.find(trade => trade.id === event.sourceId) || rows.find(trade => {
+    if (trade.automatic !== true || trade.symbol !== event.symbol || trade.interval !== event.interval
+      || trade.side.toLowerCase() !== event.side) return false;
+    return Number(String(trade.signalId || "").split(":")[2]) === Number(event.signalAt);
+  });
+  const makeTrade = event => ({
+    id: event.sourceId || `background:${event.symbol}:${event.interval}:${event.signalAt}:${event.side}`,
+    symbol: event.symbol, description: event.symbol, assetClass: "Crypto", side: event.side.toUpperCase(),
+    entry: Number(event.entry), stop: Number(event.stop), target: Number(event.target), interval: event.interval,
+    signalId: `${event.symbol}:${event.interval}:${event.signalAt}:${event.side}:background`,
+    signalType: event.source === "browser" ? "existing paper position" : "background replay",
+    automatic: event.source !== "browser", learningKey: "",
+    openedAt: new Date(Number(event.openedAt)).toISOString(), status: "OPEN",
+    exit: null, closedAt: null, pnlR: null, pnlPct: null, exitReason: null,
+  });
+  const ordered = [...(Array.isArray(events) ? events : [])].sort((a, b) => Number(a.time) - Number(b.time));
+  for (const event of ordered) {
+    if (!["ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(event.type) || !event.sourceId) continue;
+    let trade = locate(event);
+    if (event.type === "ENTRY") {
+      if (!trade && Number.isFinite(Number(event.entry)) && Number.isFinite(Number(event.stop)) && Number.isFinite(Number(event.target))) {
+        trade = makeTrade(event);
+        rows.push(trade);
+        changed = true;
+      }
+      continue;
+    }
+    if (!trade && Number.isFinite(Number(event.entry)) && Number.isFinite(Number(event.stop)) && Number.isFinite(Number(event.target))) {
+      trade = makeTrade(event);
+      rows.push(trade);
+      changed = true;
+    }
+    if (!trade || trade.status !== "OPEN") continue;
+    const exit = Number(event.exit), entry = Number(trade.entry), risk = Math.abs(entry - Number(trade.stop));
+    if (![exit, entry, risk].every(Number.isFinite) || risk <= 0) continue;
+    const direction = trade.side === "LONG" ? 1 : -1;
+    Object.assign(trade, {
+      exit, closedAt: new Date(Number(event.time)).toISOString(), status: "CLOSED",
+      pnlPct: 100 * direction * (exit - entry) / entry,
+      pnlR: direction * (exit - entry) / risk,
+      exitReason: event.type === "TAKE_PROFIT" ? "TAKE PROFIT" : "STOP LOSS",
+    });
+    changed = true;
+  }
+  return { trades: rows, changed };
+}
+
 const el = id => document.getElementById(id);
 const svgEl = (name, attrs = {}, text = "") => {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -267,7 +352,8 @@ const state = {
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
-  signalMode: readSignalMode(), signalWatch: { key: "", side: "none" }, goldskySignals: null,
+  historicalReplay: { signature: "", result: null },
+  signalMode: readSignalMode(),
   recovery: { timer: null, dueAt: 0, attempts: 0, lastError: "", retryAction: null },
   learning: { marketKey: "", signature: "", model: null, result: null, busy: false },
 };
@@ -365,13 +451,32 @@ function applyAnalysis() {
     liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
   if (state.analysis.readout) {
     const options = getOptions();
-    const model = validModel(options.model) ? options.model : { ...DEFAULT_MODEL, ...options.indicators };
+    const model = validModel(options.model) ? options.model : {
+      ...DEFAULT_MODEL, ...options.indicators,
+      stopAtrMultiple: options.stopAtrMultiple, rewardRisk: options.rewardRisk,
+    };
     window.dispatchEvent(new CustomEvent("aurelia:push-config", { detail: {
       symbol: state.symbol,
       interval: options.interval,
       mode: state.signalMode,
       model,
-      currentSide: currentNotificationSide(),
+      autoPaperEnabled: state.autoPaper.enabled,
+      direction: options.direction,
+      positions: state.journal.filter(trade => trade.status === "OPEN" && trade.symbol === state.symbol).map(trade => {
+        const openedAt = Date.parse(trade.openedAt);
+        const signalTime = Number(String(trade.signalId || "").split(":")[2]);
+        return {
+          sourceId: trade.id,
+          side: trade.side.toLowerCase(),
+          signalAt: Number.isFinite(signalTime) && signalTime > 0 ? signalTime : openedAt,
+          openedAt,
+          entry: trade.entry,
+          stop: trade.stop,
+          target: trade.target,
+          risk: Math.abs(Number(trade.entry) - Number(trade.stop)),
+        };
+      }),
+      currentSide: state.analysis.signalSide,
       lastBarTime: Number(state.analysis.lastClosedBar?.time) || null,
     } }));
   }
@@ -464,6 +569,87 @@ function runLearning(force = false) {
   state.learning.busy = false;
   renderLearning();
   applyAnalysis();
+  runHistoricalReplay();
+}
+
+function renderHistoricalReplay() {
+  const result = state.historicalReplay.result;
+  const list = el("history-replay-list");
+  list.replaceChildren();
+  if (!result) {
+    el("historical-replay-summary").textContent = `Historical replay (${state.symbol} · ${el("market-interval").value}): loading available candle history.`;
+    el("history-replay-context").textContent = "The replay uses this market's closed candles and the selected signal settings.";
+    el("history-replay-status").textContent = "Waiting for closed candles.";
+    for (const id of ["history-closed", "history-open", "history-wins", "history-losses", "history-win-rate", "history-win-range", "history-average-r", "history-profit-factor", "history-drawdown"]) el(id).textContent = "—";
+    return;
+  }
+  const summary = result.summary;
+  if (result.status !== "ready" || !summary) {
+    el("historical-replay-summary").textContent = `Historical replay (${state.symbol} · ${el("market-interval").value}): not enough candle history yet.`;
+    el("history-replay-context").textContent = `Loaded ${result.bars} closed base candles and ${result.higherBars} higher-timeframe candles; need at least 40 and 20.`;
+    el("history-replay-status").textContent = "No trades simulated because there is not enough indicator history.";
+    for (const id of ["history-closed", "history-open", "history-wins", "history-losses", "history-win-rate", "history-win-range", "history-average-r", "history-profit-factor", "history-drawdown"]) el(id).textContent = "—";
+    return;
+  }
+  const rate = summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`;
+  const rateRange = summary.winRate95 ? `${(summary.winRate95[0] * 100).toFixed(0)}–${(summary.winRate95[1] * 100).toFixed(0)}%` : "—";
+  const profitFactor = Number.isFinite(summary.profitFactor) ? summary.profitFactor.toFixed(2)
+    : summary.profitFactor === Infinity ? "∞" : "—";
+  const averageR = summary.averageR === null ? "—" : `${summary.averageR > 0 ? "+" : ""}${summary.averageR.toFixed(2)}R`;
+  el("history-closed").textContent = summary.closed;
+  el("history-open").textContent = summary.open;
+  el("history-wins").textContent = summary.wins;
+  el("history-losses").textContent = summary.losses;
+  el("history-win-rate").textContent = rate;
+  el("history-win-range").textContent = rateRange;
+  el("history-average-r").textContent = averageR;
+  el("history-profit-factor").textContent = profitFactor;
+  el("history-drawdown").textContent = `${summary.maxDrawdownR.toFixed(2)}R`;
+  el("history-replay-context").textContent = `${result.bars} closed ${el("market-interval").value} candles from ${localTime(result.startAt)} to ${localTime(result.endAt)}. ${result.mode === "trend" ? "Trend breakout" : "Strict crossover"} rules; entry at next candle open; if stop and target both hit in one candle, stop is counted first. Includes ${result.costPct.toFixed(2)}% assumed round-trip cost. The approximate 95% range is descriptive only and may understate uncertainty because trades are time-dependent and rules were selected.`;
+  const sample = summary.closed
+    ? `${summary.closed} closed · ${summary.wins} wins · ${summary.losses} losses · ${rate} win rate · approx. 95% range ${rateRange} · ${summary.open} open`
+    : `${summary.total} historical entries · ${summary.open} still open · no closed result yet`;
+  el("historical-replay-summary").textContent = `Historical replay (${state.symbol} · ${el("market-interval").value}): ${sample}`;
+  el("history-replay-status").textContent = summary.total
+    ? `Showing all ${result.trades.length} simulated entries. These candle-replay results are separate from the saved paper trades below.`
+    : "No qualifying historical entries for these signal settings and candles.";
+  const asset = selectedAsset();
+  for (const trade of [...result.trades].reverse()) {
+    const row = document.createElement("article");
+    const isOpen = trade.status === "OPEN";
+    row.className = "history-trade";
+    row.dataset.result = trade.result.toLowerCase();
+    const outcome = isOpen ? `OPEN · ${trade.unrealizedR > 0 ? "+" : ""}${trade.unrealizedR.toFixed(2)}R` : trade.result;
+    const returnText = isOpen
+      ? `Unrealized ${trade.unrealizedPct > 0 ? "+" : ""}${trade.unrealizedPct.toFixed(2)}%`
+      : `${trade.pnlPct > 0 ? "+" : ""}${trade.pnlPct.toFixed(2)}% · ${trade.pnlR > 0 ? "+" : ""}${trade.pnlR.toFixed(2)}R`;
+    row.append(
+      makeCell(`${trade.side.toUpperCase()} · ${outcome}`, `Signal ${localTime(trade.signalAt)} · entry ${localTime(trade.openedAt)}`, true),
+      makeCell("ENTRY", priceText(trade.entry, state.symbol, asset?.type)),
+      makeCell(isOpen ? "STOP / TARGET" : trade.exitReason, isOpen
+        ? `${priceText(trade.stop, state.symbol, asset?.type)} / ${priceText(trade.target, state.symbol, asset?.type)}`
+        : `${priceText(trade.exit, state.symbol, asset?.type)} · ${localTime(trade.closedAt)}`),
+      makeCell("RESULT", returnText, true),
+    );
+    list.append(row);
+  }
+}
+
+function runHistoricalReplay(force = false) {
+  if (!state.bars.length || !state.higherBars.length) return renderHistoricalReplay();
+  const options = getOptions(), interval = options.interval, higherInterval = higherTimeframeFor(interval);
+  const model = validModel(options.model) ? options.model : {
+    ...DEFAULT_MODEL, ...options.indicators,
+    stopAtrMultiple: options.stopAtrMultiple, rewardRisk: options.rewardRisk,
+  };
+  const base = closedBars(state.bars), higher = closedBars(state.higherBars);
+  const signature = `${state.symbol}:${interval}:${state.signalMode}:${base.length}:${base.at(-1)?.time}:${higher.at(-1)?.time}:${JSON.stringify(model)}`;
+  if (!force && signature === state.historicalReplay.signature) return;
+  state.historicalReplay.signature = signature;
+  state.historicalReplay.result = replayPaperSignals(state.bars, state.higherBars, {
+    interval, higherInterval, signalMode: state.signalMode, model, maxOpenPositions: MAX_OPEN_AUTO_PAPER,
+  });
+  renderHistoricalReplay();
 }
 
 function renderHealingStatus() {
@@ -570,7 +756,9 @@ function renderQuoteAndPlan() {
     node.dataset.state = enabled ? /bullish/.test(text) ? "bullish" : /bearish/.test(text) ? "bearish" : "neutral" : "off";
   }
   const { aligned, selected: selectedCount } = readout.confluence;
-  el("scenario-confluence").textContent = `${aligned}/${selectedCount} selected confirmations align with ${readout.bias}; this is not a probability.`;
+  el("scenario-confluence").textContent = selectedCount
+    ? `${aligned}/${selectedCount} selected align; Trend watch needs ${readout.confluence.minimum} · ${readout.bias} bias`
+    : `EMA-only ${readout.bias} bias · no extra confirmations selected`;
   el("scenario-trigger").textContent = isEntrySignal
     ? `${selectedSide === "long" ? "Bullish" : "Bearish"} entry cross confirmed on the latest closed candle.`
     : isWatch ? `Trend watch active. Wait for ${priceTrigger} before treating this as a trigger.`
@@ -589,9 +777,12 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   const svg = el("market-chart"), empty = el("market-chart-empty");
   svg.replaceChildren();
   const bars = (chartRows || analysis?.bars || []).slice(-72), plan = analysis?.plan;
-  const goldsky = state.goldskySignals;
-  const showGoldsky = goldsky?.symbol === symbol && goldsky.interval === el("market-interval").value;
-  el("goldsky-marker-legend").hidden = !showGoldsky;
+  const interval = el("market-interval").value;
+  const goldsky = symbol === "BTCUSD" ? t1GoldskySignals(analysis?.bars || [], interval) : [];
+  const showGoldsky = symbol === "BTCUSD" && Boolean(analysis?.bars?.length);
+  const goldskyLegend = el("goldsky-marker-legend");
+  goldskyLegend.hidden = !showGoldsky;
+  goldskyLegend.textContent = `T1 Goldsky ALB BUY/SELL · BTCUSD ${interval}`;
   const compact = matchMedia("(max-width: 680px)").matches;
   svg.setAttribute("viewBox", `0 0 ${compact ? 700 : 960} 390`);
   if (bars.length < 2) {
@@ -636,8 +827,8 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
         ? `M${x},${markerY - 5} L${x - 5},${markerY + 4} L${x + 5},${markerY + 4} Z`
         : `M${x - 5},${markerY - 4} L${x + 5},${markerY - 4} L${x},${markerY + 5} Z`;
       const marker = svgEl("g", { class: `goldsky-marker ${buy ? "buy" : "sell"}` });
-      marker.append(svgEl("title", {}, `Goldsky ${event.side} · ${localTime(event.at)} · ${priceText(event.price, symbol, type)} · ${event.trigger.replaceAll("_", " ")}`));
-      marker.append(svgEl("path", { d: points, fill: buy ? "#72f2c1" : "#ff867c", stroke: "#07100e", "stroke-width": 1 }));
+      marker.append(svgEl("title", {}, `T1 Goldsky ALB ${event.side} · ${localTime(event.at)} · ${priceText(event.price, symbol, type)} · ${event.trigger.replaceAll("_", " ")}`));
+      marker.append(svgEl("path", { d: points, fill: event.color, stroke: buy ? "#07100e" : "#ff867c", "stroke-width": 1 }));
       svg.append(marker);
     }
   }
@@ -725,7 +916,8 @@ async function loadAnalysis() {
   if (marketChanged) {
     Object.assign(state.learning, { marketKey, signature: "", model: null, result: null });
     state.autoPaper.initialized = false;
-    state.signalWatch = { key: marketKey, side: "none" };
+    state.historicalReplay = { signature: "", result: null };
+    renderHistoricalReplay();
     renderLearning();
   }
   const button = el("market-refresh");
@@ -752,6 +944,7 @@ async function loadAnalysis() {
     applyAnalysis();
     clearRecovery();
     runLearning();
+    runHistoricalReplay();
     processAutoPaperSignal();
   } catch (error) {
     if (requestId !== state.requestId) return;
@@ -834,12 +1027,15 @@ function renderJournal() {
     const result = trade.status === "OPEN" ? "open" : pnl > 0 ? "win" : pnl < 0 ? "loss" : "flat";
     row.className = "journal-row";
     row.dataset.result = result;
+    const pnlR = trade.status === "OPEN" ? null : tradeResultR(trade);
+    const outcome = trade.status === "OPEN" ? "OPEN"
+      : `${pnl > 0 ? "WIN" : pnl < 0 ? "LOSS" : "FLAT"} ${pnl > 0 ? "+" : ""}${pnl.toFixed(2)}%${Number.isFinite(pnlR) ? ` · ${pnlR > 0 ? "+" : ""}${pnlR.toFixed(2)}R` : ""}`;
     row.append(
-      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? "AUTO PAPER · " : ""}${trade.description} · ${localTime(trade.openedAt)}`),
+      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `AUTO PAPER · ${trade.signalType || "signal"} · ` : ""}${trade.description} · ${localTime(trade.openedAt)}`),
       makeCell(`${trade.side.toUpperCase()} · ${trade.status}`, `Entry ${priceText(trade.entry, trade.symbol, trade.assetClass)}`),
       makeCell("STOP", priceText(trade.stop, trade.symbol, trade.assetClass)),
       makeCell("TARGET", priceText(trade.target, trade.symbol, trade.assetClass)),
-      makeCell(trade.status === "OPEN" ? "OPEN" : `${pnl > 0 ? "WIN" : pnl < 0 ? "LOSS" : "FLAT"} ${pnl > 0 ? "+" : ""}${pnl.toFixed(2)}%`, trade.status === "OPEN" ? "Waiting for a level" : `${trade.exitReason} · ${localTime(trade.closedAt)}`, true),
+      makeCell(outcome, trade.status === "OPEN" ? "Waiting for a level" : `${trade.exitReason} · ${localTime(trade.closedAt)}`, true),
     );
     if (trade.status === "OPEN") {
       const close = document.createElement("button");
@@ -882,11 +1078,14 @@ function recordPaperTrade(plan, automatic = false, metadata = {}) {
     openedAt: new Date().toISOString(), status: "OPEN", exit: null, closedAt: null, pnlR: null,
     pnlPct: null, exitReason: null,
   });
+  if (automatic) announceTradeEvent("ENTRY", state.journal.at(-1),
+    `${plan.side.toUpperCase()} paper entry at ${priceText(plan.entry, state.symbol, asset.type)}`);
   saveJournal();
   renderJournal();
   setFeedStatus("live", automatic ? "AUTO PAPER ENTRY SAVED" : "PAPER TRADE SAVED IN THIS BROWSER");
   if (automatic) state.autoPaper.message = `AUTO PAPER · ${plan.side.toUpperCase()} POSITION OPEN`;
   renderAutoPaperStatus();
+  applyAnalysis();
   return true;
 }
 
@@ -894,18 +1093,28 @@ function logPaperTrade() {
   recordPaperTrade(state.analysis?.plan, false);
 }
 
-function announceSignal(side, barTime, kind = "trend watch", current = false) {
+function announceSignal(side, barTime, current = false) {
   const interval = el("market-interval").value;
   window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
-    title: `${state.symbol} ${side.toUpperCase()} ${kind}`,
-    body: `${current ? "Current" : "New"} ${interval} closed-candle ${kind}. Review the price confirmation; paper only, not a prediction or order.`,
-    tag: `aurelia-${state.symbol}-${interval}-${kind.replaceAll(" ", "-")}-${barTime}`,
+    type: "SIGNAL",
+    title: `${state.symbol} ${side.toUpperCase()} fresh EMA signal`,
+    body: `${current ? "Current" : "New"} ${interval} closed-candle EMA signal. Paper only, not a prediction or order.`,
+    tag: `aurelia-${state.symbol}-${interval}-signal-${barTime}`,
   } }));
 }
 
-function currentNotificationSide() {
-  if (!quoteIsFresh(state.quote)) return "none";
-  return state.signalMode === "trend" ? state.analysis?.watchSide || "none" : state.analysis?.signalSide || "none";
+function announceTradeEvent(type, trade, detail) {
+  const signalTime = Number(String(trade.signalId || "").split(":")[2]);
+  const openedTime = Date.parse(trade.openedAt || "");
+  const eventKey = Number.isFinite(signalTime) && signalTime > 0 ? signalTime : openedTime;
+  window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+    type,
+    title: `${trade.symbol} ${trade.side} ${type.replaceAll("_", " ")}`,
+    body: `${detail} · paper only; no real order was placed.`,
+    tag: Number.isFinite(eventKey) && trade.interval
+      ? `aurelia-${trade.symbol}-${trade.interval}-${type.toLowerCase()}-${eventKey}`
+      : `aurelia-${trade.id}-${type.toLowerCase()}`,
+  } }));
 }
 
 function processAutoPaperSignal() {
@@ -913,21 +1122,14 @@ function processAutoPaperSignal() {
   const barTime = Number(analysis?.lastClosedBar?.time);
   if (!Number.isFinite(barTime)) return;
   const marketKey = `${state.symbol}:${el("market-interval").value}`;
-  const activeSide = currentNotificationSide();
   const firstCheck = !state.autoPaper.initialized;
   const previousBarTime = Number(state.autoPaper.lastBarTime);
   const newBar = firstCheck || barTime !== previousBarTime;
-  if (firstCheck) {
-    state.autoPaper.initialized = true;
-    state.signalWatch = { key: marketKey, side: activeSide };
-  }
+  if (firstCheck) state.autoPaper.initialized = true;
   if (newBar) {
-    const previousSide = state.signalWatch.key === marketKey ? state.signalWatch.side : "none";
     const strictSide = analysis.signalSide;
-    if (!firstCheck && state.signalMode === "trend" && ["long", "short"].includes(strictSide)) announceSignal(strictSide, barTime, "fresh EMA cross");
-    else if (!firstCheck && ["long", "short"].includes(activeSide) && activeSide !== previousSide) announceSignal(activeSide, barTime);
+    if (!firstCheck && ["long", "short"].includes(strictSide)) announceSignal(strictSide, barTime);
     state.autoPaper.lastBarTime = barTime;
-    state.signalWatch = { key: marketKey, side: activeSide };
   }
   const side = autoPaperSignalSide(analysis, state.signalMode);
   const options = getOptions();
@@ -962,6 +1164,7 @@ async function closePaperTrade(id) {
     Object.assign(trade, { exit, pnlPct, pnlR, closedAt: quote.timestamp || new Date().toISOString(), status: "CLOSED", exitReason: "MANUAL CLOSE" });
     saveJournal();
     renderJournal();
+    applyAnalysis();
     state.learning.signature = "";
     runLearning(true);
   } catch (error) {
@@ -1011,9 +1214,16 @@ function updateClosedTrades(quotes) {
       closedAt: exit.closedAt,
       status: "CLOSED",
     });
+    if (exit.reason === "STOP LOSS" || exit.reason === "TAKE PROFIT") {
+      announceTradeEvent(exit.reason === "STOP LOSS" ? "STOP_LOSS" : "TAKE_PROFIT", trade,
+        `${exit.reason} reached at ${priceText(exit.exit, trade.symbol, trade.assetClass)} (${exit.pnlPct > 0 ? "+" : ""}${exit.pnlPct.toFixed(2)}%)`);
+    }
     changed = true;
   }
-  if (changed) saveJournal();
+  if (changed) {
+    saveJournal();
+    applyAnalysis();
+  }
   return changed;
 }
 
@@ -1081,6 +1291,7 @@ function bindControls() {
   for (const id of ["analysis-direction", "risk-atr", "risk-reward"]) {
     el(id).addEventListener("change", () => {
       if (state.bars.length && state.higherBars.length) applyAnalysis();
+      runHistoricalReplay();
       renderAutoPaperStatus();
     });
   }
@@ -1107,6 +1318,7 @@ function bindControls() {
     try { localStorage.setItem(AUTO_PAPER_KEY, String(state.autoPaper.enabled)); } catch {}
     renderAutoPaperStatus();
     if (state.autoPaper.enabled) processAutoPaperSignal();
+    if (state.analysis) applyAnalysis();
   });
   el("self-heal-toggle").checked = state.selfHealing;
   el("self-heal-toggle").addEventListener("change", () => {
@@ -1124,6 +1336,13 @@ function bindControls() {
   });
   el("paper-open").addEventListener("click", logPaperTrade);
   el("robot-results-link").addEventListener("click", () => { el("tool-drawer").open = true; });
+  el("history-replay-link").addEventListener("click", () => {
+    el("tool-drawer").open = true;
+    el("historical-replay").open = true;
+  });
+  el("historical-replay").addEventListener("toggle", event => {
+    if (event.currentTarget.open) event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   el("journal-clear").addEventListener("click", () => {
     if (!state.journal.length || !window.confirm("Clear this browser's paper-trade history? This cannot be undone.")) return;
     state.journal = [];
@@ -1137,27 +1356,40 @@ function initMarketDesk() {
   bindControls();
   renderLearning();
   renderJournal();
+  renderHistoricalReplay();
   loadAssets();
   window.addEventListener("aurelia:signal-mode-change", event => {
     if (!["trend", "strict"].includes(event.detail?.mode)) return;
     state.signalMode = event.detail.mode;
     if (state.analysis) applyAnalysis();
+    runHistoricalReplay();
   });
   window.addEventListener("aurelia:alerts-enabled", () => {
-    const side = currentNotificationSide();
+    const side = state.analysis?.signalSide || "none";
     if (["long", "short"].includes(side)) {
       const barTime = Number(state.analysis?.lastClosedBar?.time);
-      if (Number.isFinite(barTime)) announceSignal(side, barTime, state.signalMode === "trend" ? "trend watch" : "fresh EMA cross", true);
+      if (Number.isFinite(barTime)) announceSignal(side, barTime, true);
+    }
+  });
+  window.addEventListener("aurelia:push-state", event => {
+    const backgroundEvents = event.detail?.events;
+    if (!Array.isArray(backgroundEvents) || !backgroundEvents.length) return;
+    const result = reconcileBackgroundPaperTrades(state.journal, backgroundEvents);
+    if (!result.changed) return;
+    state.journal = result.trades;
+    for (const trade of state.journal) {
+      const asset = state.assets.find(row => row.name === trade.symbol);
+      if (asset) trade.assetClass = asset.type;
+    }
+    saveJournal();
+    renderJournal();
+    if (state.analysis) applyAnalysis();
+    if (backgroundEvents.some(row => ["TAKE_PROFIT", "STOP_LOSS"].includes(row.type))) {
+      state.learning.signature = "";
+      runLearning(true);
     }
   });
   window.addEventListener("aurelia:refresh-live", loadAnalysis);
-  window.addEventListener("aurelia:goldsky-events", event => {
-    const signals = event.detail;
-    if (!signals || !Array.isArray(signals.events)) return;
-    state.goldskySignals = signals;
-    if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
-      liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
-  });
   window.addEventListener("resize", () => {
     if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
       liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));

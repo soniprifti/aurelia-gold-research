@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh, summarizeJournal,
+  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh, t1GoldskySignals,
+  reconcileBackgroundPaperTrades, summarizeJournal,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -14,6 +15,18 @@ function risingBars(count, higher = false) {
       isOpen: false,
     };
   }).reverse();
+}
+
+function t1CycleBars(step = 900_000) {
+  const closes = [
+    ...Array.from({ length: 48 }, (_, i) => 100 + i),
+    ...Array.from({ length: 48 }, (_, i) => 148 - i),
+    ...Array.from({ length: 48 }, (_, i) => 100 + i),
+  ];
+  return closes.map((close, i) => ({
+    openTime: new Date(Date.UTC(2026, 0, 1) + i * step).toISOString(),
+    open: close - 0.2, high: close + 1, low: close - 1, close, isOpen: false,
+  }));
 }
 
 test("active symbols are grouped into usable crypto and forex subcategories", () => {
@@ -66,6 +79,22 @@ test("automatic Trend mode enters only after the aligned breakout closes", () =>
   assert.equal(autoPaperSignalSide(analysis, "trend"), "long");
   assert.equal(autoPaperSignalSide({ ...analysis, bars: [...analysis.bars.slice(0, 1), { high: 10, low: 8, close: 9 }] }, "trend"), "none");
   assert.equal(autoPaperSignalSide({ ...analysis, signalSide: "short" }, "strict"), "short");
+});
+
+test("T1 Goldsky ALB markers follow confirmed TEMA/MACD rules on every chart interval", () => {
+  const intervals = [["1m", 60_000], ["5m", 300_000], ["15m", 900_000], ["1h", 3_600_000], ["4h", 14_400_000]];
+  const baseline = t1GoldskySignals(t1CycleBars(), "15m");
+  const expectedSides = baseline.map(event => event.side);
+  assert.deepEqual(expectedSides, ["BUY", "SELL", "BUY"]);
+  assert.equal(baseline[0].color, "#0028ff");
+  assert.equal(baseline[1].color, "#ff0000");
+  for (const [interval, step] of intervals) {
+    const rows = t1CycleBars(step), events = t1GoldskySignals(rows, interval);
+    assert.deepEqual(events.map(event => event.side), expectedSides);
+    const firstBar = rows.find(bar => Date.parse(bar.openTime) === events[0].timestamp_ms);
+    assert.equal(events[0].at, new Date(Date.parse(firstBar.openTime) + step).toISOString());
+    assert.deepEqual(t1GoldskySignals([...rows, { ...rows.at(-1), openTime: new Date(Date.parse(rows.at(-1).openTime) + step).toISOString(), close: 10_000, isOpen: true }], interval), events);
+  }
 });
 
 test("selected indicators are validated before they can trigger an entry", () => {
@@ -158,4 +187,23 @@ test("journal summary counts wins, losses, open trades, and combined return", ()
     robot: { total: 3, open: 0, closed: 2, manualClosed: 1, wins: 1, losses: 1, winRate: 50, averageR: 0.5, profitFactor: 2, maxDrawdownR: 1 },
   });
   assert.equal(quoteIsFresh({ bid: 1.1, quoteAgeSeconds: 1, marketState: "open" }), true);
+});
+
+test("background replay reconciles exits into the saved journal without duplicating local entries", () => {
+  const trade = {
+    id: "local-1", symbol: "BTCUSD", interval: "5m", side: "LONG", automatic: true,
+    signalId: "BTCUSD:5m:100:long:trend breakout", entry: 100, stop: 95, target: 110,
+    openedAt: new Date(200).toISOString(), status: "OPEN", exit: null,
+  };
+  const events = [
+    { type: "ENTRY", source: "worker", sourceId: "worker:BTCUSD:5m:100:long", symbol: "BTCUSD", interval: "5m", side: "long", signalAt: 100, openedAt: 200, time: 200, entry: 100, stop: 95, target: 110 },
+    { type: "TAKE_PROFIT", source: "worker", sourceId: "worker:BTCUSD:5m:100:long", symbol: "BTCUSD", interval: "5m", side: "long", signalAt: 100, openedAt: 200, time: 300, entry: 100, stop: 95, target: 110, exit: 105 },
+  ];
+  const result = reconcileBackgroundPaperTrades([trade], events);
+  assert.equal(result.changed, true);
+  assert.equal(result.trades.length, 1);
+  assert.equal(result.trades[0].status, "CLOSED");
+  assert.equal(result.trades[0].exitReason, "TAKE PROFIT");
+  assert.equal(result.trades[0].pnlPct, 5);
+  assert.equal(reconcileBackgroundPaperTrades(result.trades, events).changed, false);
 });
