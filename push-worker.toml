@@ -10,7 +10,7 @@ crons = ["* * * * *"]
 ALLOWED_ORIGIN = "https://soniprifti.github.io"
 SITE_URL = "https://soniprifti.github.io/aurelia-gold-research/"
 VAPID_SUBJECT = "https://soniprifti.github.io/aurelia-gold-research/"
-VAPID_PUBLIC_KEY = "BNmA5ibQjNRq-zL10YqqEft7N1Slo1EAxED6o4MOGfsZSVdbG9GYETtvwWM3JeE96dsmmCTSa8hktgDBFINoBl8"
+VAPID_PUBLIC_KEY = "BLReKnaskwra8m3swCZK8BiXJ_78vJ7SfQk92o-PS3IqPUjfQtgs23yemFIWfdfrprwAdxi04EleIG3N787OR-E"
 
 [[d1_databases]]
 binding = "DB"
