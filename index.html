@@ -53,6 +53,21 @@
     .tool-drawer{margin:16px 0 0;border:1px solid #263b39;border-radius:11px;background:#0b1216;overflow:hidden}.tool-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;cursor:pointer;list-style:none}.tool-drawer>summary strong{display:block;color:#e4eee9;font-size:12px;font-weight:500}.tool-drawer>summary small{display:block;margin-top:4px;color:#83938e;font-size:9px}.tool-drawer>summary:after{content:"+";color:var(--mint);font:17px var(--mono)}.tool-drawer[open]>summary:after{content:"−"}.tool-drawer-content{padding:0 12px 12px}.tool-drawer-content>.section-kicker{margin-top:20px}.tool-drawer-content>.journal-panel,.tool-drawer-content>.btc-panel{margin-bottom:14px}.app-dialog{width:min(92vw,430px);padding:24px;border:1px solid #36584e;border-radius:12px;background:#0d1718;color:var(--ink);box-shadow:0 25px 90px #000b}.app-dialog::backdrop{background:#020708c9;backdrop-filter:blur(5px)}.app-dialog h2{margin:0 0 9px;font-size:20px;font-weight:500}.app-dialog p{color:#aebbb5;font-size:12px;line-height:1.6}.app-dialog form{float:right}.app-dialog button{border:1px solid #345148;border-radius:6px;background:#111d1a;color:#dce7e1;padding:6px 9px;cursor:pointer}.app-dialog .dialog-action{margin-top:10px;color:#91e0bc}
     @media(max-width:680px){.topbar{padding-top:7px;padding-bottom:7px}.top-meta{margin-top:2px}.hero{min-height:0;padding:24px 0 14px}.hero h1{max-width:570px;font-size:clamp(38px,10vw,54px)}.hero-card{justify-self:stretch;width:100%;padding:10px 12px}.hero-card-top{font-size:8px}.hero-card-title{margin:8px 0 3px;font-size:14px}.hero-card-copy{font-size:10px}.hero-card-stats{display:none}.hero-tags{margin-top:12px}.hero-tags span{font-size:8px}.market-actions{align-items:flex-end;flex-direction:column-reverse;gap:6px}.signal-alerts{width:100%;min-height:30px}.market-feed-status{max-width:170px}.tool-drawer>summary{padding:13px}.tool-drawer-content{padding:0 8px 8px}.tool-drawer-content>.section-kicker{margin:16px 2px 9px}.plan-advanced>summary,.learning-disclosure>summary{padding:12px 11px}}
   </style>
+  <style>
+    .top-actions #settings-open{border-color:#3c715f;background:#11221d;color:#a9edc9}
+    .top-actions #settings-open:hover{background:#183027}
+    .signal-mode-field{display:grid;gap:6px;margin:12px 0;color:#82928f;font:8px var(--mono);letter-spacing:.09em;text-transform:uppercase}
+    .signal-mode-field select{height:38px;padding:7px 9px;border:1px solid #2b3d40;border-radius:6px;background:#091114;color:#e2ece7;font:10px var(--mono)}
+    .signal-mode-field small{color:#82928f;font:9px/1.5 var(--sans);letter-spacing:0;text-transform:none}
+    .app-dialog{width:min(92vw,480px);max-height:88vh;overflow:auto}
+    .settings-controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0}
+    .settings-help{margin-top:15px;padding:12px;border:1px solid #253a37;border-radius:8px;background:#091213}
+    .settings-help summary{color:#c2d1ca;font-size:11px;cursor:pointer}
+    .settings-help p{margin:8px 0 0}
+    .notification-state{padding:10px 12px;border-left:2px solid var(--gold);background:#141713;color:#d9d6c5}
+    .settings-note{font-size:10px!important;color:#82928f!important}
+    @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}}
+  </style>
 </head>
 <body>
   <aside class="rail" aria-label="Page navigation">
@@ -68,7 +83,7 @@
     <header class="topbar">
       <div class="wordmark">Aurelia <span>/</span> Market Intelligence</div>
       <div class="top-meta"><span class="mode"><i class="mode-dot"></i> Research mode</span><span id="updated">LOADING SNAPSHOT</span></div>
-      <div class="top-actions"><button id="install-app" type="button">Install app</button><button id="refresh" type="button">Refresh data</button></div>
+      <div class="top-actions"><button id="install-app" type="button">Install app</button><button id="settings-open" type="button" aria-haspopup="dialog" aria-controls="notification-settings">Settings</button><button id="refresh-live" type="button">Refresh live</button></div>
     </header>
     <main id="overview">
       <section class="hero" aria-labelledby="page-title">
@@ -87,7 +102,7 @@
       </section>
       <div class="section-kicker" id="market-desk"><span>01 / Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
       <section class="market-desk" aria-labelledby="market-title">
-        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Market desk</h2><span class="panel-sub">Live quotes · closed-candle signal · paper trades only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false">Enable signal alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
+        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Market desk</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
         <div class="market-controls">
           <div class="asset-tabs" role="tablist" aria-label="Asset class"><button class="asset-tab active" type="button" data-asset="Crypto" role="tab" aria-selected="true">Crypto <b id="crypto-count">—</b></button><button class="asset-tab" type="button" data-asset="Forex" role="tab" aria-selected="false">Forex <b id="forex-count">—</b></button></div>
           <label>Subcategory<select id="asset-category"></select></label>
@@ -103,9 +118,9 @@
             <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Live forming candle · signal waits for close</span></div>
           </article>
           <aside class="plan-panel" aria-labelledby="plan-title" aria-live="polite">
-            <div class="plan-top"><div><span class="micro-label">Rule-based scenario</span><h3 id="plan-title">Waiting for analysis</h3></div><span id="plan-bias" class="plan-bias" data-side="none">NO SETUP</span></div>
+            <div class="plan-top"><div><span class="micro-label">Current signal · updates automatically</span><h3 id="plan-title">Reading trend alignment</h3></div><span id="plan-bias" class="plan-bias" data-side="none">WAIT</span></div>
             <p class="plan-explanation" id="plan-explanation">Analysis uses closed candles. No setup is shown until the feed and indicators are ready.</p>
-            <div class="plan-levels"><div><span>Entry reference</span><strong id="plan-entry">—</strong></div><div><span>Stop-loss level</span><strong id="plan-stop">—</strong></div><div><span>Take-profit level</span><strong id="plan-target">—</strong></div><div><span>Risk / reward</span><strong id="plan-rr">—</strong></div></div>
+            <div class="plan-levels"><div><span>Reference price</span><strong id="plan-entry">—</strong></div><div><span>Stop level</span><strong id="plan-stop">—</strong></div><div><span>Target level</span><strong id="plan-target">—</strong></div><div><span>Risk / reward</span><strong id="plan-rr">—</strong></div></div>
             <details class="plan-advanced"><summary>Setup controls and scenario details</summary><div class="plan-advanced-content"><div class="plan-settings"><label>Analyze<select id="analysis-direction"><option value="auto">Follow signal</option><option value="long">Long scenario</option><option value="short">Short scenario</option></select></label><label>Stop distance<input id="risk-atr" type="number" min="0.5" max="5" step="0.1" value="1.5"><small>× ATR(14)</small></label><label>Target distance<input id="risk-reward" type="number" min="1" max="5" step="0.25" value="2"><small>× risk (R)</small></label></div>
             <fieldset class="indicator-picker"><legend>Entry confirmations · EMA cross required</legend><label><input id="indicator-macd" type="checkbox" checked>MACD</label><label><input id="indicator-rsi" type="checkbox">RSI 14</label><label><input id="indicator-higher" type="checkbox" checked>Higher timeframe</label><label><input id="indicator-bollinger" type="checkbox">Bollinger</label></fieldset>
             <section class="scenario-map" aria-label="Step-by-step market scenarios"><header><strong>Scenario map</strong><span id="scenario-confluence">Waiting for closed candles</span></header><div class="indicator-readout"><span id="indicator-read-ema">Waiting for closed candles</span><span id="indicator-read-macd">Waiting for closed candles</span><span id="indicator-read-rsi">Waiting for closed candles</span><span id="indicator-read-higher">Waiting for closed candles</span><span id="indicator-read-bollinger">Waiting for closed candles</span></div><p id="scenario-trigger">Waiting for the latest closed candle.</p><p id="scenario-candle">A future candle path is not knowable; this panel shows trigger-based scenarios.</p><p id="scenario-levels">Entry, stop, and target levels appear when the quote and analysis are ready.</p></section></div></details>
@@ -155,7 +170,7 @@
       <div class="section-kicker"><span>03 / Capital curve</span><span id="period">TRAIN — · TEST —</span></div>
       <section class="workspace">
         <article class="panel" aria-labelledby="chart-title">
-          <header class="panel-head"><div><h2 class="panel-title" id="chart-title">Equity path / normalized capital</h2><span class="panel-sub">Starting balance $10,000 · daily close</span></div><span class="panel-code">AURELIA / Q-ENGINE · <b id="hero-rule">— / —</b></span></header>
+          <header class="panel-head"><div><h2 class="panel-title" id="chart-title">Equity path / normalized capital</h2><span class="panel-sub">Starting balance $10,000 · daily close</span></div><span class="panel-code">AURELIA / Q-ENGINE · <b id="hero-rule">— / —</b></span><button class="market-refresh" id="refresh-backtest" type="button">Refresh gold study</button></header>
           <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 900 320" role="img" aria-label="Historical strategy and buy-and-hold equity curves"></svg><div class="chart-empty" id="chart-empty" hidden><div><strong>Curve data is not in this snapshot.</strong>It will appear after a successful automated refresh. No sample prices are fabricated.</div></div></div>
           <div class="chart-legend"><span><i class="legend-dot"></i>Moving-average rule</span><span><i class="legend-dot gold"></i>Buy &amp; hold</span><span>Vertical line = start of test</span></div>
         </article>
@@ -183,6 +198,7 @@
     </main>
   </div>
   <dialog class="app-dialog" id="install-help" aria-labelledby="install-title"><form method="dialog"><button aria-label="Close install instructions">Close</button></form><h2 id="install-title">Install Aurelia on your phone</h2><p><strong>Android:</strong> use your browser menu and choose Install app or Add to Home screen.</p><p><strong>iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen.</p><p class="dialog-action">Signal alerts are optional and arrive only while the dashboard is open. Alerts after you close it need a separate push service, which is not connected.</p></dialog>
+  <dialog class="app-dialog" id="notification-settings" aria-labelledby="settings-title"><form method="dialog"><button aria-label="Close settings">Close</button></form><h2 id="settings-title">Signal settings</h2><p>By default, Trend watch shows the current direction when the EMA trend and all selected indicators agree. Strict crossover waits for a new EMA cross and will be quieter.</p><label class="signal-mode-field">Signal style<select id="signal-mode"><option value="trend">Trend watch · show current aligned direction</option><option value="strict">Strict · fresh EMA crossover only</option></select><small>Trend watch is not an entry instruction. It also gives a price-confirmation level to wait for.</small></label><p class="notification-state" id="notification-state" aria-live="polite">Checking notification permission…</p><div class="settings-controls"><button class="dialog-action" id="notification-toggle" type="button">Turn on notifications</button></div><details class="settings-help" id="notification-help"><summary>Can’t turn notifications on?</summary><p id="notification-instructions">Android Chrome: open the three-dot menu, then Site settings → Notifications → this site → Allow. iPhone: add Aurelia to the Home Screen in Safari, then open the app and allow notifications when asked. Alerts after you close the app require a push service that is not connected.</p></details><p class="settings-note">New signal alerts arrive while this page is open. Browser permission is required; the app cannot enable it without your approval. Paper analysis only; no real orders.</p></dialog>
   <script>
     const byId = (id) => document.getElementById(id);
     const pct = (n) => n!==null&&n!==undefined&&Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
@@ -212,7 +228,7 @@
       const title=svgEl("title",{},"Historical equity, strategy compared with buy and hold. A vertical marker indicates the unseen test window.");svg.prepend(title);
     }
     async function loadData() {
-      const button=byId("refresh");button.disabled=true;button.textContent="Refreshing...";
+      const button=byId("refresh-backtest");button.disabled=true;button.textContent="Refreshing...";
       try {
         const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});if(!response.ok)throw new Error("Snapshot unavailable");
         const d=await response.json(),t=d.test,train=d.train;if(!t||!train||!d.best_pair)throw new Error("Snapshot is incomplete");
@@ -239,7 +255,7 @@
         byId("updated").textContent="SNAPSHOT UNAVAILABLE";byId("verdict").textContent="Could not load the latest research snapshot.";
         byId("verdict-note").textContent="The page will keep its verified labels; try again after the data file is available.";
         byId("chart").hidden=true;byId("chart-empty").hidden=false;
-      } finally {button.disabled=false;button.textContent="Refresh data";}
+      } finally {button.disabled=false;button.textContent="Refresh gold study";}
     }
     const btcEndpoint=byId("btc-endpoint"),btcPill=byId("btc-status");
     const money=(n)=>n!==null&&n!==undefined&&Number.isFinite(Number(n))?new Intl.NumberFormat(undefined,{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(n)):"—";
@@ -251,7 +267,9 @@
     byId("btc-forget").addEventListener("click",()=>{try{localStorage.removeItem("aurelia.goldsky.endpoint");}catch{}btcEndpoint.value="";byId("btc-price").textContent="—";byId("btc-position").textContent="—";byId("btc-stop").textContent="—";byId("btc-target").textContent="—";byId("btc-bar-time").textContent="No market data";byId("btc-unrealized").textContent="No open model signal";byId("btc-target-note").textContent="No target loaded";renderSignals([]);setBtcState("off","NOT CONNECTED","No live signal feed is connected. No BTC values or signals are being shown.");});
     try{btcEndpoint.value=localStorage.getItem("aurelia.goldsky.endpoint")||"";}catch{}
     window.loadBtcStatus=async()=>{};
-    byId("refresh").addEventListener("click",loadData);loadData();setInterval(loadData,60*60*1000);
+    byId("refresh-backtest").addEventListener("click",loadData);
+    byId("refresh-live").addEventListener("click",()=>window.dispatchEvent(new Event("aurelia:refresh-live")));
+    loadData();setInterval(loadData,60*60*1000);
   </script>
   <script type="module" src="./app-shell.mjs"></script>
   <script type="module" src="./market-desk.mjs"></script>
