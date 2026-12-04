@@ -3,106 +3,159 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101716">
-  <title>Aurelia Lab | Gold Research</title>
+  <meta name="theme-color" content="#070a0e">
+  <meta name="description" content="Aurelia Lab is a transparent research terminal for testing gold trend strategies on unseen historical data.">
+  <title>Aurelia Lab | Gold Intelligence</title>
   <style>
-    :root{color-scheme:dark;--bg:#101716;--panel:#17211f;--line:#2a3733;--text:#edf2ec;--muted:#a1ada5;--green:#b8e36c;--amber:#f0bd69;--red:#f08b75;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#283b31 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.5 var(--sans)}
-    .wrap{max-width:1180px;margin:auto;padding:28px clamp(18px,4vw,54px) 54px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 22px;gap:16px}.brand{font-size:13px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}.brand span{color:var(--green)}.top-right{display:flex;align-items:center;gap:14px;color:var(--muted);font:12px var(--mono)}
-    .status{display:inline-flex;align-items:center;gap:8px;border:1px solid #38493d;border-radius:99px;padding:7px 11px;color:#d2dfd2}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #b8e36c66}
-    .hero{padding:52px 0 32px;display:flex;justify-content:space-between;align-items:end;gap:24px}.eyebrow{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(35px,6vw,68px);letter-spacing:-.055em;line-height:.98;margin:14px 0 14px;font-weight:610}.sub{color:var(--muted);max-width:620px;margin:0}.actions{display:flex;gap:10px;flex-shrink:0}.button{appearance:none;border:1px solid #516153;background:#202d28;color:var(--text);border-radius:9px;padding:10px 14px;font:600 13px var(--sans);text-decoration:none;cursor:pointer}.button:hover{border-color:var(--green);color:var(--green)}
-    .banner{display:flex;justify-content:space-between;gap:18px;align-items:center;border:1px solid #53442e;background:#29251c;border-radius:12px;padding:15px 18px;margin:0 0 24px}.banner strong{color:var(--amber);font-size:14px}.banner p{margin:3px 0 0;color:#c7c1b3;font-size:13px}.banner .tag{font:11px var(--mono);color:#d6c08e;white-space:nowrap}
-    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,#1a2521,#151e1c);border:1px solid var(--line);border-radius:14px;padding:19px;min-width:0}.label{color:var(--muted);font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}.value{font-size:clamp(26px,3vw,39px);font-weight:620;letter-spacing:-.05em;margin-top:12px;line-height:1}.meta{color:var(--muted);font:12px var(--mono);margin-top:11px}.positive{color:var(--green)}.negative{color:var(--amber)}
-    .lower{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;margin-top:12px}.section-title{font-size:17px;letter-spacing:-.02em;margin:0}.section-head{display:flex;justify-content:space-between;gap:14px;align-items:start;margin-bottom:18px}.section-note{color:var(--muted);font:11px var(--mono);text-align:right}.chart-card,.method-card{min-height:290px}.chart{width:100%;height:220px;overflow:visible}.chart text{font:11px var(--mono);fill:#96a49a}.chart .axis{stroke:#32403a;stroke-width:1}.chart .train{stroke:#94bb62;stroke-width:2.5;fill:none}.chart .hold{stroke:#e7b566;stroke-width:2;fill:none;stroke-dasharray:5 5}.chart .split{stroke:#68756e;stroke-dasharray:3 5}.legend{display:flex;gap:16px;color:var(--muted);font:11px var(--mono);margin-top:5px}.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px;background:var(--green)}.legend .holdline{background:var(--amber)}
-    .method{display:grid;gap:15px;margin-top:19px}.method-row{display:grid;grid-template-columns:112px 1fr;gap:12px;border-top:1px solid var(--line);padding-top:12px}.method-row dt{font:11px var(--mono);color:var(--muted);text-transform:uppercase}.method-row dd{margin:0;font-size:13px;color:#dbe3dc}.smallprint{font-size:12px;color:var(--muted);margin:23px 0 0;padding-top:17px;border-top:1px solid var(--line)}footer{display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:#7f8c83;font:11px var(--mono)}footer a{color:#bdc9bf;text-decoration:none}footer a:hover{color:var(--green)}
-    @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lower{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.actions{width:100%}.button{flex:1;text-align:center}}
-    @media(max-width:520px){.wrap{padding-top:18px}.top{align-items:flex-start}.top-right{align-items:flex-end;flex-direction:column}.hero{padding-top:39px}.banner{align-items:flex-start;flex-direction:column}.banner .tag{white-space:normal}.grid{gap:8px}.card{padding:15px}.value{font-size:29px}.method-row{grid-template-columns:88px 1fr}footer{flex-direction:column}}
+    :root{color-scheme:dark;--bg:#070a0e;--panel:#0d1319;--panel2:#101920;--line:#202c34;--ink:#eef4f2;--muted:#87959d;--soft:#b2c0c2;--mint:#72f2c1;--gold:#e8bb70;--red:#ff867c;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--sans:"Space Grotesk",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 76% -10%,#16332f 0,transparent 32%),radial-gradient(ellipse at 4% 28%,#12202c 0,transparent 30%),var(--bg);color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh}
+    a{color:inherit}button{font:inherit}.rail{position:fixed;inset:0 auto 0 0;z-index:5;width:68px;display:flex;align-items:center;flex-direction:column;padding:18px 0 14px;background:#080c10;border-right:1px solid var(--line)}.rail-brand{width:38px;height:38px;display:grid;place-items:center;border:1px solid #35544d;border-radius:12px;color:var(--mint);background:linear-gradient(145deg,#132721,#0b1316);box-shadow:0 0 24px #72f2c111}.rail-brand svg{width:22px}.rail-nav{display:flex;flex-direction:column;gap:10px;margin-top:48px}.rail-nav a,.rail-end{width:38px;height:38px;display:grid;place-items:center;color:#7d8d94;border:1px solid transparent;border-radius:11px;text-decoration:none;transition:.18s ease}.rail-nav a:hover,.rail-nav a.active{color:var(--mint);border-color:#29473f;background:#11201d}.rail-nav svg,.rail-end svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.rail-end{margin-top:auto;color:var(--gold);border-color:#3a3225}
+    .shell{margin-left:68px;min-width:0}.topbar{height:66px;max-width:1580px;margin:auto;padding:0 clamp(20px,4vw,58px);display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #1a252c}.wordmark{font-size:12px;letter-spacing:.19em;font-weight:700;text-transform:uppercase}.wordmark span{color:var(--mint)}.top-meta{display:flex;align-items:center;gap:14px;color:var(--muted);font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.mode{display:inline-flex;align-items:center;gap:8px;color:#c4d5d2;padding:7px 10px;border:1px solid #2a4540;border-radius:99px;background:#0d1b18}.mode-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #72f2c1}.top-actions{display:flex;align-items:center;gap:9px}.top-actions button,.top-actions a{min-height:34px;padding:7px 11px;border:1px solid #26333a;border-radius:8px;background:#10171d;color:#d9e4e2;text-decoration:none;font-size:11px;cursor:pointer;transition:.2s}.top-actions button:hover,.top-actions a:hover{border-color:#568f7c;color:var(--mint)}.top-actions button:disabled{opacity:.65;cursor:wait}
+    main{max-width:1580px;margin:auto;padding:0 clamp(20px,4vw,58px) 36px}.hero{min-height:326px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);align-items:center;gap:30px;padding:38px 0 28px;border-bottom:1px solid var(--line)}.eyebrow,.micro-label{font:10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint)}h1{max-width:760px;margin:18px 0 14px;font-size:clamp(42px,6.4vw,82px);font-weight:500;line-height:.94;letter-spacing:-.075em}h1 em{font-style:normal;color:var(--mint)}.hero-copy>p{max-width:590px;color:#aab8ba;font-size:15px;margin:0}.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.hero-tags span{padding:6px 9px;border:1px solid #25343b;border-radius:5px;color:#a9b9bb;font:9px var(--mono);letter-spacing:.08em}.hero-tags b{color:var(--gold);font-weight:500}
+    .orbit-stage{height:268px;position:relative;display:grid;place-items:center;overflow:hidden}.orbit-stage:before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,#72f2c11b 0,#72f2c108 35%,transparent 68%)}.orbit{position:absolute;width:232px;height:232px;border:1px solid #2b554b;border-radius:50%;transform:rotate(-25deg) scaleY(.62)}.orbit.outer{width:320px;height:320px;border-color:#253943;transform:rotate(25deg) scaleY(.58)}.orbit:after{content:"";position:absolute;top:14%;left:18%;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 15px var(--mint)}.orbit.outer:after{top:74%;left:79%;width:5px;height:5px;background:var(--gold);box-shadow:0 0 14px var(--gold)}.core{position:relative;z-index:1;width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;border:1px solid #3b675d;background:radial-gradient(circle at 40% 35%,#1c3f36,#0a1113 70%);box-shadow:inset 0 0 30px #72f2c11c,0 0 42px #72f2c11a}.core strong{font-size:31px;line-height:1;letter-spacing:-.08em;font-weight:500}.core small{margin-top:8px;color:var(--mint);font:9px var(--mono);letter-spacing:.16em}.orbit-note{position:absolute;color:#778990;font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}.orbit-note strong{display:block;margin-top:4px;color:#dae5e1;font-size:11px;font-weight:400}.orbit-note.a{top:22px;right:8px}.orbit-note.b{bottom:20px;left:8px}.orbit-note.c{top:36px;left:0;color:var(--gold)}
+    .signal-bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 16px;margin:22px 0 14px;border:1px solid #3a3428;border-radius:10px;background:linear-gradient(105deg,#181812,#131713 55%,#0f1718)}.signal-main{display:flex;align-items:center;gap:12px;min-width:0}.signal-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid #59482b;border-radius:8px;color:var(--gold);font-size:15px}.signal-copy strong{display:block;color:#f0d49d;font-size:12px;font-weight:600}.signal-copy span{display:block;color:#9da7a2;font-size:11px}.signal-tag{flex:none;color:#d5bd8d;font:9px var(--mono);letter-spacing:.13em;text-align:right}
+    .section-kicker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:29px 0 12px;color:#7e8d93;font:9px var(--mono);letter-spacing:.15em;text-transform:uppercase}.section-kicker span:last-child{color:#627078}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{min-height:124px;padding:16px 17px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(150deg,#10181e,#0c1217);position:relative;overflow:hidden}.metric:after{content:"";position:absolute;top:0;right:0;width:76px;height:76px;background:radial-gradient(circle at top right,#72f2c10c,transparent 70%);pointer-events:none}.metric-label{color:#89979b;font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}.metric-value{margin-top:13px;font-size:clamp(25px,3vw,37px);font-weight:500;letter-spacing:-.06em;line-height:1;color:#edf5f1}.metric-meta{margin-top:9px;color:#7d8a90;font:10px var(--mono)}.metric.accent .metric-value{color:var(--mint)}.metric.warn .metric-value{color:var(--gold)}.metric.negative .metric-value{color:var(--red)}
+    .workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,.85fr);gap:12px;margin-top:12px}.panel{min-width:0;border:1px solid var(--line);border-radius:11px;background:linear-gradient(155deg,#0e151b,#0b1116);overflow:hidden}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:17px 18px 13px;border-bottom:1px solid #1b272d}.panel-title{margin:0;font-size:14px;font-weight:500;letter-spacing:-.02em}.panel-sub{display:block;margin-top:4px;color:#7c8a91;font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase}.panel-code{color:var(--mint);font:9px var(--mono);letter-spacing:.08em}.chart-wrap{padding:10px 13px 4px}.chart{display:block;width:100%;height:auto;min-height:220px;overflow:visible}.chart text{fill:#75858c;font:10px var(--mono)}.chart .gridline{stroke:#1e2a30;stroke-width:1}.chart .axisline{stroke:#39464b;stroke-width:1}.chart .strategy-line{fill:none;stroke:url(#strategyStroke);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #72f2c155)}.chart .hold-line{fill:none;stroke:#e8bb70;stroke-width:1.8;stroke-dasharray:5 5;stroke-linecap:round;stroke-linejoin:round}.chart .split-line{stroke:#a3b7ae;stroke-width:1;stroke-dasharray:3 5}.chart-legend{display:flex;align-items:center;gap:18px;padding:0 18px 14px;color:#8a979b;font:9px var(--mono);text-transform:uppercase;letter-spacing:.06em}.legend-dot{display:inline-block;width:13px;height:2px;margin-right:6px;vertical-align:middle;background:var(--mint)}.legend-dot.gold{background:var(--gold);height:1px}.chart-empty{min-height:230px;display:grid;place-items:center;padding:25px;text-align:center;color:#849399;font-size:12px}.chart-empty strong{display:block;margin-bottom:5px;color:#c8d5d2;font-size:13px;font-weight:500}
+    .method-panel{padding-bottom:14px}.method-list{margin:0;padding:0 18px}.method-row{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid #1a262c}.method-row:last-child{border-bottom:0}.method-row dt{color:#78878d;font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}.method-row dd{margin:0;color:#c6d1cf;font-size:11px}.method-row dd strong{color:#e9f2ee;font-weight:500}.validation{margin:2px 18px 0;padding:12px;border:1px solid #25473d;border-radius:8px;background:#0d1b18}.validation .micro-label{font-size:8px}.validation p{margin:5px 0 0;color:#aabbb6;font-size:10px}.footnote{padding:15px 18px 0;color:#748188;font-size:10px;line-height:1.65}.footnote strong{color:#aab8b6;font-weight:500}
+    .notes{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin-top:12px}.note{padding:14px 16px;border:1px solid #1c282e;border-radius:9px;background:#0a1015}.note .micro-label{font-size:8px}.note p{margin:7px 0 0;color:#89969b;font-size:10px}.footer{display:flex;justify-content:space-between;gap:16px;padding:22px 0 5px;margin-top:23px;border-top:1px solid #1c282e;color:#748188;font:9px var(--mono);letter-spacing:.04em}.footer a{color:#a8b8b5;text-decoration:none}.footer a:hover{color:var(--mint)}
+    .chart[hidden],.chart-empty[hidden]{display:none!important}
+    @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(245px,.9fr)}.workspace{grid-template-columns:1fr}.method-panel{display:grid;grid-template-columns:1fr 1fr;align-items:start}.method-panel .panel-head{grid-column:1/-1}.method-list{padding-right:0}.validation{margin-top:12px}.footnote{grid-column:1/-1;padding-top:0}.notes{grid-template-columns:1fr 1fr}.notes .note:first-child{grid-column:1/-1}}
+    @media(max-width:680px){.rail{position:sticky;inset:0 0 auto;width:auto;height:58px;flex-direction:row;padding:0 16px;border-right:0;border-bottom:1px solid var(--line)}.rail-nav{flex-direction:row;margin:0 0 0 18px;gap:5px}.rail-nav a,.rail-end{width:34px;height:34px}.rail-end{margin:0 0 0 auto}.shell{margin-left:0}.topbar{height:auto;min-height:58px;padding:10px 17px;flex-wrap:wrap}.top-meta{order:3;width:100%;justify-content:space-between;font-size:8px}.top-actions{margin-left:auto}.top-actions button,.top-actions a{font-size:10px;padding:6px 8px}.wordmark{font-size:10px}.hero{grid-template-columns:1fr;gap:2px;padding:35px 0 18px}.hero-copy>p{font-size:13px}.orbit-stage{height:210px;max-width:430px;width:100%;margin:0 auto}.orbit{width:190px;height:190px}.orbit.outer{width:260px;height:260px}.core{width:94px;height:94px}.core strong{font-size:27px}.orbit-note.a{right:2px}.orbit-note.b{left:2px}.signal-bar{align-items:flex-start;padding:12px}.signal-tag{font-size:8px;max-width:110px;line-height:1.5}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{min-height:108px;padding:13px}.metric-value{font-size:29px}.workspace{gap:9px}.panel-head{padding:14px}.chart-wrap{padding:8px 5px 0}.chart{min-height:185px}.chart text{font-size:11px}.method-panel{display:block}.method-list{padding:0 14px}.validation{margin:12px 14px 0}.footnote{padding:12px 14px 0}.notes{grid-template-columns:1fr}.notes .note:first-child{grid-column:auto}.footer{flex-direction:column;gap:8px;font-size:8px}}
+    @media(max-width:390px){main{padding-left:14px;padding-right:14px}.topbar{padding-left:14px;padding-right:14px}.mode{padding:6px 7px;gap:5px}.signal-main{gap:8px}.signal-copy span{font-size:10px}.signal-tag{max-width:90px}.metric-value{font-size:26px}.section-kicker{font-size:8px}.rail{padding-inline:12px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <header class="top">
-      <div class="brand">Aurelia <span>/</span> Research Lab</div>
-      <div class="top-right"><span class="status"><i class="dot"></i> READ-ONLY DASHBOARD</span><span id="updated">LOADING DATA</span></div>
+  <aside class="rail" aria-label="Page navigation">
+    <a class="rail-brand" href="#overview" aria-label="Aurelia Lab home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 12 4l8 14M7 13h10M9.5 18h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <nav class="rail-nav" aria-label="Sections">
+      <a class="active" href="#overview" aria-label="Overview" title="Overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a>
+      <a href="#performance" aria-label="Performance" title="Performance"><svg viewBox="0 0 24 24"><path d="M3 18V6M3 18h18M6 15l4-5 3 2 5-7"/><path d="M15 5h3v3"/></svg></a>
+      <a href="#method" aria-label="Method" title="Method"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h10M4 19h7"/><circle cx="18" cy="12" r="2"/><circle cx="15" cy="19" r="2"/></svg></a>
+    </nav>
+    <a class="rail-end" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer" aria-label="Open project source" title="Project source"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.2-.4-4 1.5a13.7 13.7 0 0 0-7.3 0C4.6 1.1 3.4 1.5 3.4 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 2 8.7c0 5.2 3.1 6.4 6.1 6.7a3.4 3.4 0 0 0-.9 2.7V22"/></svg></a>
+  </aside>
+  <div class="shell">
+    <header class="topbar">
+      <div class="wordmark">Aurelia <span>/</span> Market Intelligence</div>
+      <div class="top-meta"><span class="mode"><i class="mode-dot"></i> Research mode</span><span id="updated">LOADING SNAPSHOT</span></div>
+      <div class="top-actions"><button id="refresh" type="button">Refresh snapshot</button><a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Source ↗</a></div>
     </header>
-    <section class="hero">
-      <div><div class="eyebrow">Systematic research · Daily refresh</div><h1>Gold trend test</h1><p class="sub">A fixed moving-average rule, selected on historical training data and checked on a separate unseen period.</p></div>
-      <div class="actions"><button class="button" id="refresh" type="button">Refresh data</button><a class="button" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Project &amp; edit access ↗</a></div>
-    </section>
-    <section class="banner" aria-live="polite"><div><strong id="verdict">Loading the latest test…</strong><p id="verdict-note">This dashboard reports a historical simulation, not a live trading service.</p></div><span class="tag">NO BROKER CONNECTION · NO LIVE ORDERS</span></section>
-    <section class="grid" aria-label="Backtest summary">
-      <article class="card"><div class="label">Chosen rule</div><div class="value" id="rule">—</div><div class="meta" id="pairs">— parameter pairs searched</div></article>
-      <article class="card"><div class="label">Unseen test · strategy</div><div class="value" id="test-return">—</div><div class="meta" id="test-sharpe">Sharpe —</div></article>
-      <article class="card"><div class="label">Unseen test · buy &amp; hold</div><div class="value" id="hold-return">—</div><div class="meta">Same test dates</div></article>
-      <article class="card"><div class="label">Test max drawdown</div><div class="value" id="drawdown">—</div><div class="meta" id="trades">— trades in test</div></article>
-    </section>
-    <section class="lower">
-      <article class="card chart-card">
-        <div class="section-head"><h2 class="section-title">Equity path</h2><span class="section-note" id="period">—</span></div>
-        <svg class="chart" id="chart" viewBox="0 0 760 220" role="img" aria-label="Strategy and buy-and-hold equity chart"></svg>
-        <div class="legend"><span><i></i>MA strategy</span><span><i class="holdline"></i>Buy &amp; hold</span></div>
-      </article>
-      <article class="card method-card">
-        <div class="section-head"><h2 class="section-title">Method &amp; guardrails</h2><span class="section-note">DAILY BARS</span></div>
-        <dl class="method">
-          <div class="method-row"><dt>Market</dt><dd id="market">Gold futures continuous series</dd></div>
-          <div class="method-row"><dt>Data</dt><dd id="data-period">—</dd></div>
-          <div class="method-row"><dt>Split</dt><dd>First 70% selects the rule; last 30% stays unseen during selection.</dd></div>
-          <div class="method-row"><dt>Costs</dt><dd>Assumed 0.05% fee and 0.05% slippage per trade.</dd></div>
-          <div class="method-row"><dt>Refresh</dt><dd>Weekdays, after the latest daily data is usually available. Provider delays can postpone an update.</dd></div>
-        </dl>
-        <p class="smallprint">Educational backtest only. GC=F is a continuous futures price series; this simulation does not model futures margin, contract rolls, taxes, or real fills. A positive result is not a forecast. Keep the test period untouched and paper trade before considering any real-money use.</p>
-      </article>
-    </section>
-    <footer><span>AURELIA LAB · RESEARCH, NOT EXECUTION</span><span>Data source: Yahoo Finance · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled project</a></span></footer>
-  </main>
+    <main id="overview">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <div class="eyebrow">Systematic research / AU-01</div>
+          <h1 id="page-title">Precision<br>is the <em>edge.</em></h1>
+          <p>A transparent gold trend test. One rule is selected on historical training data, then judged on a separate window it never saw.</p>
+          <div class="hero-tags"><span>INSTRUMENT <b id="ticker">GC=F</b></span><span>CADENCE <b>1D</b></span><span>EXECUTION <b>DISABLED</b></span></div>
+        </div>
+        <div class="orbit-stage" aria-hidden="true">
+          <div class="orbit outer"></div><div class="orbit"></div>
+          <div class="core"><strong>GC</strong><small>GOLD / 01</small></div>
+          <div class="orbit-note a">HOLDOUT WINDOW<strong>30% · UNSEEN</strong></div>
+          <div class="orbit-note b">MODEL PAIR<strong id="hero-rule">— / —</strong></div>
+          <div class="orbit-note c">LIVE ORDERS: NONE</div>
+        </div>
+      </section>
+      <section class="signal-bar" aria-live="polite">
+        <div class="signal-main"><span class="signal-icon" aria-hidden="true">↗</span><div class="signal-copy"><strong id="verdict">Awaiting the latest backtest snapshot</strong><span id="verdict-note">Historical analysis only. This page is not connected to a broker or live signal bot.</span></div></div>
+        <span class="signal-tag">SIMULATION ONLY<br>NO BROKER ROUTE</span>
+      </section>
+      <div class="section-kicker" id="performance"><span>01 / Out-of-sample performance</span><span>HOLDOUT WINDOW · <b id="test-period-short">—</b></span></div>
+      <section class="metrics" aria-label="Backtest summary">
+        <article class="metric accent"><div class="metric-label">Strategy / test return</div><div class="metric-value" id="test-return">—</div><div class="metric-meta" id="rule-meta">Rule — / — · — searches</div></article>
+        <article class="metric" id="edge-card"><div class="metric-label">Relative to buy &amp; hold</div><div class="metric-value" id="edge">—</div><div class="metric-meta" id="hold-meta">Benchmark —</div></article>
+        <article class="metric"><div class="metric-label">Risk-adjusted / Sharpe</div><div class="metric-value" id="sharpe">—</div><div class="metric-meta" id="trade-count">— completed test trades</div></article>
+        <article class="metric warn"><div class="metric-label">Maximum drawdown</div><div class="metric-value" id="drawdown">—</div><div class="metric-meta">Peak-to-trough · test window</div></article>
+      </section>
+      <div class="section-kicker"><span>02 / Capital curve</span><span id="period">TRAIN — · TEST —</span></div>
+      <section class="workspace">
+        <article class="panel" aria-labelledby="chart-title">
+          <header class="panel-head"><div><h2 class="panel-title" id="chart-title">Equity path / normalized capital</h2><span class="panel-sub">Starting balance $10,000 · daily close</span></div><span class="panel-code">AURELIA / Q-ENGINE</span></header>
+          <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 900 320" role="img" aria-label="Historical strategy and buy-and-hold equity curves"></svg><div class="chart-empty" id="chart-empty" hidden><div><strong>Curve data is not in this snapshot.</strong>It will appear after a successful automated refresh. No sample prices are fabricated.</div></div></div>
+          <div class="chart-legend"><span><i class="legend-dot"></i>Moving-average rule</span><span><i class="legend-dot gold"></i>Buy &amp; hold</span><span>Vertical line = start of test</span></div>
+        </article>
+        <article class="panel method-panel" id="method" aria-labelledby="method-title">
+          <header class="panel-head"><div><h2 class="panel-title" id="method-title">Model protocol</h2><span class="panel-sub">Guardrails before conclusions</span></div><span class="panel-code">METHOD / 01</span></header>
+          <dl class="method-list">
+            <div class="method-row"><dt>Instrument</dt><dd><strong id="market">Gold futures · GC=F</strong></dd></div>
+            <div class="method-row"><dt>Rule</dt><dd><strong id="method-rule">Moving-average crossover</strong></dd></div>
+            <div class="method-row"><dt>Selection</dt><dd>Best Sharpe from <strong id="pair-count">—</strong> pairs, training data only.</dd></div>
+            <div class="method-row"><dt>Validation</dt><dd>Chronological <strong>70 / 30</strong> split; final segment held out.</dd></div>
+            <div class="method-row"><dt>Friction</dt><dd><strong id="costs">0.05% fee + 0.05% slippage</strong> per trade.</dd></div>
+            <div class="method-row"><dt>Refresh</dt><dd>Weekdays via automated workflow. Provider delays can defer a run.</dd></div>
+          </dl>
+          <div class="validation"><div class="micro-label">Interpretation guardrail</div><p>One holdout is not proof of an edge. No margin, roll, tax, or real-fill modeling.</p></div>
+          <p class="footnote"><strong>Research, not execution.</strong> GC=F is a continuous futures series, not an investable contract. This educational simulation is not financial advice or a forecast. Keep the holdout untouched and paper-test before any real-money decision.</p>
+        </article>
+      </section>
+      <section class="notes" id="notes" aria-label="System notes">
+        <article class="note"><div class="micro-label">Data provenance</div><p id="data-period">Yahoo Finance daily history · awaiting snapshot.</p></article>
+        <article class="note"><div class="micro-label">Pipeline status</div><p>Scheduled weekday refresh; this display keeps the last successful result if a run fails.</p></article>
+        <article class="note"><div class="micro-label">Connectivity</div><p>No brokerage credentials, live prices, or order execution are used by this dashboard.</p></article>
+      </section>
+      <footer class="footer"><span>AURELIA LAB · RESEARCH, NOT EXECUTION</span><span>Yahoo Finance · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled source</a></span></footer>
+    </main>
+  </div>
   <script>
     const byId = (id) => document.getElementById(id);
-    const pct = (n) => Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
-    const date = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"}) : "—";
-    function linePath(points, min, max) {
-      if (!points.length) return "";
-      const w=700,h=154,left=42,top=16,range=max-min||1;
-      return points.map((p,i)=>`${i?"L":"M"}${left+i*w/Math.max(points.length-1,1)},${top+h-(p-min)/range*h}`).join(" ");
-    }
+    const pct = (n) => n!==null&&n!==undefined&&Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
+    const prettyDate = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"}) : "—";
+    const shortDate = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"2-digit",month:"short",timeZone:"UTC"}) : "—";
+    const svgEl = (name,attrs={},text="") => { const e=document.createElementNS("http://www.w3.org/2000/svg",name); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); if(text) e.textContent=text; return e; };
     function drawChart(data) {
-      const svg=byId("chart"), curve=data.curve||[];
-      if (!curve.length) { svg.innerHTML='<text x="42" y="104">Equity path will appear after the first automated refresh.</text>'; return; }
-      const all=curve.flatMap(p=>[p.strategy,p.buy_hold]).map(Number).filter(Number.isFinite), min=Math.min(...all), max=Math.max(...all);
-      const splitIndex=curve.findIndex(p=>p.date>=data.test_start);
-      const x=splitIndex<0?null:42+splitIndex*700/Math.max(curve.length-1,1);
-      svg.innerHTML=`<line class="axis" x1="42" y1="170" x2="742" y2="170"/><line class="axis" x1="42" y1="16" x2="42" y2="170"/><path class="train" d="${linePath(curve.map(p=>Number(p.strategy)),min,max)}"/><path class="hold" d="${linePath(curve.map(p=>Number(p.buy_hold)),min,max)}"/>${x===null?"":`<line class="split" x1="${x}" y1="12" x2="${x}" y2="170"/><text x="${Math.min(x+6,660)}" y="13">test starts</text>`}<text x="42" y="194">${date(curve[0].date)}</text><text x="742" y="194" text-anchor="end">${date(curve[curve.length-1].date)}</text><text x="42" y="11">$${Math.round(max).toLocaleString()}</text>`;
+      const svg=byId("chart"), empty=byId("chart-empty"), curve=Array.isArray(data.curve)?data.curve:[];
+      svg.replaceChildren();
+      const valid=curve.flatMap(p=>[p.strategy,p.buy_hold]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+      if(curve.length<2||valid.length<2){svg.hidden=true;empty.hidden=false;return;}
+      svg.hidden=false;empty.hidden=true;
+      const left=68,right=878,top=22,bottom=266,height=bottom-top,min=Math.min(...valid),max=Math.max(...valid),range=max-min||1;
+      const split=curve.findIndex(p=>p.date>=data.test_start), splitX=split<0?null:left+split*(right-left)/Math.max(curve.length-1,1);
+      const defs=svgEl("defs"),grad=svgEl("linearGradient",{id:"strategyStroke",x1:"0",x2:"1",y1:"0",y2:"0"});
+      grad.append(svgEl("stop",{offset:"0%","stop-color":"#4bbda1"}),svgEl("stop",{offset:"100%","stop-color":"#93ffd6"}));defs.append(grad);svg.append(defs);
+      if(splitX!==null) svg.append(svgEl("rect",{x:splitX,y:top,width:right-splitX,height,fill:"#72f2c107"}));
+      for(let i=0;i<=4;i++){const y=top+i*height/4,val=max-(max-min)*i/4;svg.append(svgEl("line",{x1:left,y1:y,x2:right,y2:y,class:"gridline"}),svgEl("text",{x:left-10,y:y+4,"text-anchor":"end"},`$${Math.round(val/1000)}k`));}
+      svg.append(svgEl("line",{x1:left,y1:bottom,x2:right,y2:bottom,class:"axisline"}));
+      const pathFor=(key)=>curve.map((p,i)=>({x:left+i*(right-left)/Math.max(curve.length-1,1),v:p[key]})).filter(p=>p.v!==null&&p.v!==undefined&&Number.isFinite(Number(p.v))).map((p,i)=>`${i?"L":"M"}${p.x.toFixed(2)},${(bottom-(Number(p.v)-min)/range*height).toFixed(2)}`).join(" ");
+      svg.append(svgEl("path",{d:pathFor("buy_hold"),class:"hold-line"}),svgEl("path",{d:pathFor("strategy"),class:"strategy-line"}));
+      if(splitX!==null){svg.append(svgEl("line",{x1:splitX,y1:top,x2:splitX,y2:bottom,class:"split-line"}),svgEl("text",{x:Math.min(splitX+8,right-104),y:15},"UNSEEN TEST"));}
+      const start=curve.find(p=>p.date),end=[...curve].reverse().find(p=>p.date);
+      svg.append(svgEl("text",{x:left,y:296},shortDate(start?.date)),svgEl("text",{x:right,y:296,"text-anchor":"end"},shortDate(end?.date)));
+      const last=[...curve].reverse().find(p=>p.strategy!==null&&p.strategy!==undefined&&Number.isFinite(Number(p.strategy)));
+      if(last){const i=curve.indexOf(last),cx=left+i*(right-left)/Math.max(curve.length-1,1),cy=bottom-(Number(last.strategy)-min)/range*height;svg.append(svgEl("circle",{cx,cy,r:4,fill:"#a4ffdb",stroke:"#0b1515","stroke-width":2}));}
+      const title=svgEl("title",{},"Historical equity, strategy compared with buy and hold. A vertical marker indicates the unseen test window.");svg.prepend(title);
     }
     async function loadData() {
-      byId("refresh").disabled=true;
+      const button=byId("refresh");button.disabled=true;button.textContent="Refreshing...";
       try {
-        const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});
-        if(!response.ok) throw new Error("Results are not available yet");
-        const d=await response.json(), t=d.test, train=d.train;
-        byId("rule").textContent=`${d.best_pair.fast} / ${d.best_pair.slow}`;
-        byId("pairs").textContent=`${d.pairs_tested} pairs searched on training data`;
-        byId("test-return").textContent=pct(t.strategy_return_pct);
-        byId("test-sharpe").textContent=`Sharpe ${Number(t.sharpe).toFixed(2)} · ${pct(t.max_drawdown_pct)} max drawdown`;
-        byId("hold-return").textContent=pct(t.buy_and_hold_pct);
+        const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});if(!response.ok)throw new Error("Snapshot unavailable");
+        const d=await response.json(),t=d.test,train=d.train;if(!t||!train||!d.best_pair)throw new Error("Snapshot is incomplete");
+        const gap=Number(t.strategy_return_pct)-Number(t.buy_and_hold_pct),edgeCard=byId("edge-card");
+        byId("ticker").textContent=d.ticker||"GC=F";byId("market").textContent=`Gold futures · ${d.ticker||"GC=F"}`;
+        byId("test-return").textContent=pct(t.strategy_return_pct);byId("edge").textContent=`${gap>0?"+":""}${gap.toFixed(2)} pp`;
+        edgeCard.classList.toggle("accent",gap>0);edgeCard.classList.toggle("negative",gap<0);
+        byId("hold-meta").textContent=`Buy & hold ${pct(t.buy_and_hold_pct)} · same dates`;
+        byId("sharpe").textContent=Number.isFinite(Number(t.sharpe))?Number(t.sharpe).toFixed(2):"—";
+        byId("trade-count").textContent=`${Number(t.trades)||0} completed test trades`;
         byId("drawdown").textContent=pct(t.max_drawdown_pct);
-        byId("trades").textContent=`${t.trades} trades in test`;
-        byId("period").textContent=`TRAIN ${date(d.train_start)} → ${date(d.train_end)} · TEST ${date(d.test_start)} → ${date(d.data_end)}`;
-        byId("data-period").textContent=`${date(d.data_start)} to ${date(d.data_end)} · ${d.data_points.toLocaleString()} daily bars`;
-        byId("market").textContent=`${d.ticker} · gold futures continuous series`;
-        const gap=Number(t.strategy_return_pct)-Number(t.buy_and_hold_pct);
-        byId("verdict").textContent=gap<0?`Test lagged buy-and-hold by ${Math.abs(gap).toFixed(2)} percentage points.`:"Strategy beat buy-and-hold in this one test window.";
-        byId("verdict-note").textContent=`Train: ${pct(train.strategy_return_pct)} strategy vs ${pct(train.buy_and_hold_pct)} buy-and-hold. One holdout is not proof of an edge.`;
-        byId("updated").textContent=d.updated_utc?`UPDATED ${new Date(d.updated_utc).toLocaleString()}`:"INITIAL RUN · AUTOMATION PENDING";
+        byId("rule-meta").textContent=`Rule ${d.best_pair.fast} / ${d.best_pair.slow} · ${d.pairs_tested} pairs searched`;
+        byId("hero-rule").textContent=`${d.best_pair.fast} / ${d.best_pair.slow}`;byId("method-rule").textContent=`MA ${d.best_pair.fast} / ${d.best_pair.slow} crossover`;
+        byId("pair-count").textContent=d.pairs_tested;
+        byId("test-period-short").textContent=`${shortDate(d.test_start)} — ${shortDate(d.data_end)}`;
+        byId("period").textContent=`TRAIN ${prettyDate(d.train_start)} → ${prettyDate(d.train_end)} · TEST ${prettyDate(d.test_start)} → ${prettyDate(d.data_end)}`;
+        byId("data-period").textContent=`Yahoo Finance via yfinance · ${prettyDate(d.data_start)} to ${prettyDate(d.data_end)} · ${Number(d.data_points||0).toLocaleString()} daily bars.`;
+        byId("costs").textContent=`${Number(d.assumptions?.fees_pct??0.05).toFixed(2)}% fee + ${Number(d.assumptions?.slippage_pct??0.05).toFixed(2)}% slippage`;
+        byId("verdict").textContent=gap<0?`The test lagged buy-and-hold by ${Math.abs(gap).toFixed(2)} percentage points.`:`The test beat buy-and-hold by ${gap.toFixed(2)} percentage points.`;
+        byId("verdict-note").textContent=`Training: ${pct(train.strategy_return_pct)} strategy vs ${pct(train.buy_and_hold_pct)} buy-and-hold. One holdout is not proof of an edge.`;
+        byId("updated").textContent=d.updated_utc?`UPDATED ${new Date(d.updated_utc).toLocaleString()}`:"INITIAL SNAPSHOT · AUTOMATION PENDING";
         drawChart(d);
-      } catch (error) {
-        byId("updated").textContent="DATA NOT AVAILABLE";
-        byId("verdict").textContent="Could not load the latest results.";
-        byId("verdict-note").textContent=error.message;
-      } finally { byId("refresh").disabled=false; }
+      } catch(error) {
+        byId("updated").textContent="SNAPSHOT UNAVAILABLE";byId("verdict").textContent="Could not load the latest research snapshot.";
+        byId("verdict-note").textContent="The page will keep its verified labels; try again after the data file is available.";
+        byId("chart").hidden=true;byId("chart-empty").hidden=false;
+      } finally {button.disabled=false;button.textContent="Refresh snapshot";}
     }
-    byId("refresh").addEventListener("click",loadData);
-    loadData();
-    setInterval(loadData,60*60*1000);
+    byId("refresh").addEventListener("click",loadData);loadData();setInterval(loadData,60*60*1000);
   </script>
 </body>
 </html>
