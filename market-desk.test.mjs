@@ -35,6 +35,9 @@ test("analysis distinguishes a fresh entry trigger from a bullish scenario", () 
   const base = [...risingBars(120), open], higher = risingBars(60, true);
   const result = analyzeMarket(base, higher, quote, { interval: "15m" });
   assert.equal(result.signalSide, "none");
+  assert.equal(result.signalMode, "strict");
+  assert.equal(result.watchSide, "long");
+  assert.equal(result.plan, null);
   assert.equal(result.bars.length, 120);
   assert.equal(result.readout.bias, "bullish");
   const scenario = analyzeMarket(base, higher, quote, { interval: "15m", direction: "long" });
@@ -43,6 +46,16 @@ test("analysis distinguishes a fresh entry trigger from a bullish scenario", () 
   assert.equal(scenario.plan.entry, 362);
   assert.ok(scenario.plan.stop < scenario.plan.entry);
   assert.ok(scenario.plan.target > scenario.plan.entry);
+});
+
+test("trend watch shows aligned direction even when no fresh crossover fired", () => {
+  const quote = { bid: 361, ask: 362, mid: 361.5, quoteAgeSeconds: 2, marketState: "open" };
+  const result = analyzeMarket(risingBars(120), risingBars(60, true), quote, { interval: "15m", signalMode: "trend" });
+  assert.equal(result.signalSide, "none");
+  assert.equal(result.watchSide, "long");
+  assert.equal(result.signalMode, "trend");
+  assert.equal(result.plan.side, "long");
+  assert.match(result.reason, /trend watch/);
 });
 
 test("selected indicators are validated before they can trigger an entry", () => {
