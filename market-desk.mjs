@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, validModel } from "./adaptive-learner.mjs";
+import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, validModel } from "./adaptive-learner.mjs?v=shared-replay-exports";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
