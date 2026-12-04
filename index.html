@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101716">
+  <title>Aurelia Lab | Gold Research</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101716;--panel:#17211f;--line:#2a3733;--text:#edf2ec;--muted:#a1ada5;--green:#b8e36c;--amber:#f0bd69;--red:#f08b75;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#283b31 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.5 var(--sans)}
+    .wrap{max-width:1180px;margin:auto;padding:28px clamp(18px,4vw,54px) 54px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 22px;gap:16px}.brand{font-size:13px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}.brand span{color:var(--green)}.top-right{display:flex;align-items:center;gap:14px;color:var(--muted);font:12px var(--mono)}
+    .status{display:inline-flex;align-items:center;gap:8px;border:1px solid #38493d;border-radius:99px;padding:7px 11px;color:#d2dfd2}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #b8e36c66}
+    .hero{padding:52px 0 32px;display:flex;justify-content:space-between;align-items:end;gap:24px}.eyebrow{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(35px,6vw,68px);letter-spacing:-.055em;line-height:.98;margin:14px 0 14px;font-weight:610}.sub{color:var(--muted);max-width:620px;margin:0}.actions{display:flex;gap:10px;flex-shrink:0}.button{appearance:none;border:1px solid #516153;background:#202d28;color:var(--text);border-radius:9px;padding:10px 14px;font:600 13px var(--sans);text-decoration:none;cursor:pointer}.button:hover{border-color:var(--green);color:var(--green)}
+    .banner{display:flex;justify-content:space-between;gap:18px;align-items:center;border:1px solid #53442e;background:#29251c;border-radius:12px;padding:15px 18px;margin:0 0 24px}.banner strong{color:var(--amber);font-size:14px}.banner p{margin:3px 0 0;color:#c7c1b3;font-size:13px}.banner .tag{font:11px var(--mono);color:#d6c08e;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,#1a2521,#151e1c);border:1px solid var(--line);border-radius:14px;padding:19px;min-width:0}.label{color:var(--muted);font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}.value{font-size:clamp(26px,3vw,39px);font-weight:620;letter-spacing:-.05em;margin-top:12px;line-height:1}.meta{color:var(--muted);font:12px var(--mono);margin-top:11px}.positive{color:var(--green)}.negative{color:var(--amber)}
+    .lower{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;margin-top:12px}.section-title{font-size:17px;letter-spacing:-.02em;margin:0}.section-head{display:flex;justify-content:space-between;gap:14px;align-items:start;margin-bottom:18px}.section-note{color:var(--muted);font:11px var(--mono);text-align:right}.chart-card,.method-card{min-height:290px}.chart{width:100%;height:220px;overflow:visible}.chart text{font:11px var(--mono);fill:#96a49a}.chart .axis{stroke:#32403a;stroke-width:1}.chart .train{stroke:#94bb62;stroke-width:2.5;fill:none}.chart .hold{stroke:#e7b566;stroke-width:2;fill:none;stroke-dasharray:5 5}.chart .split{stroke:#68756e;stroke-dasharray:3 5}.legend{display:flex;gap:16px;color:var(--muted);font:11px var(--mono);margin-top:5px}.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px;background:var(--green)}.legend .holdline{background:var(--amber)}
+    .method{display:grid;gap:15px;margin-top:19px}.method-row{display:grid;grid-template-columns:112px 1fr;gap:12px;border-top:1px solid var(--line);padding-top:12px}.method-row dt{font:11px var(--mono);color:var(--muted);text-transform:uppercase}.method-row dd{margin:0;font-size:13px;color:#dbe3dc}.smallprint{font-size:12px;color:var(--muted);margin:23px 0 0;padding-top:17px;border-top:1px solid var(--line)}footer{display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:#7f8c83;font:11px var(--mono)}footer a{color:#bdc9bf;text-decoration:none}footer a:hover{color:var(--green)}
+    @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lower{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.actions{width:100%}.button{flex:1;text-align:center}}
+    @media(max-width:520px){.wrap{padding-top:18px}.top{align-items:flex-start}.top-right{align-items:flex-end;flex-direction:column}.hero{padding-top:39px}.banner{align-items:flex-start;flex-direction:column}.banner .tag{white-space:normal}.grid{gap:8px}.card{padding:15px}.value{font-size:29px}.method-row{grid-template-columns:88px 1fr}footer{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand">Aurelia <span>/</span> Research Lab</div>
+      <div class="top-right"><span class="status"><i class="dot"></i> READ-ONLY DASHBOARD</span><span id="updated">LOADING DATA</span></div>
+    </header>
+    <section class="hero">
+      <div><div class="eyebrow">Systematic research · Daily refresh</div><h1>Gold trend test</h1><p class="sub">A fixed moving-average rule, selected on historical training data and checked on a separate unseen period.</p></div>
+      <div class="actions"><button class="button" id="refresh" type="button">Refresh data</button><a class="button" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Project &amp; edit access ↗</a></div>
+    </section>
+    <section class="banner" aria-live="polite"><div><strong id="verdict">Loading the latest test…</strong><p id="verdict-note">This dashboard reports a historical simulation, not a live trading service.</p></div><span class="tag">NO BROKER CONNECTION · NO LIVE ORDERS</span></section>
+    <section class="grid" aria-label="Backtest summary">
+      <article class="card"><div class="label">Chosen rule</div><div class="value" id="rule">—</div><div class="meta" id="pairs">— parameter pairs searched</div></article>
+      <article class="card"><div class="label">Unseen test · strategy</div><div class="value" id="test-return">—</div><div class="meta" id="test-sharpe">Sharpe —</div></article>
+      <article class="card"><div class="label">Unseen test · buy &amp; hold</div><div class="value" id="hold-return">—</div><div class="meta">Same test dates</div></article>
+      <article class="card"><div class="label">Test max drawdown</div><div class="value" id="drawdown">—</div><div class="meta" id="trades">— trades in test</div></article>
+    </section>
+    <section class="lower">
+      <article class="card chart-card">
+        <div class="section-head"><h2 class="section-title">Equity path</h2><span class="section-note" id="period">—</span></div>
+        <svg class="chart" id="chart" viewBox="0 0 760 220" role="img" aria-label="Strategy and buy-and-hold equity chart"></svg>
+        <div class="legend"><span><i></i>MA strategy</span><span><i class="holdline"></i>Buy &amp; hold</span></div>
+      </article>
+      <article class="card method-card">
+        <div class="section-head"><h2 class="section-title">Method &amp; guardrails</h2><span class="section-note">DAILY BARS</span></div>
+        <dl class="method">
+          <div class="method-row"><dt>Market</dt><dd id="market">Gold futures continuous series</dd></div>
+          <div class="method-row"><dt>Data</dt><dd id="data-period">—</dd></div>
+          <div class="method-row"><dt>Split</dt><dd>First 70% selects the rule; last 30% stays unseen during selection.</dd></div>
+          <div class="method-row"><dt>Costs</dt><dd>Assumed 0.05% fee and 0.05% slippage per trade.</dd></div>
+          <div class="method-row"><dt>Refresh</dt><dd>Weekdays, after the latest daily data is usually available. Provider delays can postpone an update.</dd></div>
+        </dl>
+        <p class="smallprint">Educational backtest only. GC=F is a continuous futures price series; this simulation does not model futures margin, contract rolls, taxes, or real fills. A positive result is not a forecast. Keep the test period untouched and paper trade before considering any real-money use.</p>
+      </article>
+    </section>
+    <footer><span>AURELIA LAB · RESEARCH, NOT EXECUTION</span><span>Data source: Yahoo Finance · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled project</a></span></footer>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const pct = (n) => Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
+    const date = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"}) : "—";
+    function linePath(points, min, max) {
+      if (!points.length) return "";
+      const w=700,h=154,left=42,top=16,range=max-min||1;
+      return points.map((p,i)=>`${i?"L":"M"}${left+i*w/Math.max(points.length-1,1)},${top+h-(p-min)/range*h}`).join(" ");
+    }
+    function drawChart(data) {
+      const svg=byId("chart"), curve=data.curve||[];
+      if (!curve.length) { svg.innerHTML='<text x="42" y="104">Equity path will appear after the first automated refresh.</text>'; return; }
+      const all=curve.flatMap(p=>[p.strategy,p.buy_hold]).map(Number).filter(Number.isFinite), min=Math.min(...all), max=Math.max(...all);
+      const splitIndex=curve.findIndex(p=>p.date>=data.test_start);
+      const x=splitIndex<0?null:42+splitIndex*700/Math.max(curve.length-1,1);
+      svg.innerHTML=`<line class="axis" x1="42" y1="170" x2="742" y2="170"/><line class="axis" x1="42" y1="16" x2="42" y2="170"/><path class="train" d="${linePath(curve.map(p=>Number(p.strategy)),min,max)}"/><path class="hold" d="${linePath(curve.map(p=>Number(p.buy_hold)),min,max)}"/>${x===null?"":`<line class="split" x1="${x}" y1="12" x2="${x}" y2="170"/><text x="${Math.min(x+6,660)}" y="13">test starts</text>`}<text x="42" y="194">${date(curve[0].date)}</text><text x="742" y="194" text-anchor="end">${date(curve[curve.length-1].date)}</text><text x="42" y="11">$${Math.round(max).toLocaleString()}</text><text x="42" y="188">$${Math.round(min).toLocaleString()}</text>`;
+    }
+    async function loadData() {
+      byId("refresh").disabled=true;
+      try {
+        const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});
+        if(!response.ok) throw new Error("Results are not available yet");
+        const d=await response.json(), t=d.test, train=d.train;
+        byId("rule").textContent=`${d.best_pair.fast} / ${d.best_pair.slow}`;
+        byId("pairs").textContent=`${d.pairs_tested} pairs searched on training data`;
+        byId("test-return").textContent=pct(t.strategy_return_pct);
+        byId("test-sharpe").textContent=`Sharpe ${Number(t.sharpe).toFixed(2)} · ${pct(t.max_drawdown_pct)} max drawdown`;
+        byId("hold-return").textContent=pct(t.buy_and_hold_pct);
+        byId("drawdown").textContent=pct(t.max_drawdown_pct);
+        byId("trades").textContent=`${t.trades} trades in test`;
+        byId("period").textContent=`TRAIN ${date(d.train_start)} → ${date(d.train_end)} · TEST ${date(d.test_start)} → ${date(d.data_end)}`;
+        byId("data-period").textContent=`${date(d.data_start)} to ${date(d.data_end)} · ${d.data_points.toLocaleString()} daily bars`;
+        byId("market").textContent=`${d.ticker} · gold futures continuous series`;
+        const gap=Number(t.strategy_return_pct)-Number(t.buy_and_hold_pct);
+        byId("verdict").textContent=gap<0?`Test lagged buy-and-hold by ${Math.abs(gap).toFixed(2)} percentage points.`:"Strategy beat buy-and-hold in this one test window.";
+        byId("verdict-note").textContent=`Train: ${pct(train.strategy_return_pct)} strategy vs ${pct(train.buy_and_hold_pct)} buy-and-hold. One holdout is not proof of an edge.`;
+        byId("updated").textContent=d.updated_utc?`UPDATED ${new Date(d.updated_utc).toLocaleString()}`:"INITIAL RUN · AUTOMATION PENDING";
+        drawChart(d);
+      } catch (error) {
+        byId("updated").textContent="DATA NOT AVAILABLE";
+        byId("verdict").textContent="Could not load the latest results.";
+        byId("verdict-note").textContent=error.message;
+      } finally { byId("refresh").disabled=false; }
+    }
+    byId("refresh").addEventListener("click",loadData);
+    loadData();
+    setInterval(loadData,60*60*1000);
+  </script>
+</body>
+</html>

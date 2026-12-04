@@ -1,0 +1,30 @@
+{
+  "updated_utc": null,
+  "ticker": "GC=F",
+  "data_start": "2015-01-02",
+  "data_end": "2026-12-03",
+  "data_points": 2998,
+  "train_start": "2015-01-02",
+  "train_end": "2023-05-08",
+  "test_start": "2023-05-09",
+  "best_pair": {"fast": 40, "slow": 60},
+  "pairs_tested": 174,
+  "train": {
+    "strategy_return_pct": 71.91,
+    "buy_and_hold_pct": 71.43,
+    "sharpe": 0.74,
+    "max_drawdown_pct": -17.90,
+    "trades": 19
+  },
+  "test": {
+    "strategy_return_pct": 78.18,
+    "buy_and_hold_pct": 83.50,
+    "sharpe": 1.19,
+    "max_drawdown_pct": -20.69,
+    "trades": 7
+  },
+  "curve": [],
+  "assumptions": {"fees_pct": 0.05, "slippage_pct": 0.05, "starting_cash": 10000},
+  "data_source": "Yahoo Finance via yfinance; GC=F continuous futures series",
+  "warning": "Imported from the user's initial local run. Educational simulation only; not live trading or financial advice."
+}
