@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, replayPaperSignals } from "./adaptive-learner.mjs";
+import { DEFAULT_MODEL, replayPaperSignals } from "./adaptive-learner.mjs?v=shared-replay-exports";
 
 const API = "https://biquote.io/api";
 export const STORAGE_KEY = "aurelia.goldsky.shared.v2";
