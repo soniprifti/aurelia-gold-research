@@ -9,6 +9,7 @@ const STORAGE_KEY = "aurelia.paperTrades.v1";
 const SELF_HEAL_KEY = "aurelia.selfHealing.v1";
 const INDICATOR_KEY = "aurelia.indicators.v1";
 const AUTO_PAPER_KEY = "aurelia.autoPaper.v1";
+const SIGNAL_MODE_KEY = "aurelia.signalMode.v1";
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 });
 const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
 
@@ -24,6 +25,10 @@ function readSelfHealingSetting() {
 
 function readAutoPaperSetting() {
   try { return localStorage.getItem(AUTO_PAPER_KEY) === "true"; } catch { return false; }
+}
+
+function readSignalMode() {
+  try { return localStorage.getItem(SIGNAL_MODE_KEY) === "strict" ? "strict" : "trend"; } catch { return "trend"; }
 }
 
 function restoreIndicators() {
@@ -149,22 +154,28 @@ export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, las
 
 export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
   const bars = closedBars(baseRows), higher = closedBars(higherRows);
-  if (bars.length < 40 || higher.length < 20) return { bars, higher, signalSide: "none", plan: null, reason: "Not enough closed candles for a reliable calculation." };
+  if (bars.length < 40 || higher.length < 20) return { bars, higher, signalSide: "none", watchSide: "none", plan: null, reason: "Not enough closed candles for a reliable calculation." };
   const higherInterval = higherTimeframeFor(options.interval || "15m");
   const learnedModel = validModel(options.model) ? options.model : null;
   const model = learnedModel || { ...DEFAULT_MODEL, ...(options.indicators || {}) };
   const readout = inspectLatestSetup(bars, higher, model, options.interval || "15m", higherInterval);
-  if (!readout) return { bars, higher, signalSide: "none", plan: null, reason: "Waiting for enough indicator history." };
-  const signalSide = readout.signalSide, atr = readout.atr;
+  if (!readout) return { bars, higher, signalSide: "none", watchSide: "none", plan: null, reason: "Waiting for enough indicator history." };
+  const signalSide = readout.signalSide, watchSide = readout.watchSide, atr = readout.atr;
   const requested = options.direction || "auto";
-  const planSide = requested === "auto" ? signalSide : requested;
+  const signalMode = options.signalMode === "trend" ? "trend" : "strict";
+  const activeSide = signalMode === "trend" ? watchSide : signalSide;
+  const planSide = requested === "auto" ? activeSide : requested;
   const stopAtrMultiple = learnedModel ? model.stopAtrMultiple : (Number(options.stopAtrMultiple) || 1.5);
   const rewardRisk = learnedModel ? model.rewardRisk : (Number(options.rewardRisk) || 2);
   const plan = buildPlan(planSide, quote, atr, stopAtrMultiple, rewardRisk);
+  const sideLabel = side => side === "long" ? "Bullish" : "Bearish";
   const reason = !quoteIsFresh(quote) ? "The latest quote is stale or the market is closed."
-    : signalSide === "none" ? "No fresh EMA crossover trigger. Choose a long or short scenario to inspect hypothetical levels."
-      : `${signalSide === "long" ? "Bullish" : "Bearish"} EMA ${model.fast}/${model.slow} cross confirmed by the selected indicators.`;
-  return { bars, higher, quote, atr, signalSide, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
+    : requested !== "auto" && signalSide === "none" ? `Hypothetical ${requested} scenario only; no fresh EMA crossover is active.`
+      : signalMode === "trend" && watchSide !== "none" ? `${sideLabel(watchSide)} trend watch. ${readout.confluence.aligned}/${readout.confluence.selected} selected confirmations align; wait for a closed-candle price confirmation.`
+        : signalMode === "trend" ? `No aligned trend watch. ${readout.confluence.aligned}/${readout.confluence.selected} selected confirmations align with the ${readout.bias} bias.`
+          : signalSide === "none" ? "No fresh EMA crossover trigger. Switch to Trend watch for the current directional bias."
+            : `${sideLabel(signalSide)} EMA ${model.fast}/${model.slow} cross confirmed by the selected indicators.`;
+  return { bars, higher, quote, atr, signalSide, watchSide, signalMode, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
 }
 
 export function paperExit(trade, quote) {
@@ -210,6 +221,7 @@ const state = {
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
+  signalMode: readSignalMode(), signalWatch: { key: "", side: "none" },
   recovery: { timer: null, dueAt: 0, attempts: 0, lastError: "", retryAction: null },
   learning: { marketKey: "", signature: "", model: null, result: null, busy: false },
 };
@@ -291,6 +303,7 @@ function getOptions() {
   const model = validModel(state.learning.model) ? state.learning.model : null;
   return {
     direction: el("analysis-direction").value,
+    signalMode: state.signalMode,
     stopAtrMultiple: model?.stopAtrMultiple ?? Math.min(5, Math.max(0.5, Number.isFinite(stopAtr) ? stopAtr : 1.5)),
     rewardRisk: model?.rewardRisk ?? Math.min(5, Math.max(1, Number.isFinite(rewardRisk) ? rewardRisk : 2)),
     interval: el("market-interval").value,
@@ -459,12 +472,24 @@ function renderQuoteAndPlan() {
     return;
   }
   const plan = analysis.plan, signal = analysis.signalSide;
-  el("plan-title").textContent = signal === "none" ? "No aligned setup" : `${signal === "long" ? "Long" : "Short"} setup`;
-  el("plan-bias").dataset.side = plan ? (signal === plan.side ? plan.side : "scenario") : "none";
-  el("plan-bias").textContent = plan ? (signal === plan.side ? `${plan.side.toUpperCase()} SETUP` : `${plan.side.toUpperCase()} SCENARIO`) : "NO SETUP";
-  const explanation = signal === "none" && plan
-    ? `Hypothetical ${plan.side} scenario at the live ${plan.side === "long" ? "ask" : "bid"}; the signal filter is not aligned.`
-    : analysis.reason;
+  const selectedSide = options.direction === "auto" ? options.signalMode === "trend" ? analysis.watchSide : signal : options.direction;
+  const isWatch = options.direction === "auto" && options.signalMode === "trend" && selectedSide !== "none";
+  const isEntrySignal = options.direction === "auto" && options.signalMode === "strict" && signal !== "none";
+  const hasSide = ["long", "short"].includes(selectedSide);
+  el("plan-title").textContent = hasSide
+    ? `${selectedSide === "long" ? "Long" : "Short"} ${isWatch ? "trend watch" : isEntrySignal ? "entry signal" : "scenario"}`
+    : options.signalMode === "trend" ? "WAIT · mixed confirmations" : "WAIT · no fresh EMA cross";
+  el("plan-bias").dataset.side = hasSide ? isWatch ? "scenario" : selectedSide : "none";
+  el("plan-bias").textContent = hasSide ? isWatch ? `WATCH ${selectedSide.toUpperCase()}` : isEntrySignal ? `${selectedSide.toUpperCase()} SIGNAL` : `${selectedSide.toUpperCase()} SCENARIO` : "WAIT";
+  const last = analysis.readout.lastClosedBar;
+  const priceTrigger = selectedSide === "long"
+    ? `a candle close above ${priceText(last.high, state.symbol, state.assetClass)}`
+    : selectedSide === "short" ? `a candle close below ${priceText(last.low, state.symbol, state.assetClass)}` : "a new aligned signal";
+  const explanation = isWatch
+    ? `${analysis.reason} Next check: ${priceTrigger}. This is a watch, not an order or a promise.`
+    : !isEntrySignal && plan && options.direction !== "auto"
+      ? `Hypothetical ${plan.side} scenario at the live ${plan.side === "long" ? "ask" : "bid"}; it is not an entry signal.`
+      : analysis.reason;
   el("plan-explanation").textContent = explanation;
   el("plan-entry").textContent = plan ? priceText(plan.entry, asset.name, asset.type) : "—";
   el("plan-stop").textContent = plan ? priceText(plan.stop, asset.name, asset.type) : "—";
@@ -485,17 +510,17 @@ function renderQuoteAndPlan() {
   }
   const { aligned, selected: selectedCount } = readout.confluence;
   el("scenario-confluence").textContent = `${aligned}/${selectedCount} selected confirmations align with ${readout.bias}; this is not a probability.`;
-  const last = readout.lastClosedBar;
-  el("scenario-trigger").textContent = signal === "long" ? "Bullish entry cross confirmed on the latest closed candle. The plan uses the current ask as its reference."
-    : signal === "short" ? "Bearish entry cross confirmed on the latest closed candle. The plan uses the current bid as its reference."
-      : `No new entry cross on the latest closed candle. Current EMA bias: ${readout.bias}.`;
+  el("scenario-trigger").textContent = isEntrySignal
+    ? `${selectedSide === "long" ? "Bullish" : "Bearish"} entry cross confirmed on the latest closed candle.`
+    : isWatch ? `Trend watch active. Wait for ${priceTrigger} before treating this as a trigger.`
+      : `No ${options.signalMode === "strict" ? "fresh EMA cross" : "aligned trend watch"}. Current EMA bias: ${readout.bias}.`;
   el("scenario-candle").textContent = `Next-candle scenarios: bullish only after a close above ${priceText(last.high, state.symbol, state.assetClass)}; bearish only after a close below ${priceText(last.low, state.symbol, state.assetClass)}; otherwise wait for confirmation.`;
   el("scenario-levels").textContent = plan
     ? `Selected ${plan.side} scenario: entry ${priceText(plan.entry, state.symbol, state.assetClass)} · stop ${priceText(plan.stop, state.symbol, state.assetClass)} · target ${priceText(plan.target, state.symbol, state.assetClass)}.`
-    : "No entry levels yet. Choose Long or Short scenario to inspect hypothetical levels; Follow signal waits for a filtered EMA cross.";
+    : options.signalMode === "trend" ? "No watch levels while the selected confirmations are mixed. The monitor will update automatically." : "No entry levels yet. The monitor waits for a fresh, filtered EMA cross.";
   const active = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   el("paper-open").disabled = !plan || !quoteIsFresh(quote) || active;
-  el("paper-open").textContent = active ? "Paper trade already open" : "Log paper trade";
+  el("paper-open").textContent = active ? "Paper trade already open" : isWatch ? "Log paper watch" : "Log paper scenario";
   renderAutoPaperStatus();
 }
 
@@ -620,6 +645,7 @@ async function loadAnalysis() {
   if (marketChanged) {
     Object.assign(state.learning, { marketKey, signature: "", model: null, result: null });
     state.autoPaper.initialized = false;
+    state.signalWatch = { key: marketKey, side: "none" };
     renderLearning();
   }
   const button = el("market-refresh");
@@ -759,26 +785,40 @@ function logPaperTrade() {
   recordPaperTrade(state.analysis?.plan, false);
 }
 
+function announceSignal(side, barTime, kind = "trend watch", current = false) {
+  const interval = el("market-interval").value;
+  window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+    title: `${state.symbol} ${side.toUpperCase()} ${kind}`,
+    body: `${current ? "Current" : "New"} ${interval} closed-candle ${kind}. Review the price confirmation; paper only, not a prediction or order.`,
+    tag: `aurelia-${state.symbol}-${interval}-${kind.replaceAll(" ", "-")}-${barTime}`,
+  } }));
+}
+
+function currentNotificationSide() {
+  if (!quoteIsFresh(state.quote)) return "none";
+  return state.signalMode === "trend" ? state.analysis?.watchSide || "none" : state.analysis?.signalSide || "none";
+}
+
 function processAutoPaperSignal() {
   const barTime = Number(state.analysis?.lastClosedBar?.time);
   if (!Number.isFinite(barTime)) return;
+  const marketKey = `${state.symbol}:${el("market-interval").value}`;
+  const activeSide = currentNotificationSide();
   if (!state.autoPaper.initialized) {
     state.autoPaper.initialized = true;
     state.autoPaper.lastBarTime = barTime;
+    state.signalWatch = { key: marketKey, side: activeSide };
     renderAutoPaperStatus();
     return;
   }
   const previousBarTime = state.autoPaper.lastBarTime;
   if (barTime === previousBarTime) return;
   state.autoPaper.lastBarTime = barTime;
-  const signalSide = state.analysis?.signalSide;
-  if (["long", "short"].includes(signalSide)) {
-    window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
-      title: `${state.symbol} ${signalSide.toUpperCase()} signal`,
-      body: `A new ${el("market-interval").value} closed-candle trigger is ready to review. Paper only; not a forecast.`,
-      tag: `aurelia-${state.symbol}-${el("market-interval").value}-${barTime}`,
-    } }));
-  }
+  const previousSide = state.signalWatch.key === marketKey ? state.signalWatch.side : "none";
+  const strictSide = state.analysis?.signalSide;
+  if (state.signalMode === "trend" && ["long", "short"].includes(strictSide)) announceSignal(strictSide, barTime, "fresh EMA cross");
+  else if (["long", "short"].includes(activeSide) && activeSide !== previousSide) announceSignal(activeSide, barTime);
+  state.signalWatch = { key: marketKey, side: activeSide };
   const options = getOptions();
   const hasOpenTrade = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   const openPositions = state.journal.filter(trade => trade.status === "OPEN").length;
@@ -979,6 +1019,19 @@ function initMarketDesk() {
   renderLearning();
   renderJournal();
   loadAssets();
+  window.addEventListener("aurelia:signal-mode-change", event => {
+    if (!["trend", "strict"].includes(event.detail?.mode)) return;
+    state.signalMode = event.detail.mode;
+    if (state.analysis) applyAnalysis();
+  });
+  window.addEventListener("aurelia:alerts-enabled", () => {
+    const side = currentNotificationSide();
+    if (["long", "short"].includes(side)) {
+      const barTime = Number(state.analysis?.lastClosedBar?.time);
+      if (Number.isFinite(barTime)) announceSignal(side, barTime, state.signalMode === "trend" ? "trend watch" : "fresh EMA cross", true);
+    }
+  });
+  window.addEventListener("aurelia:refresh-live", loadAnalysis);
   window.addEventListener("resize", () => {
     if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
       liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
