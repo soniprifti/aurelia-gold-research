@@ -17,3 +17,9 @@ The Goldsky BTC monitor now runs inside the page from BiQuote aggregate BTCUSDT 
 This is a paper-analysis tool only. It does not connect to a brokerage account or place real orders, and its signals are not forecasts or financial advice. Market data may be delayed, stale, unavailable, or supplied by a broker feed. The gold backtest can also be delayed if Yahoo Finance or GitHub Actions is unavailable; the page keeps the last successful result.
 
 The repository is public so the GitHub Pages site can be hosted. Anyone can view or copy the source, but only the repository owner can publish direct changes. The market desk uses a public read-only data feed and needs no data key. Do not add passwords, API keys, personal data, or brokerage credentials here.
+
+The dashboard is also installable as a mobile web app. On Android, use the browser's Install app or Add to Home screen option. On iPhone, open the site in Safari and choose Share → Add to Home Screen. The service worker is network-first and keeps same-site files available as an offline fallback; live market data still requires internet.
+
+Signal notifications are opt-in. Enable them from the market desk and allow browser notifications. Alerts are generated for new closed-candle events only while the dashboard is open; they do not run after the page is closed because this static site has no push server. The setting is saved in that browser. Install and notification support varies by browser, and iPhone notifications require the site to be added to the Home Screen.
+
+Feed errors no longer erase a previously loaded chart or paper journal. The desk keeps its last snapshot visible while it retries and labels the feed issue. A responding feed with too few closed candles is shown separately as insufficient history, not a market-data outage.
