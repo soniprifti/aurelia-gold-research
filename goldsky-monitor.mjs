@@ -1,9 +1,9 @@
 const API = "https://biquote.io/api";
 export const STORAGE_KEY = "aurelia.goldsky.local.v1";
 export const CONFIG = Object.freeze({
-  symbol: "BTCUSDT",
-  timeframe: "15m",
-  higherTimeframe: "4h",
+  symbol: "BTCUSD",
+  timeframe: "5m",
+  higherTimeframe: "15m",
   expectedUpsidePct: 25,
   takeProfitCaptureRatio: 0.8,
   stopAtrMultiple: 1.5,
@@ -12,7 +12,7 @@ export const CONFIG = Object.freeze({
   macdSlow: 14,
   macdSignal: 9,
   atrLength: 14,
-  useHigherTimeframeFilter: true,
+  useHigherTimeframeFilter: false,
   useMacdFilter: true,
 });
 
@@ -123,7 +123,7 @@ export function computeEvents(base, higher, state, cfg = CONFIG) {
 
 export function emptyState() {
   return {
-    version: 1, last_processed_ms: null, in_position: false,
+    version: 2, last_processed_ms: null, in_position: false,
     entry_price: null, stop_loss_price: null, take_profit_price: null,
     last_signal: null, events: [],
   };
@@ -137,7 +137,7 @@ export function advanceState(state, base, higher, cfg = CONFIG) {
     .filter((event, index, rows) => rows.findIndex(row => row.timestamp_ms === event.timestamp_ms && row.side === event.side) === index)
     .slice(-100);
   return {
-    version: 1,
+    version: 2,
     last_processed_ms: base.at(-1).openTime,
     in_position: result.held,
     entry_price: result.entry_price,
@@ -186,7 +186,7 @@ let monitorStarted = false;
 function readState() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    return value?.version === 1 && Array.isArray(value.events) ? value : emptyState();
+    return value?.version === 2 && Array.isArray(value.events) ? value : emptyState();
   } catch { return emptyState(); }
 }
 
@@ -203,7 +203,7 @@ function renderEvents(events) {
   list.replaceChildren();
   if (!events.length) {
     const item = document.createElement("li");
-    item.textContent = "No entries or exits in the available closed-candle window.";
+    item.textContent = "No matching signals in the recent closed-candle window.";
     list.append(item);
     return;
   }
@@ -213,6 +213,7 @@ function renderEvents(events) {
     const levels = event.side === "BUY" ? ` · stop ${money(event.stop_loss_price)} · target ${money(event.take_profit_price)}` : "";
     const replay = event.replayed_on_start ? " · recent-history replay" : "";
     detail.textContent = `${event.side} ${money(event.price)} · ${event.trigger.replaceAll("_", " ")}${levels}${replay}`;
+    item.dataset.side = event.side.toLowerCase();
     item.append(time, detail);
     list.append(item);
   }
@@ -223,7 +224,7 @@ function renderMonitor(stateName = "online", note = "") {
   badge.dataset.state = stateName;
   badge.textContent = stateName === "online" ? "LIVE · IN-PAGE" : stateName === "error" ? "FEED ERROR" : "STALE FEED";
   el("btc-price").textContent = lastBar ? money(lastBar.close) : "—";
-  el("btc-bar-time").textContent = lastBar ? `15m closed ${localTime(new Date(lastBar.closeTime).toISOString())}` : "No closed BTC candle yet";
+  el("btc-bar-time").textContent = lastBar ? `${CONFIG.timeframe} closed ${localTime(new Date(lastBar.closeTime).toISOString())}` : "No closed BTC candle yet";
   el("btc-position").textContent = modelState?.in_position ? "SIGNAL OPEN" : "FLAT";
   const current = fresh ? quotePrice(latestQuote) : lastBar?.close;
   const pnl = modelState?.entry_price && current ? 100 * (current - modelState.entry_price) / modelState.entry_price : null;
@@ -236,7 +237,7 @@ function renderMonitor(stateName = "online", note = "") {
   el("btc-target-note").textContent = `+${targetPct.toFixed(2)}% scenario target · not a forecast`;
   const source = latestQuote?.source || latestQuote?.exchange || "BiQuote";
   const freshLabel = fresh ? `Live quote ${money(current)} · ${source}` : "Live quote is stale; showing latest closed candle";
-  el("btc-summary").textContent = `${note ? `${note} · ` : ""}${freshLabel} · In-page rules use closed 15m candles and a 4h trend filter. Refresh pauses when this tab is closed.`;
+  el("btc-summary").textContent = `${note ? `${note} · ` : ""}${freshLabel} · Closed ${CONFIG.timeframe} candles · TEMA(${CONFIG.temaLength}) and MACD(${CONFIG.macdFast}/${CONFIG.macdSlow}/${CONFIG.macdSignal}) · No 4h filter. Refresh pauses when this tab is closed.`;
   renderEvents(modelState?.events || []);
 }
 
@@ -257,7 +258,7 @@ async function refreshMonitor() {
     if (wasInitialized) {
       for (const event of modelState.events.filter(row => !previousEvents.has(`${row.timestamp_ms}:${row.side}`))) {
         window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
-          title: `BTCUSDT ${event.side} model update`,
+          title: `${CONFIG.symbol} ${event.side} model update`,
           body: `${event.trigger.replaceAll("_", " ")}. Alert-only scenario; not an exchange order or forecast.`,
           tag: `aurelia-goldsky-${event.timestamp_ms}-${event.side}`,
         } }));
@@ -299,14 +300,12 @@ function initMonitor() {
   const start = () => {
     if (monitorStarted) return;
     monitorStarted = true;
-    renderMonitor("degraded", "Connecting to the BiQuote BTCUSDT feed");
+    renderMonitor("degraded", `Connecting to the BiQuote ${CONFIG.symbol} feed`);
     refreshMonitor();
     setInterval(refreshQuote, 10_000);
     setInterval(refreshMonitor, 60_000);
   };
-  const drawer = el("tool-drawer");
-  if (drawer) drawer.addEventListener("toggle", () => { if (drawer.open) start(); });
-  else start();
+  start();
 }
 
 if (typeof document !== "undefined") initMonitor();

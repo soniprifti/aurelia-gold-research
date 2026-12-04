@@ -66,6 +66,7 @@
     .settings-help p{margin:8px 0 0}
     .notification-state{padding:10px 12px;border-left:2px solid var(--gold);background:#141713;color:#d9d6c5}
     .settings-note{font-size:10px!important;color:#82928f!important}
+    .btc-feed li[data-side="buy"] span{color:#8ce8be}.btc-feed li[data-side="sell"] span{color:#ffaaa0}
     @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}}
   </style>
 </head>
@@ -132,29 +133,29 @@
         <details class="learning-disclosure"><summary>Adaptive learning lab <small>Optional historical checks; never an assurance of future results</small></summary><section class="learning-panel" aria-labelledby="learning-title"><header class="learning-head"><div><h3 id="learning-title">Adaptive learning lab</h3><p>Tests entry filters, stop distance, and target distance on closed history.</p></div><button class="learn-now" id="learn-now" type="button" disabled>Learn / refresh model</button></header><div class="learning-toolbar"><label class="healing-toggle"><input id="self-heal-toggle" type="checkbox" checked>Self-healing recovery</label><span class="self-heal-status" id="self-heal-status" data-state="on">SELF-HEAL ON · MONITORING</span><span class="learning-status" id="learning-status" data-state="fallback">BASELINE ACTIVE</span></div><p class="learning-message" id="learning-message">Load a market to test entry, stop, and target settings on historical candles.</p><p class="learning-params" id="learning-params">EMA 8/34 cross · stop 1.5× ATR(14) · target 2R</p><div class="learning-metrics"><article><span>Validation window</span><strong id="learning-validation">Waiting for candles</strong></article><article><span>Final unseen test</span><strong id="learning-test">Waiting for candles</strong></article><article><span>Paper feedback</span><strong id="learning-feedback">No paper feedback for this candidate yet</strong></article></div><p class="learning-note" id="learning-window">Waiting for historical candles</p><p class="learning-note">Learning stays in this browser. It recalibrates when a new closed candle arrives, keeps the final test out of parameter selection, and never places real orders. Historical results do not guarantee future results.</p></section></details>
         <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span></div>
       </section>
-      <details class="tool-drawer" id="tool-drawer"><summary><span><strong>Tools &amp; research</strong><small>Paper journal · BTC monitor · historical gold (<span id="ticker">GC=F</span>)</small></span></summary><div class="tool-drawer-content">
-      <section class="journal-panel" id="paper-journal" aria-labelledby="journal-title">
-        <header class="panel-head journal-head"><div><h2 class="panel-title" id="journal-title">Paper-trade history</h2><span class="panel-sub">Saved in this browser · not shared with other visitors</span></div><button class="journal-clear" id="journal-clear" type="button">Clear history</button></header>
-        <div class="journal-stats" aria-label="Paper trading results"><article><span>Closed trades</span><strong id="journal-closed">0</strong></article><article><span>Wins</span><strong id="journal-wins">0</strong></article><article><span>Losses</span><strong id="journal-losses">0</strong></article><article><span>Win rate</span><strong id="journal-rate">—</strong></article><article><span>Sum of trade returns</span><strong id="journal-pnl">0.00%</strong></article></div>
-        <div class="journal-list-head"><span>Recent activity</span><span id="journal-open-count">0 open positions</span></div>
-        <div class="journal-list" id="journal-list"><div class="journal-empty">No paper trades yet. Analyze an instrument, then choose “Log paper trade” to start a local practice record.</div></div>
-        <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p>
-      </section>
       <section class="btc-panel" id="goldsky" aria-labelledby="btc-title" aria-live="polite">
-        <header class="panel-head btc-head"><div><div class="btc-headline"><h2 class="btc-title" id="btc-title">Goldsky / BTC Signal Monitor</h2><span class="btc-pill" id="btc-status" data-state="degraded">CONNECTING</span></div><span class="btc-sub">BTCUSDT · BiQuote aggregate · 15-minute close · 4-hour trend filter</span></div><span class="btc-badge">ALERT ONLY · NO ORDERS</span></header>
+        <header class="panel-head btc-head"><div><div class="btc-headline"><h2 class="btc-title" id="btc-title">Goldsky / BTC Signal Monitor</h2><span class="btc-pill" id="btc-status" data-state="degraded">CONNECTING</span></div><span class="btc-sub">BTCUSD · BiQuote aggregate · 5-minute close · TEMA(8) + MACD(8/14/9) · no 4h filter</span></div><span class="btc-badge">ALERT ONLY · NO ORDERS</span></header>
         <div class="btc-grid" aria-label="Latest signal levels">
           <div class="btc-stat"><span>Latest candle close</span><strong id="btc-price">—</strong><small id="btc-bar-time">No market data</small></div>
           <div class="btc-stat"><span>Signal state</span><strong id="btc-position">—</strong><small id="btc-unrealized">No open model signal</small></div>
           <div class="btc-stat"><span>Stop alert level</span><strong id="btc-stop">—</strong><small>Monitor only; not an exchange order</small></div>
           <div class="btc-stat"><span>Take-profit alert</span><strong id="btc-target">—</strong><small id="btc-target-note">No target loaded</small></div>
         </div>
-        <p class="btc-summary" id="btc-summary">The in-page signal engine is connecting to the read-only BTCUSDT feed.</p>
+        <p class="btc-summary" id="btc-summary">The in-page signal engine is connecting to the read-only BTCUSD feed.</p>
         <p class="btc-caution" id="btc-risk-note"><strong>Alert-only model, not an order.</strong> The +25% input is a scenario, not a forecast; the model applies 80% capture (+20% target) and a 1.5× ATR(14) stop.</p>
         <div class="btc-bottom">
-          <div><h3 class="btc-feed-title">Recent model events</h3><ul class="btc-feed" id="btc-feed"><li>Waiting for closed candles.</li></ul></div>
+          <div><h3 class="btc-feed-title">Recent Goldsky signals</h3><ul class="btc-feed" id="btc-feed"><li>Waiting for closed candles.</li></ul></div>
           <div class="btc-action"><p class="btc-run-note">Runs in this page from public BiQuote candles. Refreshing pauses when the tab is closed; saved model state resumes here.</p><button class="btc-refresh" id="btc-refresh" type="button">Refresh BTC monitor</button></div>
         </div>
         <div hidden aria-hidden="true"><form id="btc-connect"><input id="btc-endpoint" type="url"><button id="btc-forget" type="button">Forget old Worker URL</button></form></div>
+      </section>
+      <details class="tool-drawer" id="tool-drawer"><summary><span><strong>Tools &amp; research</strong><small>Paper journal · historical gold (<span id="ticker">GC=F</span>)</small></span></summary><div class="tool-drawer-content">
+      <section class="journal-panel" id="paper-journal" aria-labelledby="journal-title">
+        <header class="panel-head journal-head"><div><h2 class="panel-title" id="journal-title">Paper-trade history</h2><span class="panel-sub">Saved in this browser · not shared with other visitors</span></div><button class="journal-clear" id="journal-clear" type="button">Clear history</button></header>
+        <div class="journal-stats" aria-label="Paper trading results"><article><span>Closed trades</span><strong id="journal-closed">0</strong></article><article><span>Wins</span><strong id="journal-wins">0</strong></article><article><span>Losses</span><strong id="journal-losses">0</strong></article><article><span>Win rate</span><strong id="journal-rate">—</strong></article><article><span>Sum of trade returns</span><strong id="journal-pnl">0.00%</strong></article></div>
+        <div class="journal-list-head"><span>Recent activity</span><span id="journal-open-count">0 open positions</span></div>
+        <div class="journal-list" id="journal-list"><div class="journal-empty">No paper trades yet. Analyze an instrument, then choose “Log paper trade” to start a local practice record.</div></div>
+        <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p>
       </section>
       <section class="signal-bar" aria-live="polite">
         <div class="signal-main"><span class="signal-icon" aria-hidden="true">◎</span><div class="signal-copy"><strong id="verdict">Awaiting the latest backtest snapshot</strong><span id="verdict-note">Historical gold research is shown separately from live market scenarios.</span></div></div>
