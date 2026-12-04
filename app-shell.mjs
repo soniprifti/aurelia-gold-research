@@ -1,4 +1,5 @@
 const ALERT_KEY = "aurelia.signalAlerts.v1";
+const PUSH_API_URL = "https://aurelia-push.soniprifti77.workers.dev";
 const installButton = document.getElementById("install-app");
 const alertsButton = document.getElementById("signal-alerts");
 const settingsButton = document.getElementById("settings-open");
@@ -11,6 +12,9 @@ const installHelp = document.getElementById("install-help");
 const drawer = document.getElementById("tool-drawer");
 let installPrompt = null;
 let alertsEnabled = false;
+let pushError = "";
+let currentSignalConfig = null;
+let lastConfigSignature = "";
 
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
@@ -35,7 +39,8 @@ function renderAlerts() {
     notificationState.textContent = !supported
       ? "This browser cannot show notifications. On iPhone, first add Aurelia to the Home Screen and open it from its icon."
       : permission === "denied" ? "Notifications are blocked by the browser. Use the steps below to allow this site, then return here."
-        : alertsEnabled ? "Notifications are on. New trend-watch changes or strict EMA crosses will alert while this page is open."
+        : pushError ? pushError
+          : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
           : permission === "granted" ? "Your browser allows notifications, but Aurelia alerts are currently off."
             : "Notifications are available but not enabled. Turn them on below, then choose Allow in the browser prompt.";
   }
@@ -53,6 +58,33 @@ function renderAlerts() {
 function openSettings() {
   renderAlerts();
   if (settingsDialog && !settingsDialog.open) settingsDialog.showModal();
+}
+
+function decodeApplicationServerKey(value) {
+  const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
+  const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+
+async function serverPushConfig() {
+  const response = await fetch(`${PUSH_API_URL}/push/config`, { cache: "no-store", credentials: "omit" });
+  const data = await response.json();
+  if (!response.ok || !data.publicKey) throw new Error(data.error || `Push service unavailable (${response.status}).`);
+  return data;
+}
+
+async function saveServerSubscription(subscription, config) {
+  const response = await fetch(`${PUSH_API_URL}/push/subscribe`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+    body: JSON.stringify({ subscription: subscription.toJSON(), config }),
+  });
+  if (!response.ok) throw new Error(`Could not save background alerts (${response.status}).`);
+}
+
+async function syncServerSubscription(config) {
+  const registration = await registrationPromise;
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (subscription) await saveServerSubscription(subscription, config);
 }
 
 const registrationPromise = "serviceWorker" in navigator
@@ -93,26 +125,58 @@ alertsButton?.addEventListener("click", () => {
 });
 
 notificationToggle?.addEventListener("click", async () => {
+  notificationToggle.disabled = true;
   if (alertsEnabled) {
-    alertsEnabled = false;
-    try { localStorage.setItem(ALERT_KEY, "false"); } catch {}
+    try {
+      const registration = await registrationPromise;
+      const subscription = await registration?.pushManager?.getSubscription();
+      if (subscription) {
+        const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+          body: JSON.stringify({ subscription: subscription.toJSON() }),
+        });
+        if (!response.ok) throw new Error(`Could not turn off background alerts (${response.status}).`);
+        await subscription.unsubscribe();
+      }
+      alertsEnabled = false;
+      pushError = "";
+      try { localStorage.setItem(ALERT_KEY, "false"); } catch {}
+    } catch (error) { pushError = error.message; }
+    notificationToggle.disabled = false;
     renderAlerts();
     return;
   }
-  if (!("Notification" in window)) return renderAlerts();
+  if (!("Notification" in window)) {
+    notificationToggle.disabled = false;
+    return renderAlerts();
+  }
   let permission = Notification.permission;
-  if (permission === "default") {
-    try { permission = await Notification.requestPermission(); } catch { permission = "denied"; }
-  }
-  if (permission !== "granted") {
+  try {
+    const pushConfig = await serverPushConfig();
+    if (permission === "default") permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      document.getElementById("notification-help")?.setAttribute("open", "");
+      return;
+    }
+    const registration = await registrationPromise;
+    if (!registration?.pushManager) throw new Error("Background push is not supported here. Add Aurelia to your Home Screen and try again.");
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeApplicationServerKey(pushConfig.publicKey),
+    });
+    if (!currentSignalConfig) throw new Error("Market analysis is still loading. Try again in a moment.");
+    await saveServerSubscription(subscription, currentSignalConfig);
+    alertsEnabled = true;
+    pushError = "";
+    try { localStorage.setItem(ALERT_KEY, "true"); } catch {}
+    window.dispatchEvent(new CustomEvent("aurelia:alerts-enabled"));
+  } catch (error) {
+    pushError = error instanceof TypeError ? "Could not reach the background push service. Check your connection and try again." : error.message;
+  } finally {
+    notificationToggle.disabled = false;
     renderAlerts();
-    document.getElementById("notification-help")?.setAttribute("open", "");
-    return;
   }
-  alertsEnabled = true;
-  try { localStorage.setItem(ALERT_KEY, "true"); } catch {}
-  renderAlerts();
-  window.dispatchEvent(new CustomEvent("aurelia:alerts-enabled"));
 });
 
 window.addEventListener("aurelia:signal", async event => {
@@ -138,6 +202,18 @@ window.addEventListener("aurelia:signal", async event => {
 signalModeSelect?.addEventListener("change", () => {
   try { localStorage.setItem("aurelia.signalMode.v1", signalModeSelect.value); } catch {}
   window.dispatchEvent(new CustomEvent("aurelia:signal-mode-change", { detail: { mode: signalModeSelect.value } }));
+});
+
+window.addEventListener("aurelia:push-config", event => {
+  currentSignalConfig = event.detail || null;
+  if (!currentSignalConfig) return;
+  const signature = JSON.stringify(currentSignalConfig);
+  if (signature === lastConfigSignature) return;
+  lastConfigSignature = signature;
+  if (alertsEnabled) syncServerSubscription(currentSignalConfig).catch(error => {
+    pushError = error instanceof TypeError ? "Could not update your background alert settings." : error.message;
+    renderAlerts();
+  });
 });
 
 document.addEventListener("visibilitychange", () => {

@@ -1,4 +1,4 @@
-const CACHE = "aurelia-shell-v1";
+const CACHE = "aurelia-shell-v2";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -36,6 +36,20 @@ self.addEventListener("fetch", event => {
       return Response.error();
     }
   })());
+});
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; }
+  catch { payload = { body: event.data?.text() || "A new Aurelia market update is ready." }; }
+  const url = payload.url || self.registration.scope;
+  event.waitUntil(self.registration.showNotification(payload.title || "Aurelia market update", {
+    body: payload.body || "Review the latest closed-candle setup.",
+    icon: new URL("./icon-512.png", self.registration.scope).href,
+    badge: new URL("./icon-512.png", self.registration.scope).href,
+    tag: payload.tag || `aurelia-push-${Date.now()}`,
+    data: { url },
+  }));
 });
 
 self.addEventListener("notificationclick", event => {

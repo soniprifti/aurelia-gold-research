@@ -317,6 +317,18 @@ function applyAnalysis() {
   renderQuoteAndPlan();
   drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
     liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
+  if (state.analysis.readout) {
+    const options = getOptions();
+    const model = validModel(options.model) ? options.model : { ...DEFAULT_MODEL, ...options.indicators };
+    window.dispatchEvent(new CustomEvent("aurelia:push-config", { detail: {
+      symbol: state.symbol,
+      interval: options.interval,
+      mode: state.signalMode,
+      model,
+      currentSide: currentNotificationSide(),
+      lastBarTime: Number(state.analysis.lastClosedBar?.time) || null,
+    } }));
+  }
 }
 
 function setFeedStatus(stateName, text) {
