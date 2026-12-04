@@ -818,7 +818,7 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   });
   if (showGoldsky) {
     const visible = new Map(bars.map((bar, index) => [Number(bar.time), { bar, index }]));
-    for (const event of goldsky.events) {
+    for (const event of goldsky) {
       const row = visible.get(Number(event.timestamp_ms));
       if (!row || !["BUY", "SELL"].includes(event.side)) continue;
       const buy = event.side === "BUY", x = left + (row.index + 0.5) * step;
