@@ -48,6 +48,18 @@ test("learning keeps train, validation, and final test windows separate", () => 
   assert.equal(validModel(result.params), true);
 });
 
+test("adaptive learner supports 1m candles with closed 5m confirmations", () => {
+  const base = bars(320, 60_000), higher = bars(80, 5 * 60_000, 2);
+  const result = learnStrategy(base, higher, {
+    symbol: "BTCUSD", interval: "1m", higherInterval: "5m",
+    indicators: { useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
+  });
+  assert.equal(result.bars, 320);
+  assert.equal(result.higherBars, 80);
+  assert.equal(result.splits.train[1], 192);
+  assert.ok(result.baseline.validation);
+});
+
 test("live inspection ignores an unfinished candle and reports indicator context", () => {
   const base = bars(120, 15 * 60_000), higher = bars(40, 60 * 60_000);
   const closed = base.at(-1);

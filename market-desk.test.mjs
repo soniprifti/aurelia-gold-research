@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  analyzeMarket, assetSubcategory, buildPlan, filterAssets, paperExit,
-  quoteIsFresh, summarizeJournal,
+  analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
+  filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh, summarizeJournal,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -67,6 +67,47 @@ test("long and short plans use ATR stops and configurable reward/risk", () => {
   assert.equal(short.stop, 102.9);
   assert.equal(short.target, 93.9);
   assert.equal(buildPlan("long", { ...quote, quoteAgeSeconds: 180 }, 2), null);
+});
+
+test("1m and 5m charts use the next supported higher timeframe", () => {
+  assert.equal(higherTimeframeFor("1m"), "5m");
+  assert.equal(higherTimeframeFor("5m"), "15m");
+  assert.equal(higherTimeframeFor("15m"), "1h");
+});
+
+test("live chart candle follows the quote without changing closed candle inputs", () => {
+  const time = Date.UTC(2026, 0, 1), closed = [{
+    openTime: new Date(time).toISOString(), open: 100, high: 103, low: 99, close: 102, isOpen: false,
+  }];
+  const forming = { openTime: new Date(time + 60_000).toISOString(), open: 102, high: 104, low: 101, close: 103, isOpen: true };
+  const quote = { bid: 104, ask: 104.2, mid: 104.1, quoteAgeSeconds: 1, marketState: "open" };
+  const chart = liveCandleBars(closed, [...closed, forming], quote, "1m", time + 70_000);
+  assert.equal(chart.length, 2);
+  assert.equal(chart.at(-1).isOpen, true);
+  assert.equal(chart.at(-1).close, quote.mid);
+  assert.equal(chart.at(-1).high, quote.mid);
+  assert.equal(chart.at(-1).low, 101);
+  assert.equal(closed[0].close, 102);
+  assert.equal(liveCandleBars(closed, [...closed, forming], { ...quote, quoteAgeSeconds: 120 }, "1m", time + 70_000).length, 1);
+  assert.equal(liveCandleBars(closed, [...closed, forming], quote, "1m", time + 124_000).length, 2);
+  assert.equal(liveCandleBars(closed, [...closed, forming], quote, "1m", time + 180_000).length, 1);
+});
+
+test("automatic paper entries require a new closed signal, fresh quote, and bounded risk", () => {
+  const quote = { bid: 99.9, ask: 100.1, mid: 100, quoteAgeSeconds: 1, marketState: "open" };
+  const analysis = { signalSide: "long", atr: 2, plan: null };
+  const plan = automaticPaperPlan(analysis, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 });
+  assert.ok(plan.stop < plan.entry && plan.target > plan.entry);
+  assert.equal(automaticPaperPlan({ ...analysis, signalSide: "none", plan: { side: "long" } }, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 }), null);
+  assert.equal(automaticPaperPlan(analysis, quote, { stopAtrMultiple: 0, rewardRisk: 2 }), null);
+  const entry = { enabled: true, direction: "auto", signalSide: "long", barTime: 200, lastBarTime: 100, quote, hasOpenTrade: false, openPositions: 0 };
+  assert.equal(canAutoPaperEnter(entry), true);
+  assert.equal(canAutoPaperEnter({ ...entry, direction: "long" }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, signalSide: "none" }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, barTime: 100 }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, hasOpenTrade: true }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, openPositions: 20 }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, quote: { ...quote, quoteAgeSeconds: 120 } }), false);
 });
 
 test("paper positions close at side-aware stop or target prices", () => {

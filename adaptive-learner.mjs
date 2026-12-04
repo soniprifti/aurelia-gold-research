@@ -1,4 +1,5 @@
-const INTERVAL_MS = Object.freeze({ "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 });
+const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 });
+const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
 const FAST_PERIODS = [5, 8, 13];
 const SLOW_PERIODS = [21, 34, 55];
 const STOP_MULTIPLES = [1, 1.5, 2, 2.5];
@@ -135,7 +136,7 @@ function signalAt(features, index, model) {
 
 export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, interval = "15m", higherInterval) {
   const selected = validModel(model) ? model : DEFAULT_MODEL;
-  const higherTimeframe = higherInterval || ({ "15m": "1h", "1h": "4h", "4h": "1d" })[interval];
+  const higherTimeframe = higherInterval || HIGHER_INTERVAL[interval];
   const bars = normalizeBars(baseRows, interval), higher = normalizeBars(higherRows, higherTimeframe);
   if (bars.length < 40 || higher.length < 20) return null;
   const features = featuresFor(bars, higher, interval, higherTimeframe, selected.fast, selected.slow);
@@ -255,7 +256,7 @@ function paperFeedback(trades, key) {
 }
 
 export function learnStrategy(baseRows, higherRows, options = {}) {
-  const interval = options.interval || "15m", higherInterval = options.higherInterval || ({ "15m": "1h", "1h": "4h", "4h": "1d" })[interval];
+  const interval = options.interval || "15m", higherInterval = options.higherInterval || HIGHER_INTERVAL[interval];
   const indicators = normalizedIndicators(options.indicators);
   const bars = normalizeBars(baseRows, interval), higher = normalizeBars(higherRows, higherInterval);
   const trainEnd = Math.floor(bars.length * 0.6), validationEnd = Math.floor(bars.length * 0.8);
