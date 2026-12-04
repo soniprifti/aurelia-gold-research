@@ -30,13 +30,28 @@ export function modelKey(symbol, interval, model) {
     Number(model.useMacd), Number(model.useRsi), Number(model.useHigherTimeframe), Number(model.useBollinger)].join(":");
 }
 
+export function trendConfirmationMinimum(selected) {
+  const count = Math.max(0, Math.floor(Number(selected) || 0));
+  return count ? Math.ceil(count * 2 / 3) : 0;
+}
+
+export function wilsonInterval(successes, total) {
+  const n = Math.floor(Number(total)), wins = Math.floor(Number(successes));
+  if (!Number.isFinite(n) || !Number.isFinite(wins) || n <= 0 || wins < 0 || wins > n) return null;
+  const z = 1.96, p = wins / n, z2 = z * z, denominator = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denominator;
+  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n) / denominator;
+  return [Math.max(0, center - margin), Math.min(1, center + margin)];
+}
+
 function normalizeBars(rows, interval) {
   const duration = INTERVAL_MS[interval];
   if (!duration || !Array.isArray(rows)) return [];
   return rows.filter(row => row && row.isOpen !== true).map(row => {
-    const time = Date.parse(row.openTime ?? row.time);
+    const value = row.openTime ?? row.time;
+    const time = typeof value === "number" ? value : Date.parse(value);
     return { time, closeTime: time + duration, open: Number(row.open), high: Number(row.high), low: Number(row.low), close: Number(row.close) };
-  }).filter(row => Object.values(row).every(Number.isFinite) && row.open > 0 && row.high > 0
+  }).filter(row => Object.values(row).every(Number.isFinite) && row.closeTime <= Date.now() && row.open > 0 && row.high > 0
     && row.low > 0 && row.close > 0 && row.low <= row.open && row.open <= row.high
     && row.low <= row.close && row.close <= row.high)
     .sort((a, b) => a.time - b.time);
@@ -134,6 +149,34 @@ function signalAt(features, index, model) {
   return long ? "long" : "short";
 }
 
+function trendConfirmationAt(bars, features, index, model) {
+  const fast = features.fast[index], slow = features.slow[index];
+  const bias = fast > slow ? "bullish" : fast < slow ? "bearish" : "neutral";
+  const currentClose = bars[index].close;
+  const higherIndex = features.higherIndex[index];
+  const higherDirection = higherIndex > 0
+    ? features.higherEma[higherIndex] > features.higherEma[higherIndex - 1] ? "bullish" : "bearish"
+    : "unavailable";
+  const histogram = features.macdHistogram[index];
+  const macdDirection = histogram > 0 ? "bullish" : histogram < 0 ? "bearish" : "neutral";
+  const rsiValue = features.rsi[index];
+  const rsiDirection = rsiValue >= 50 && rsiValue < 70 ? "bullish"
+    : rsiValue <= 50 && rsiValue > 30 ? "bearish" : "neutral";
+  const band = features.bollinger;
+  const bollingerDirection = currentClose >= band.middle[index] && currentClose <= band.upper[index] ? "bullish"
+    : currentClose <= band.middle[index] && currentClose >= band.lower[index] ? "bearish" : "extended";
+  const aligned = [
+    model.useMacd && macdDirection === bias,
+    model.useRsi && rsiDirection === bias,
+    model.useHigherTimeframe && higherDirection === bias,
+    model.useBollinger && bollingerDirection === bias,
+  ].filter(Boolean).length;
+  const selected = [model.useMacd, model.useRsi, model.useHigherTimeframe, model.useBollinger].filter(Boolean).length;
+  const minimum = trendConfirmationMinimum(selected);
+  const side = bias !== "neutral" && aligned >= minimum ? bias === "bullish" ? "long" : "short" : "none";
+  return { side, bias, aligned, selected, minimum, higherDirection, macdDirection, rsiDirection, bollingerDirection };
+}
+
 export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, interval = "15m", higherInterval) {
   const selected = validModel(model) ? model : DEFAULT_MODEL;
   const higherTimeframe = higherInterval || HIGHER_INTERVAL[interval];
@@ -145,30 +188,163 @@ export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, 
   const longCross = features.fast[index - 1] <= features.slow[index - 1] && features.fast[index] > features.slow[index];
   const shortCross = features.fast[index - 1] >= features.slow[index - 1] && features.fast[index] < features.slow[index];
   const higherDirection = h > 0 ? features.higherEma[h] > features.higherEma[h - 1] ? "bullish" : "bearish" : "unavailable";
-  const macdDirection = features.macdHistogram[index] > 0 ? "bullish" : features.macdHistogram[index] < 0 ? "bearish" : "neutral";
   const rsiValue = features.rsi[index];
-  const rsiDirection = rsiValue >= 50 && rsiValue < 70 ? "bullish" : rsiValue <= 50 && rsiValue > 30 ? "bearish" : "neutral";
-  const band = features.bollinger;
-  const close = bars[index].close;
-  const bollingerDirection = close >= band.middle[index] && close <= band.upper[index] ? "bullish"
-    : close <= band.middle[index] && close >= band.lower[index] ? "bearish" : "extended";
-  const bias = features.fast[index] > features.slow[index] ? "bullish" : features.fast[index] < features.slow[index] ? "bearish" : "neutral";
-  const active = [selected.useMacd && macdDirection === bias, selected.useRsi && rsiDirection === bias,
-    selected.useHigherTimeframe && higherDirection === bias, selected.useBollinger && bollingerDirection === bias].filter(Boolean).length;
-  const required = [selected.useMacd, selected.useRsi, selected.useHigherTimeframe, selected.useBollinger].filter(Boolean).length;
-  const allAligned = active === required && bias !== "neutral";
+  const trend = trendConfirmationAt(bars, features, index, selected);
   return {
     signalSide: signalAt(features, index, selected) || "none",
-    watchSide: allAligned ? (bias === "bullish" ? "long" : "short") : "none",
-    bias, atr: features.atr[index],
+    watchSide: trend.side,
+    bias: trend.bias, atr: features.atr[index],
     lastClosedBar: bars[index], indicators: {
-      ema: `EMA ${selected.fast}/${selected.slow} ${bias}`,
-      macd: `${macdDirection} · ${features.macdHistogram[index].toPrecision(4)}`,
-      rsi: `RSI ${Number.isFinite(rsiValue) ? rsiValue.toFixed(1) : "—"} · ${rsiDirection}`,
+      ema: `EMA ${selected.fast}/${selected.slow} ${trend.bias}`,
+      macd: `${trend.macdDirection} · ${features.macdHistogram[index].toPrecision(4)}`,
+      rsi: `RSI ${Number.isFinite(rsiValue) ? rsiValue.toFixed(1) : "—"} · ${trend.rsiDirection}`,
       higher: `Higher-timeframe ${higherDirection}`,
-      bollinger: `Bollinger ${bollingerDirection}`,
+      bollinger: `Bollinger ${trend.bollingerDirection}`,
     },
-    confluence: { aligned: active, selected: required, allAligned },
+    confluence: { aligned: trend.aligned, selected: trend.selected, minimum: trend.minimum, allAligned: trend.aligned === trend.selected },
+  };
+}
+
+export function replayPaperSignals(baseRows, higherRows, options = {}) {
+  const interval = options.interval || "15m", higherInterval = options.higherInterval || HIGHER_INTERVAL[interval];
+  const bars = normalizeBars(baseRows, interval), higher = normalizeBars(higherRows, higherInterval);
+  if (bars.length < 40 || higher.length < 20) {
+    return { status: "insufficient", bars: bars.length, higherBars: higher.length, trades: [], signals: [], openPositions: [], pending: null, summary: null };
+  }
+  const indicators = normalizedIndicators(options.indicators);
+  const fallbackModel = {
+    ...DEFAULT_MODEL, ...indicators,
+    stopAtrMultiple: Number(options.stopAtrMultiple) || DEFAULT_MODEL.stopAtrMultiple,
+    rewardRisk: Number(options.rewardRisk) || DEFAULT_MODEL.rewardRisk,
+  };
+  const model = validModel(options.model) ? options.model : fallbackModel;
+  const mode = options.signalMode === "strict" ? "strict" : "trend";
+  const costPct = Number.isFinite(Number(options.roundTripCostPct)) && Number(options.roundTripCostPct) >= 0
+    ? Number(options.roundTripCostPct) : ROUND_TRIP_COST_PCT;
+  const maxOpenPositions = Math.max(1, Math.floor(Number(options.maxOpenPositions) || 100));
+  const features = featuresFor(bars, higher, interval, higherInterval, model.fast, model.slow);
+  const seeded = Array.isArray(options.initialPositions) ? options.initialPositions : [];
+  const open = seeded.filter(row => ["long", "short"].includes(row?.side)
+    && [row.entry, row.stop, row.target, row.risk, row.openedAt, row.signalAt].every(value => Number.isFinite(Number(value)))
+    && Number(row.entry) > 0 && Number(row.risk) > 0).map(row => ({
+      side: row.side, signalAt: Number(row.signalAt), openedAt: Number(row.openedAt),
+      entry: Number(row.entry), stop: Number(row.stop), target: Number(row.target), risk: Number(row.risk),
+      source: row.source === "browser" ? "browser" : "worker", sourceId: String(row.sourceId || ""),
+      exit: null, closedAt: null, pnlPct: null, pnlR: null, exitReason: null, status: "OPEN", result: "OPEN",
+    }));
+  const trades = [...open], signals = [];
+  const pendingSeed = options.initialPending;
+  let pending = pendingSeed && ["long", "short"].includes(pendingSeed.side)
+    && Number.isFinite(Number(pendingSeed.signalAt))
+    ? { index: null, side: pendingSeed.side, signalAt: Number(pendingSeed.signalAt), risk: Number(pendingSeed.risk) } : null;
+  const fromTime = options.fromTime === null || options.fromTime === undefined
+    ? null : Number.isFinite(Number(options.fromTime)) ? Number(options.fromTime) : null;
+  const allowEntries = options.allowEntries !== false;
+  const blockedSignalTimes = new Set((Array.isArray(options.blockedSignalTimes) ? options.blockedSignalTimes : [])
+    .map(Number).filter(Number.isFinite));
+  const startIndex = Math.max(40, model.slow + 1);
+  const signalAtIndex = index => {
+    if (blockedSignalTimes.has(bars[index].time)) return null;
+    if (mode === "strict") return signalAt(features, index, model);
+    const trend = trendConfirmationAt(bars, features, index, model);
+    if (trend.side === "none" || index < 1) return null;
+    const current = bars[index], previous = bars[index - 1];
+    return trend.side === "long" && current.close > previous.high
+      || trend.side === "short" && current.close < previous.low ? trend.side : null;
+  };
+  const closeTrade = (trade, price, reason, bar) => {
+    const direction = trade.side === "long" ? 1 : -1;
+    const grossPct = 100 * direction * (price - trade.entry) / trade.entry;
+    const costR = costPct / 100 * trade.entry / trade.risk;
+    trade.exit = price;
+    trade.closedAt = bar.closeTime;
+    trade.exitReason = reason;
+    trade.pnlPct = grossPct - costPct;
+    trade.pnlR = direction * (price - trade.entry) / trade.risk - costR;
+    trade.status = "CLOSED";
+    trade.result = trade.pnlR > 0 ? "WIN" : trade.pnlR < 0 ? "LOSS" : "FLAT";
+  };
+
+  for (let index = startIndex; index < bars.length; index++) {
+    const bar = bars[index];
+    if (fromTime !== null && bar.time <= fromTime) continue;
+    if (pending && open.length < maxOpenPositions) {
+      const signalTime = pending.index === null ? pending.signalAt : bars[pending.index].time;
+      const signalIndex = pending.index === null ? index - 1 : pending.index;
+      const risk = Number.isFinite(pending.risk) && pending.risk > 0
+        ? pending.risk : features.atr[signalIndex] * model.stopAtrMultiple;
+      const entry = bar.open, direction = pending.side === "long" ? 1 : -1;
+      const stop = entry - direction * risk, target = entry + direction * risk * model.rewardRisk;
+      if (risk > 0 && stop > 0 && target > 0) {
+        const trade = {
+          side: pending.side, signalAt: signalTime, openedAt: bar.time,
+          entry, stop, target, risk, exit: null, closedAt: null, pnlPct: null, pnlR: null,
+          exitReason: null, status: "OPEN", result: "OPEN", source: "worker", sourceId: "",
+        };
+        trades.push(trade);
+        open.push(trade);
+      }
+    }
+    pending = null;
+    for (let i = open.length - 1; i >= 0; i--) {
+      const trade = open[i], direction = trade.side === "long" ? 1 : -1;
+      const stopHit = direction > 0 ? bar.low <= trade.stop : bar.high >= trade.stop;
+      const targetHit = direction > 0 ? bar.high >= trade.target : bar.low <= trade.target;
+      if (!stopHit && !targetHit) continue;
+      const exit = stopHit
+        ? direction > 0 ? Math.min(bar.open, trade.stop) : Math.max(bar.open, trade.stop)
+        : direction > 0 ? Math.max(bar.open, trade.target) : Math.min(bar.open, trade.target);
+      closeTrade(trade, exit, stopHit ? "STOP LOSS" : "TAKE PROFIT", bar);
+      open.splice(i, 1);
+    }
+    if (index + 1 < bars.length && open.length < maxOpenPositions) {
+      const side = allowEntries ? signalAtIndex(index) : null;
+      if (side) pending = { index, side, signalAt: bar.time, risk: features.atr[index] * model.stopAtrMultiple };
+    } else if (index === bars.length - 1 && allowEntries && open.length < maxOpenPositions) {
+      const side = signalAtIndex(index);
+      if (side) pending = { index, side, signalAt: bar.time, risk: features.atr[index] * model.stopAtrMultiple };
+    }
+    const strictSide = signalAt(features, index, model);
+    if (strictSide && !blockedSignalTimes.has(bar.time)) signals.push({ side: strictSide, signalAt: bar.time, at: bar.closeTime });
+  }
+
+  const closed = trades.filter(trade => trade.status === "CLOSED");
+  const wins = closed.filter(trade => trade.pnlR > 0).length;
+  const losses = closed.filter(trade => trade.pnlR < 0).length;
+  const netR = closed.reduce((sum, trade) => sum + trade.pnlR, 0);
+  let equityR = 0, peakR = 0, maxDrawdownR = 0, gainR = 0, lossR = 0;
+  for (const trade of [...closed].sort((a, b) => a.closedAt - b.closedAt)) {
+    equityR += trade.pnlR;
+    peakR = Math.max(peakR, equityR);
+    maxDrawdownR = Math.max(maxDrawdownR, peakR - equityR);
+    if (trade.pnlR > 0) gainR += trade.pnlR;
+    else if (trade.pnlR < 0) lossR += Math.abs(trade.pnlR);
+  }
+  const lastClose = bars.at(-1).close;
+  for (const trade of open) {
+    const direction = trade.side === "long" ? 1 : -1;
+    trade.unrealizedPct = 100 * direction * (lastClose - trade.entry) / trade.entry;
+    trade.unrealizedR = direction * (lastClose - trade.entry) / trade.risk;
+  }
+  return {
+    status: "ready", mode, bars: bars.length, higherBars: higher.length,
+    startAt: bars[0].time, endAt: bars.at(-1).closeTime, costPct, trades, signals,
+    openPositions: open.map(({ side, signalAt, openedAt, entry, stop, target, risk, source, sourceId }) => ({
+      side, signalAt, openedAt, entry, stop, target, risk, source, sourceId,
+    })),
+    pending: pending ? {
+      side: pending.side,
+      signalAt: pending.index === null ? pending.signalAt : bars[pending.index].time,
+      risk: Number.isFinite(pending.risk) && pending.risk > 0 ? pending.risk : null,
+    } : null,
+    summary: {
+      total: trades.length, closed: closed.length, open: open.length, wins, losses,
+      flats: closed.length - wins - losses,
+      winRate: closed.length ? 100 * wins / closed.length : null,
+      winRate95: wilsonInterval(wins, closed.length),
+      totalR: netR, averageR: closed.length ? netR / closed.length : null,
+      profitFactor: lossR ? gainR / lossR : gainR ? Infinity : null, maxDrawdownR,
+    },
   };
 }
 
