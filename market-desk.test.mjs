@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh, summarizeJournal,
+  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh, summarizeJournal,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -58,6 +58,16 @@ test("trend watch shows aligned direction even when no fresh crossover fired", (
   assert.match(result.reason, /trend watch/);
 });
 
+test("automatic Trend mode enters only after the aligned breakout closes", () => {
+  const analysis = {
+    signalSide: "none", watchSide: "long",
+    bars: [{ high: 10, low: 8, close: 9 }, { high: 12, low: 9, close: 11 }],
+  };
+  assert.equal(autoPaperSignalSide(analysis, "trend"), "long");
+  assert.equal(autoPaperSignalSide({ ...analysis, bars: [...analysis.bars.slice(0, 1), { high: 10, low: 8, close: 9 }] }, "trend"), "none");
+  assert.equal(autoPaperSignalSide({ ...analysis, signalSide: "short" }, "strict"), "short");
+});
+
 test("selected indicators are validated before they can trigger an entry", () => {
   const quote = { bid: 361, ask: 362, mid: 361.5, quoteAgeSeconds: 2, marketState: "open", stale: false };
   const base = risingBars(120), higher = risingBars(60, true);
@@ -106,20 +116,20 @@ test("live chart candle follows the quote without changing closed candle inputs"
   assert.equal(liveCandleBars(closed, [...closed, forming], quote, "1m", time + 180_000).length, 1);
 });
 
-test("automatic paper entries require a new closed signal, fresh quote, and bounded risk", () => {
+test("automatic paper entries take every unique signal, even with other open positions", () => {
   const quote = { bid: 99.9, ask: 100.1, mid: 100, quoteAgeSeconds: 1, marketState: "open" };
   const analysis = { signalSide: "long", atr: 2, plan: null };
   const plan = automaticPaperPlan(analysis, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 });
   assert.ok(plan.stop < plan.entry && plan.target > plan.entry);
+  assert.equal(automaticPaperPlan({ ...analysis, signalSide: "none", paperEntrySide: "short" }, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 }).side, "short");
   assert.equal(automaticPaperPlan({ ...analysis, signalSide: "none", plan: { side: "long" } }, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 }), null);
   assert.equal(automaticPaperPlan(analysis, quote, { stopAtrMultiple: 0, rewardRisk: 2 }), null);
-  const entry = { enabled: true, direction: "auto", signalSide: "long", barTime: 200, lastBarTime: 100, quote, hasOpenTrade: false, openPositions: 0 };
+  const entry = { enabled: true, direction: "auto", signalSide: "long", barTime: 200, quote, openPositions: 2 };
   assert.equal(canAutoPaperEnter(entry), true);
   assert.equal(canAutoPaperEnter({ ...entry, direction: "long" }), false);
   assert.equal(canAutoPaperEnter({ ...entry, signalSide: "none" }), false);
-  assert.equal(canAutoPaperEnter({ ...entry, barTime: 100 }), false);
-  assert.equal(canAutoPaperEnter({ ...entry, hasOpenTrade: true }), false);
-  assert.equal(canAutoPaperEnter({ ...entry, openPositions: 20 }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, alreadyRecorded: true }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, openPositions: 100 }), false);
   assert.equal(canAutoPaperEnter({ ...entry, quote: { ...quote, quoteAgeSeconds: 120 } }), false);
 });
 
@@ -137,10 +147,15 @@ test("paper positions close at side-aware stop or target prices", () => {
 
 test("journal summary counts wins, losses, open trades, and combined return", () => {
   const summary = summarizeJournal([
-    { status: "CLOSED", pnlPct: 4 },
-    { status: "CLOSED", pnlPct: -2 },
+    { status: "CLOSED", pnlPct: -2, automatic: false },
+    { status: "CLOSED", pnlPct: 4, pnlR: 2, automatic: true, closedAt: "2026-01-01T00:00:00Z" },
+    { status: "CLOSED", pnlPct: -2, pnlR: -1, automatic: true, closedAt: "2026-01-02T00:00:00Z" },
+    { status: "CLOSED", pnlPct: 1, pnlR: 0.5, automatic: true, exitReason: "MANUAL CLOSE", closedAt: "2026-01-03T00:00:00Z" },
     { status: "OPEN", pnlPct: null },
   ]);
-  assert.deepEqual(summary, { closed: 2, wins: 1, losses: 1, winRate: 50, netPct: 2, open: 1 });
+  assert.deepEqual(summary, {
+    closed: 4, wins: 2, losses: 2, winRate: 50, netPct: 1, open: 1,
+    robot: { total: 3, open: 0, closed: 2, manualClosed: 1, wins: 1, losses: 1, winRate: 50, averageR: 0.5, profitFactor: 2, maxDrawdownR: 1 },
+  });
   assert.equal(quoteIsFresh({ bid: 1.1, quoteAgeSeconds: 1, marketState: "open" }), true);
 });

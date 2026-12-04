@@ -10,6 +10,7 @@ const SELF_HEAL_KEY = "aurelia.selfHealing.v1";
 const INDICATOR_KEY = "aurelia.indicators.v1";
 const AUTO_PAPER_KEY = "aurelia.autoPaper.v1";
 const SIGNAL_MODE_KEY = "aurelia.signalMode.v1";
+export const MAX_OPEN_AUTO_PAPER = 100;
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 });
 const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
 
@@ -24,7 +25,7 @@ function readSelfHealingSetting() {
 }
 
 function readAutoPaperSetting() {
-  try { return localStorage.getItem(AUTO_PAPER_KEY) === "true"; } catch { return false; }
+  try { return localStorage.getItem(AUTO_PAPER_KEY) !== "false"; } catch { return true; }
 }
 
 function readSignalMode() {
@@ -139,17 +140,28 @@ export function liveCandleBars(closedRows, rawRows, quote, interval, now = Date.
 }
 
 export function automaticPaperPlan(analysis, quote, options = {}) {
-  if (!analysis || !["long", "short"].includes(analysis.signalSide)) return null;
+  const side = analysis?.paperEntrySide || analysis?.signalSide;
+  if (!analysis || !["long", "short"].includes(side)) return null;
   const stopAtrMultiple = Number(options.stopAtrMultiple), rewardRisk = Number(options.rewardRisk);
   if (!Number.isFinite(stopAtrMultiple) || stopAtrMultiple < 0.5
     || !Number.isFinite(rewardRisk) || rewardRisk < 1) return null;
-  return buildPlan(analysis.signalSide, quote, analysis.atr, stopAtrMultiple, rewardRisk);
+  return buildPlan(side, quote, analysis.atr, stopAtrMultiple, rewardRisk);
 }
 
-export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, lastBarTime, quote, hasOpenTrade, openPositions = 0 }) {
+export function autoPaperSignalSide(analysis, mode = "strict") {
+  if (!analysis) return "none";
+  if (mode !== "trend") return ["long", "short"].includes(analysis.signalSide) ? analysis.signalSide : "none";
+  const side = analysis.watchSide, bars = analysis.bars || [];
+  if (!["long", "short"].includes(side) || bars.length < 2) return "none";
+  const current = bars.at(-1), previous = bars.at(-2);
+  return side === "long" && current.close > previous.high || side === "short" && current.close < previous.low
+    ? side : "none";
+}
+
+export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, quote, alreadyRecorded = false, openPositions = 0 }) {
   return enabled === true && direction === "auto" && ["long", "short"].includes(signalSide)
-    && Number.isFinite(Number(barTime)) && Number(barTime) !== Number(lastBarTime)
-    && quoteIsFresh(quote) && hasOpenTrade !== true && openPositions < 20;
+    && Number.isFinite(Number(barTime)) && quoteIsFresh(quote)
+    && alreadyRecorded !== true && openPositions < MAX_OPEN_AUTO_PAPER;
 }
 
 export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
@@ -186,18 +198,52 @@ export function paperExit(trade, quote) {
   const targetHit = side === "long" ? exit >= trade.target : exit <= trade.target;
   if (!stopHit && !targetHit) return null;
   const pnlPct = side === "long" ? 100 * (exit - trade.entry) / trade.entry : 100 * (trade.entry - exit) / trade.entry;
-  return { exit, pnlPct, reason: stopHit ? "STOP LOSS" : "TAKE PROFIT", closedAt: quote.timestamp || new Date().toISOString() };
+  const risk = Math.abs(Number(trade.entry) - Number(trade.stop));
+  const pnlR = risk > 0 ? (side === "long" ? exit - trade.entry : trade.entry - exit) / risk : null;
+  return { exit, pnlPct, pnlR, reason: stopHit ? "STOP LOSS" : "TAKE PROFIT", closedAt: quote.timestamp || new Date().toISOString() };
+}
+
+function tradeResultR(trade) {
+  const saved = trade.pnlR === null || trade.pnlR === undefined ? Number.NaN : Number(trade.pnlR);
+  if (Number.isFinite(saved)) return saved;
+  const risk = Math.abs(Number(trade.entry) - Number(trade.stop)), exit = Number(trade.exit);
+  if (!Number.isFinite(risk) || risk <= 0 || !Number.isFinite(exit)) return null;
+  const direction = String(trade.side).toLowerCase() === "long" ? 1 : -1;
+  return direction * (exit - Number(trade.entry)) / risk;
 }
 
 export function summarizeJournal(trades) {
   const closed = trades.filter(trade => trade.status !== "OPEN");
   const wins = closed.filter(trade => Number(trade.pnlPct) > 0).length;
   const losses = closed.filter(trade => Number(trade.pnlPct) < 0).length;
+  const robotTrades = trades.filter(trade => trade.automatic === true);
+  const robotManualClosed = robotTrades.filter(trade => trade.status !== "OPEN" && trade.exitReason === "MANUAL CLOSE").length;
+  const robotClosed = robotTrades.filter(trade => trade.status !== "OPEN" && trade.exitReason !== "MANUAL CLOSE");
+  const robotReturns = robotClosed.map(trade => ({ trade, r: tradeResultR(trade) }))
+    .filter(row => Number.isFinite(row.r));
+  let equityR = 0, peakR = 0, maxDrawdownR = 0, gainR = 0, lossR = 0;
+  for (const row of robotReturns.sort((a, b) => Date.parse(a.trade.closedAt || "") - Date.parse(b.trade.closedAt || ""))) {
+    equityR += row.r;
+    peakR = Math.max(peakR, equityR);
+    maxDrawdownR = Math.max(maxDrawdownR, peakR - equityR);
+    if (row.r > 0) gainR += row.r;
+    else if (row.r < 0) lossR += Math.abs(row.r);
+  }
+  const robotWins = robotReturns.filter(row => row.r > 0).length;
+  const robotLosses = robotReturns.filter(row => row.r < 0).length;
   return {
     closed: closed.length, wins, losses,
     winRate: closed.length ? 100 * wins / closed.length : null,
     netPct: closed.reduce((sum, trade) => sum + (Number(trade.pnlPct) || 0), 0),
     open: trades.filter(trade => trade.status === "OPEN").length,
+    robot: {
+      total: robotTrades.length, open: robotTrades.filter(trade => trade.status === "OPEN").length,
+      closed: robotClosed.length, manualClosed: robotManualClosed, wins: robotWins, losses: robotLosses,
+      winRate: robotClosed.length ? 100 * robotWins / robotClosed.length : null,
+      averageR: robotReturns.length ? equityR / robotReturns.length : null,
+      profitFactor: lossR ? gainR / lossR : gainR ? Infinity : null,
+      maxDrawdownR,
+    },
   };
 }
 
@@ -340,7 +386,10 @@ function setFeedStatus(stateName, text) {
 function metricSummary(row) {
   if (!row || row.expectancyR === null) return "Not enough completed trades";
   const sign = row.expectancyR > 0 ? "+" : "";
-  return `${row.trades} trades · ${sign}${row.expectancyR.toFixed(2)}R average · ${row.maxDrawdownR.toFixed(2)}R max drawdown`;
+  const winRate = row.winRate === null ? "—" : `${(100 * row.winRate).toFixed(1)}% wins`;
+  const profitFactor = Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2)
+    : row.profitFactor === Infinity ? "∞" : "—";
+  return `${row.trades} trades · ${row.wins} wins · ${winRate} · ${sign}${row.expectancyR.toFixed(2)}R avg · PF ${profitFactor} · ${row.maxDrawdownR.toFixed(2)}R drawdown`;
 }
 
 function renderLearning() {
@@ -375,15 +424,15 @@ function renderLearning() {
 function renderAutoPaperStatus() {
   const node = el("auto-paper-status");
   if (!node) return;
-  const open = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
-  const limitReached = state.journal.filter(trade => trade.status === "OPEN").length >= 20;
-  const waitingMessage = state.autoPaper.message.endsWith("POSITION OPEN") ? "ON · WAITING FOR NEXT CLOSED SIGNAL" : state.autoPaper.message;
+  const interval = el("market-interval").value;
+  const open = state.journal.filter(trade => trade.automatic && trade.status === "OPEN"
+    && trade.symbol === state.symbol && trade.interval === interval).length;
+  const allOpen = state.journal.filter(trade => trade.status === "OPEN").length;
   const message = !state.autoPaper.enabled ? "AUTO PAPER OFF"
     : el("analysis-direction").value !== "auto" ? "PAUSED · FOLLOW SIGNAL"
-      : open ? "ON · POSITION OPEN"
-        : limitReached ? "ON · POSITION CAP REACHED"
-          : waitingMessage || "ON · WAITING FOR NEXT CLOSED SIGNAL";
-  node.dataset.state = !state.autoPaper.enabled ? "off" : open || limitReached ? "held" : "on";
+      : allOpen >= MAX_OPEN_AUTO_PAPER ? `ON · ${allOpen} OPEN · CAP REACHED`
+        : `ON · ${open} OPEN · SCANNING FOR SIGNALS`;
+  node.dataset.state = !state.autoPaper.enabled ? "off" : allOpen >= MAX_OPEN_AUTO_PAPER ? "held" : "on";
   node.textContent = message;
 }
 
@@ -738,12 +787,38 @@ function makeCell(title, detail, result = null) {
 
 function renderJournal() {
   const summary = summarizeJournal(state.journal);
+  const robot = summary.robot;
+  const interval = el("market-interval").value;
+  const selectedRobot = summarizeJournal(state.journal.filter(trade => trade.automatic
+    && trade.symbol === state.symbol && trade.interval === interval)).robot;
   el("journal-closed").textContent = summary.closed;
   el("journal-wins").textContent = summary.wins;
   el("journal-losses").textContent = summary.losses;
   el("journal-rate").textContent = summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`;
   el("journal-pnl").textContent = `${summary.netPct > 0 ? "+" : ""}${summary.netPct.toFixed(2)}%`;
   el("journal-open-count").textContent = `${summary.open} open paper position${summary.open === 1 ? "" : "s"}`;
+  el("robot-closed").textContent = robot.closed;
+  el("robot-manual-closed").textContent = robot.manualClosed;
+  el("robot-wins").textContent = robot.wins;
+  el("robot-losses").textContent = robot.losses;
+  el("robot-open").textContent = robot.open;
+  el("robot-rate").textContent = robot.winRate === null ? "—" : `${robot.winRate.toFixed(1)}%`;
+  el("robot-average-r").textContent = robot.averageR === null ? "—" : `${robot.averageR > 0 ? "+" : ""}${robot.averageR.toFixed(2)}R`;
+  el("robot-profit-factor").textContent = Number.isFinite(robot.profitFactor) ? robot.profitFactor.toFixed(2)
+    : robot.profitFactor === Infinity ? "∞" : "—";
+  el("robot-drawdown").textContent = `${robot.maxDrawdownR.toFixed(2)}R`;
+  el("robot-note").textContent = robot.closed
+    ? `${robot.closed} automatic stop/target exits across this browser. ${robot.manualClosed} automatic entries were closed manually and are excluded from robot win rate. Manual entries and the historical gold study are also excluded. Current ${state.symbol} ${interval}: ${selectedRobot.closed} system exits, ${selectedRobot.open} open.`
+    : robot.manualClosed
+      ? `${robot.manualClosed} automatic entries were closed manually; no automatic stop/target result is available yet. Manual closes are tracked separately and excluded from robot win rate.`
+      : `No automatic robot trades have closed at a stop or target yet. The robot follows ${state.symbol} ${interval} while this page is open and records each qualified closed-candle entry.`;
+  const selectedAverageR = selectedRobot.averageR === null ? "—" : `${selectedRobot.averageR > 0 ? "+" : ""}${selectedRobot.averageR.toFixed(2)}R`;
+  const selectedScore = selectedRobot.closed
+    ? `${selectedRobot.closed} closed · ${selectedRobot.winRate.toFixed(1)}% wins · ${selectedAverageR} average`
+    : selectedRobot.manualClosed ? `${selectedRobot.manualClosed} manually closed · waiting for a system exit`
+      : selectedRobot.open ? `${selectedRobot.open} open · waiting for the first robot result`
+      : `No robot results yet for ${state.symbol} ${interval}`;
+  el("auto-paper-summary").textContent = `Robot sample (${state.symbol} · ${interval}): ${selectedScore}`;
   const list = el("journal-list");
   list.replaceChildren();
   const trades = [...state.journal].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 100);
@@ -782,15 +857,16 @@ function renderJournal() {
   renderAutoPaperStatus();
 }
 
-function recordPaperTrade(plan, automatic = false) {
+function recordPaperTrade(plan, automatic = false, metadata = {}) {
   const asset = selectedAsset(), quote = state.quote;
+  const hasOpenTrade = state.journal.some(row => row.status === "OPEN" && row.symbol === state.symbol);
   const riskValid = plan && (plan.side === "long"
     ? plan.stop < plan.entry && plan.target > plan.entry
     : plan.side === "short" && plan.stop > plan.entry && plan.target < plan.entry);
-  if (!asset || !riskValid || !quoteIsFresh(quote)
-    || state.journal.some(row => row.status === "OPEN" && row.symbol === state.symbol)) return false;
-  if (state.journal.filter(row => row.status === "OPEN").length >= 20) {
-    setFeedStatus("stale", "CLOSE A PAPER POSITION FIRST");
+  if (!asset || !riskValid || !quoteIsFresh(quote) || (!automatic && hasOpenTrade)
+    || automatic && metadata.signalId && state.journal.some(row => row.signalId === metadata.signalId)) return false;
+  if (state.journal.filter(row => row.status === "OPEN").length >= MAX_OPEN_AUTO_PAPER) {
+    setFeedStatus("stale", "AUTO PAPER OPEN-POSITION CAP REACHED");
     return false;
   }
   const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
@@ -800,8 +876,10 @@ function recordPaperTrade(plan, automatic = false) {
   state.journal.push({
     id, symbol: asset.name, description: asset.description || asset.name, assetClass: asset.type,
     side: plan.side.toUpperCase(), entry: plan.entry, stop: plan.stop, target: plan.target,
+    interval, signalId: automatic ? metadata.signalId || null : null,
+    signalType: automatic ? metadata.signalType || "fresh EMA crossover" : "manual",
     automatic, learningKey: modelKey(asset.name, interval, model), learningParams: { ...model },
-    openedAt: new Date().toISOString(), status: "OPEN", exit: null, closedAt: null,
+    openedAt: new Date().toISOString(), status: "OPEN", exit: null, closedAt: null, pnlR: null,
     pnlPct: null, exitReason: null,
   });
   saveJournal();
@@ -831,40 +909,42 @@ function currentNotificationSide() {
 }
 
 function processAutoPaperSignal() {
-  const barTime = Number(state.analysis?.lastClosedBar?.time);
+  const analysis = state.analysis;
+  const barTime = Number(analysis?.lastClosedBar?.time);
   if (!Number.isFinite(barTime)) return;
   const marketKey = `${state.symbol}:${el("market-interval").value}`;
   const activeSide = currentNotificationSide();
-  if (!state.autoPaper.initialized) {
+  const firstCheck = !state.autoPaper.initialized;
+  const previousBarTime = Number(state.autoPaper.lastBarTime);
+  const newBar = firstCheck || barTime !== previousBarTime;
+  if (firstCheck) {
     state.autoPaper.initialized = true;
+    state.signalWatch = { key: marketKey, side: activeSide };
+  }
+  if (newBar) {
+    const previousSide = state.signalWatch.key === marketKey ? state.signalWatch.side : "none";
+    const strictSide = analysis.signalSide;
+    if (!firstCheck && state.signalMode === "trend" && ["long", "short"].includes(strictSide)) announceSignal(strictSide, barTime, "fresh EMA cross");
+    else if (!firstCheck && ["long", "short"].includes(activeSide) && activeSide !== previousSide) announceSignal(activeSide, barTime);
     state.autoPaper.lastBarTime = barTime;
     state.signalWatch = { key: marketKey, side: activeSide };
-    renderAutoPaperStatus();
-    return;
   }
-  const previousBarTime = state.autoPaper.lastBarTime;
-  if (barTime === previousBarTime) return;
-  state.autoPaper.lastBarTime = barTime;
-  const previousSide = state.signalWatch.key === marketKey ? state.signalWatch.side : "none";
-  const strictSide = state.analysis?.signalSide;
-  if (state.signalMode === "trend" && ["long", "short"].includes(strictSide)) announceSignal(strictSide, barTime, "fresh EMA cross");
-  else if (["long", "short"].includes(activeSide) && activeSide !== previousSide) announceSignal(activeSide, barTime);
-  state.signalWatch = { key: marketKey, side: activeSide };
+  const side = autoPaperSignalSide(analysis, state.signalMode);
   const options = getOptions();
-  const hasOpenTrade = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   const openPositions = state.journal.filter(trade => trade.status === "OPEN").length;
+  const signalType = state.signalMode === "trend" ? "trend breakout" : "fresh EMA crossover";
+  const signalId = side === "none" ? "" : `${marketKey}:${barTime}:${side}:${signalType}`;
+  const alreadyRecorded = signalId !== "" && state.journal.some(trade => trade.signalId === signalId);
   if (!canAutoPaperEnter({
-    enabled: state.autoPaper.enabled, direction: options.direction, signalSide: state.analysis.signalSide,
-    barTime, lastBarTime: previousBarTime, quote: state.quote, hasOpenTrade, openPositions,
+    enabled: state.autoPaper.enabled, direction: options.direction, signalSide: side,
+    barTime, quote: state.quote, alreadyRecorded, openPositions,
   })) {
-    state.autoPaper.message = options.direction !== "auto" ? "PAUSED · SELECT FOLLOW SIGNAL"
-      : hasOpenTrade ? "ON · POSITION OPEN"
-        : openPositions >= 20 ? "ON · POSITION CAP REACHED" : "ON · WAITING FOR NEXT CLOSED SIGNAL";
+    state.autoPaper.message = openPositions >= MAX_OPEN_AUTO_PAPER ? "ON · OPEN PAPER LIMIT REACHED" : "ON · SCANNING FOR SIGNALS";
     renderAutoPaperStatus();
     return;
   }
-  const plan = automaticPaperPlan(state.analysis, state.quote, options);
-  if (!plan || !recordPaperTrade(plan, true)) state.autoPaper.message = "ON · ENTRY SKIPPED, RISK CHECK FAILED";
+  const plan = automaticPaperPlan({ ...analysis, paperEntrySide: side }, state.quote, options);
+  if (!plan || !recordPaperTrade(plan, true, { signalId, signalType })) state.autoPaper.message = "ON · ENTRY SKIPPED, RISK CHECK FAILED";
   renderAutoPaperStatus();
 }
 
@@ -877,7 +957,9 @@ async function closePaperTrade(id) {
     if (!quoteIsFresh(quote)) throw new Error("No fresh quote; the paper position was not closed.");
     const exit = Number(trade.side === "LONG" ? quote.bid || quote.mid : quote.ask || quote.mid);
     const pnlPct = trade.side === "LONG" ? 100 * (exit - trade.entry) / trade.entry : 100 * (trade.entry - exit) / trade.entry;
-    Object.assign(trade, { exit, pnlPct, closedAt: quote.timestamp || new Date().toISOString(), status: "CLOSED", exitReason: "MANUAL CLOSE" });
+    const risk = Math.abs(Number(trade.entry) - Number(trade.stop));
+    const pnlR = risk > 0 ? (trade.side === "LONG" ? exit - trade.entry : trade.entry - exit) / risk : null;
+    Object.assign(trade, { exit, pnlPct, pnlR, closedAt: quote.timestamp || new Date().toISOString(), status: "CLOSED", exitReason: "MANUAL CLOSE" });
     saveJournal();
     renderJournal();
     state.learning.signature = "";
@@ -924,6 +1006,7 @@ function updateClosedTrades(quotes) {
     Object.assign(trade, {
       exit: exit.exit,
       pnlPct: exit.pnlPct,
+      pnlR: exit.pnlR,
       exitReason: exit.reason,
       closedAt: exit.closedAt,
       status: "CLOSED",
@@ -946,7 +1029,10 @@ async function refreshLiveQuotes() {
     for (const [symbol, quote] of Object.entries(data)) state.quoteBySymbol[symbol] = { ...quote, localReceivedAt: receivedAt };
     if (requestedSymbol === state.symbol && data[state.symbol]) {
       state.quote = state.quoteBySymbol[state.symbol];
-      if (state.bars.length && state.higherBars.length) applyAnalysis();
+      if (state.bars.length && state.higherBars.length) {
+        applyAnalysis();
+        processAutoPaperSignal();
+      }
     }
     if (updateClosedTrades(state.quoteBySymbol)) {
       renderJournal();
@@ -1017,9 +1103,10 @@ function bindControls() {
     state.autoPaper.enabled = el("auto-paper-toggle").checked;
     state.autoPaper.initialized = Number.isFinite(Number(state.analysis?.lastClosedBar?.time));
     state.autoPaper.lastBarTime = state.autoPaper.initialized ? Number(state.analysis.lastClosedBar.time) : 0;
-    state.autoPaper.message = state.autoPaper.enabled ? "ON · WAITING FOR NEXT CLOSED SIGNAL" : "AUTO PAPER OFF";
+    state.autoPaper.message = state.autoPaper.enabled ? "ON · SCANNING FOR SIGNALS" : "AUTO PAPER OFF";
     try { localStorage.setItem(AUTO_PAPER_KEY, String(state.autoPaper.enabled)); } catch {}
     renderAutoPaperStatus();
+    if (state.autoPaper.enabled) processAutoPaperSignal();
   });
   el("self-heal-toggle").checked = state.selfHealing;
   el("self-heal-toggle").addEventListener("change", () => {
@@ -1036,6 +1123,7 @@ function bindControls() {
     renderHealingStatus();
   });
   el("paper-open").addEventListener("click", logPaperTrade);
+  el("robot-results-link").addEventListener("click", () => { el("tool-drawer").open = true; });
   el("journal-clear").addEventListener("click", () => {
     if (!state.journal.length || !window.confirm("Clear this browser's paper-trade history? This cannot be undone.")) return;
     state.journal = [];
