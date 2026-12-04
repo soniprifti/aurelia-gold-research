@@ -181,6 +181,7 @@ const money = value => Number.isFinite(Number(value))
   ? new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(value)) : "—";
 const localTime = value => value ? new Date(value).toLocaleString() : "—";
 let modelState = null, baseBars = [], latestQuote = null, monitorBusy = false, quoteBusy = false;
+let monitorStarted = false;
 
 function readState() {
   try {
@@ -248,10 +249,20 @@ async function refreshMonitor() {
   try {
     const { base, higher, quote } = await fetchSnapshot();
     const wasInitialized = modelState.last_processed_ms != null;
+    const previousEvents = new Set((modelState.events || []).map(event => `${event.timestamp_ms}:${event.side}`));
     modelState = advanceState(modelState, base, higher);
     baseBars = base;
     latestQuote = quote ? { ...quote, localReceivedAt: Date.now() } : null;
     saveState();
+    if (wasInitialized) {
+      for (const event of modelState.events.filter(row => !previousEvents.has(`${row.timestamp_ms}:${row.side}`))) {
+        window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+          title: `BTCUSDT ${event.side} model update`,
+          body: `${event.trigger.replaceAll("_", " ")}. Alert-only scenario; not an exchange order or forecast.`,
+          tag: `aurelia-goldsky-${event.timestamp_ms}-${event.side}`,
+        } }));
+      }
+    }
     const note = wasInitialized ? "BTC model refreshed" : "Model state rebuilt from recent closed candles; no orders placed";
     renderMonitor(quoteIsFresh(latestQuote) ? "online" : "degraded", note);
     if (!quote) throw new Error("No BTC quote was returned by the provider.");
@@ -284,10 +295,18 @@ async function refreshQuote() {
 function initMonitor() {
   modelState = readState();
   el("btc-refresh").addEventListener("click", refreshMonitor);
-  renderMonitor("degraded", "Connecting to the BiQuote BTCUSDT feed");
-  refreshMonitor();
-  setInterval(refreshQuote, 10_000);
-  setInterval(refreshMonitor, 60_000);
+  renderMonitor("degraded", "Open Tools & research to start this additional BTC monitor");
+  const start = () => {
+    if (monitorStarted) return;
+    monitorStarted = true;
+    renderMonitor("degraded", "Connecting to the BiQuote BTCUSDT feed");
+    refreshMonitor();
+    setInterval(refreshQuote, 10_000);
+    setInterval(refreshMonitor, 60_000);
+  };
+  const drawer = el("tool-drawer");
+  if (drawer) drawer.addEventListener("toggle", () => { if (drawer.open) start(); });
+  else start();
 }
 
 if (typeof document !== "undefined") initMonitor();

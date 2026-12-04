@@ -208,7 +208,7 @@ const localTime = value => value ? new Date(value).toLocaleString() : "—";
 const state = {
   assets: [], assetClass: "Crypto", category: "All", symbol: "BTCUSD",
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
-  requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, selfHealing: readSelfHealingSetting(),
+  requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
   recovery: { timer: null, dueAt: 0, attempts: 0, lastError: "", retryAction: null },
   learning: { marketKey: "", signature: "", model: null, result: null, busy: false },
@@ -444,9 +444,18 @@ function renderQuoteAndPlan() {
   el("market-method").textContent = `${options.interval} closed candles · EMA ${rule.fast}/${rule.slow} · ${options.stopAtrMultiple} ATR stop · ${options.rewardRisk}R target`;
   if (!analysis) return;
   if (!analysis.readout) {
-    el("plan-title").textContent = "Waiting for indicator history";
-    el("plan-explanation").textContent = analysis.reason;
+    el("plan-title").textContent = "Building candle history";
+    el("plan-bias").dataset.side = "none";
+    el("plan-bias").textContent = "NO SETUP";
+    el("plan-explanation").textContent = `${analysis.reason} ${analysis.bars.length}/40 base candles and ${analysis.higher.length}/20 higher-timeframe candles loaded.`;
+    for (const id of ["plan-entry", "plan-stop", "plan-target", "plan-rr"]) el(id).textContent = "—";
+    for (const id of ["scenario-confluence", "scenario-trigger", "scenario-candle", "scenario-levels"]) el(id).textContent = "Waiting for enough closed candles; the feed is responding, but this instrument does not have the required history yet.";
+    for (const id of ["indicator-read-ema", "indicator-read-macd", "indicator-read-rsi", "indicator-read-higher", "indicator-read-bollinger"]) {
+      const node = el(id); node.textContent = "Waiting for indicator history"; node.dataset.state = "off";
+    }
+    setFeedStatus("info", "MORE CLOSED CANDLES NEEDED");
     el("paper-open").disabled = true;
+    el("paper-open").textContent = "Log paper trade";
     return;
   }
   const plan = analysis.plan, signal = analysis.signalSide;
@@ -600,6 +609,10 @@ function clearAnalysis(message = "Loading closed candles and current quote.") {
 
 async function loadAnalysis() {
   if (!state.symbol) return;
+  if (navigator.onLine === false) {
+    setFeedStatus("offline", "OFFLINE · LAST DATA KEPT");
+    return;
+  }
   const requestId = ++state.requestId;
   const interval = el("market-interval").value;
   const marketKey = `${state.symbol}:${interval}`;
@@ -625,25 +638,28 @@ async function loadAnalysis() {
     if (requestId !== state.requestId) return;
     state.bars = base.bars || [];
     state.higherBars = higher.bars || [];
-    state.quote = quotes[state.symbol] || Object.values(quotes)[0] || null;
-    state.quoteBySymbol[state.symbol] = state.quote;
+    const fetchedQuote = quotes[state.symbol] || Object.values(quotes)[0] || null;
+    state.quote = fetchedQuote ? { ...fetchedQuote, localReceivedAt: Date.now() }
+      : state.quoteBySymbol[state.symbol] || null;
+    if (fetchedQuote) state.quoteBySymbol[state.symbol] = state.quote;
+    state.lastGoodAt = Date.now();
     applyAnalysis();
-    if (state.analysis.bars.length < 40) {
-      const error = new Error("This symbol does not have enough closed candles for analysis yet.");
-      error.retryable = false;
-      throw error;
-    }
     clearRecovery();
     runLearning();
     processAutoPaperSignal();
   } catch (error) {
     if (requestId !== state.requestId) return;
-    state.bars = [];
-    state.higherBars = [];
-    state.quote = null;
-    state.analysis = null;
-    setFeedStatus("error", "MARKET DATA UNAVAILABLE");
-    clearAnalysis(error instanceof TypeError ? "Could not reach the market feed. Try refreshing in a moment." : error.message);
+    const hasSnapshot = state.bars.length > 1 && state.higherBars.length > 1;
+    const retrying = state.selfHealing && error?.retryable !== false;
+    if (hasSnapshot) {
+      applyAnalysis();
+      const savedAt = state.lastGoodAt ? new Date(state.lastGoodAt).toLocaleTimeString() : "unknown time";
+      el("instrument-meta").textContent = `${el("instrument-meta").textContent} · last good update ${savedAt}`;
+      setFeedStatus("stale", retrying ? "FEED ISSUE · KEEPING LAST DATA · RETRY SCHEDULED" : "FEED ISSUE · LAST DATA KEPT");
+    } else {
+      setFeedStatus("error", retrying ? "FEED UNAVAILABLE · RETRY SCHEDULED" : "FEED UNAVAILABLE · TRY REFRESH");
+      clearAnalysis(error instanceof TypeError ? "Could not reach the market feed. Your last saved paper history is untouched; try again when connected." : error.message);
+    }
     scheduleRecovery(error, loadAnalysis);
   } finally {
     if (requestId === state.requestId) {
@@ -755,6 +771,14 @@ function processAutoPaperSignal() {
   const previousBarTime = state.autoPaper.lastBarTime;
   if (barTime === previousBarTime) return;
   state.autoPaper.lastBarTime = barTime;
+  const signalSide = state.analysis?.signalSide;
+  if (["long", "short"].includes(signalSide)) {
+    window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+      title: `${state.symbol} ${signalSide.toUpperCase()} signal`,
+      body: `A new ${el("market-interval").value} closed-candle trigger is ready to review. Paper only; not a forecast.`,
+      tag: `aurelia-${state.symbol}-${el("market-interval").value}-${barTime}`,
+    } }));
+  }
   const options = getOptions();
   const hasOpenTrade = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   const openPositions = state.journal.filter(trade => trade.status === "OPEN").length;
@@ -793,6 +817,10 @@ async function closePaperTrade(id) {
 }
 
 async function loadAssets() {
+  if (navigator.onLine === false) {
+    setFeedStatus("offline", "OFFLINE · LAST DATA KEPT");
+    return;
+  }
   try {
     const rows = await getJson(`${API}/active`);
     if (!Array.isArray(rows)) throw new Error("Market feed returned an invalid instrument list.");
@@ -809,9 +837,9 @@ async function loadAssets() {
     renderCategories();
     renderSymbols("BTCUSD");
   } catch (error) {
-    setFeedStatus("error", "INSTRUMENT LIST UNAVAILABLE");
+    setFeedStatus("error", state.selfHealing ? "INSTRUMENT LIST FAILED · RETRY SCHEDULED" : "INSTRUMENT LIST FAILED · TRY REFRESH");
     el("market-universe").textContent = error instanceof TypeError ? "Cannot reach live market feed" : error.message;
-    clearAnalysis("Could not load active instruments. Check your connection and refresh the page.");
+      clearAnalysis("Could not load active instruments. Your paper journal is unchanged; reconnect and refresh to try again.");
     scheduleRecovery(error, loadAssets);
   }
 }
@@ -955,6 +983,8 @@ function initMarketDesk() {
     if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
       liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
   });
+  window.addEventListener("offline", () => setFeedStatus("offline", "OFFLINE · LAST DATA KEPT"));
+  window.addEventListener("online", () => state.assets.length ? loadAnalysis() : loadAssets());
   setInterval(refreshLiveQuotes, 10_000);
   setInterval(() => {
     const refreshEvery = { "1m": 20_000, "5m": 30_000, "15m": 60_000, "1h": 180_000, "4h": 300_000 }[el("market-interval").value] || 60_000;
