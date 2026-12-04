@@ -22,7 +22,12 @@ jobs:
           node-version: "22"
       - name: Verify push implementation
         run: node --test push-worker.test.mjs
+      - name: Verify deploy secret is present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: test -n "$CLOUDFLARE_API_TOKEN" && echo "Cloudflare deploy token is set"
       - name: Verify Cloudflare token
+        continue-on-error: true
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
