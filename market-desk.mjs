@@ -1181,7 +1181,7 @@ function renderPrimarySignalState(analysis, quote) {
 }
 
 let marketChart = null, candleSeries = null, markerPlugin = null, chartResizeObserver = null;
-let chartMarketKey = "", chartPriceLines = [];
+let chartMarketKey = "", chartPriceLines = [], chartFittedVisible = false;
 
 function createMarketChart() {
   if (marketChart) return marketChart;
@@ -1202,7 +1202,12 @@ function createMarketChart() {
   });
   if (typeof library.createSeriesMarkers === "function") markerPlugin = library.createSeriesMarkers(candleSeries, []);
   chartResizeObserver = new ResizeObserver(() => {
-    if (marketChart) marketChart.resize(Math.max(1, container.clientWidth), Math.max(280, container.clientHeight));
+    if (!marketChart) return;
+    marketChart.resize(Math.max(1, container.clientWidth), Math.max(280, container.clientHeight));
+    if (!chartFittedVisible && container.clientWidth > 1 && chartMarketKey) {
+      marketChart.timeScale().fitContent();
+      chartFittedVisible = true;
+    }
   });
   chartResizeObserver.observe(container);
   return marketChart;
@@ -1214,6 +1219,7 @@ function clearMarketChart() {
   marketChart = candleSeries = markerPlugin = chartResizeObserver = null;
   chartPriceLines = [];
   chartMarketKey = "";
+  chartFittedVisible = false;
   el("market-chart").replaceChildren();
   el("market-chart-empty").hidden = false;
 }
@@ -1242,7 +1248,10 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
       low: Number(bar.low), close: Number(bar.close),
     }));
     candleSeries.setData(data);
-    if (key !== chartMarketKey) chart.timeScale().fitContent();
+    if (key !== chartMarketKey) {
+      chart.timeScale().fitContent();
+      chartFittedVisible = container.clientWidth > 1;
+    }
     chartMarketKey = key;
     for (const line of chartPriceLines) candleSeries.removePriceLine(line);
     chartPriceLines = [];
