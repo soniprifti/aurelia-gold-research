@@ -266,6 +266,17 @@ function setPeek(name, value, unit, meta) {
   if (metaNode) metaNode.textContent = meta;
 }
 
+const motionTimers = new WeakMap();
+
+function animateNode(node, className) {
+  if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  clearTimeout(motionTimers.get(node));
+  node.classList.remove(className);
+  void node.offsetWidth;
+  node.classList.add(className);
+  motionTimers.set(node, setTimeout(() => node.classList.remove(className), 650));
+}
+
 function updateQuickViews() {
   const instrument = sourceText("instrument-title").split(" · ")[0];
   const signal = sourceText("plan-bias");
@@ -326,7 +337,35 @@ const quickViewSources = [
 ];
 for (const id of quickViewSources) {
   const source = document.getElementById(id);
-  if (source) new MutationObserver(updateQuickViews).observe(source, { attributes: true, childList: true, characterData: true, subtree: true });
+  if (!source) continue;
+  let previous = source.textContent.trim();
+  new MutationObserver(() => {
+    const next = source.textContent.trim();
+    if (next !== previous && next && next !== "—") {
+      if (["market-price", "test-return", "history-closed", "history-win-rate", "journal-rate", "learning-status"].includes(id)) animateNode(source, "live-update");
+      if (id === "plan-bias") animateNode(document.getElementById("manager-signal-card"), "signal-updating");
+      if (["quorum-direction", "quorum-support"].includes(id)) animateNode(document.getElementById("manager-quorum-card"), "signal-updating");
+      if (id === "journal-open-count") animateNode(document.getElementById("manager-paper-open"), "live-update");
+    }
+    previous = next;
+    updateQuickViews();
+  }).observe(source, { attributes: true, childList: true, characterData: true, subtree: true });
+}
+const chart = document.getElementById("market-chart");
+if (chart) new MutationObserver(() => animateNode(chart, "chart-updating")).observe(chart, { childList: true });
+for (const [id, pattern] of [["quorum-status", /UPDATING/], ["timeframe-scan-status", /SCANNING|UPDATING/]]) {
+  const status = document.getElementById(id);
+  if (!status) continue;
+  const update = () => status.classList.toggle("is-working", pattern.test(status.textContent));
+  new MutationObserver(update).observe(status, { childList: true, characterData: true, subtree: true });
+  update();
+}
+const marketRefresh = document.getElementById("market-refresh");
+if (marketRefresh) {
+  const refreshLive = document.getElementById("refresh-live");
+  const update = () => refreshLive?.classList.toggle("is-working", marketRefresh.disabled);
+  new MutationObserver(update).observe(marketRefresh, { attributes: true, attributeFilter: ["disabled"] });
+  update();
 }
 document.addEventListener("change", updateQuickViews);
 updateQuickViews();

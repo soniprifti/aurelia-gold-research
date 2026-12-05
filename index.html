@@ -235,6 +235,21 @@
     .tool-compact-grid article{min-width:0;padding:10px;border:1px solid #20302f;border-radius:7px;background:#0a1214}
     .tool-compact-grid span{display:block;color:#82928f;font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase}
     .tool-compact-grid strong{display:block;margin-top:5px;color:#e4eee9;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+    @keyframes value-tick{0%{opacity:.62;transform:translateY(3px)}45%{color:var(--mint)}100%{opacity:1;transform:translateY(0)}}
+    @keyframes signal-arrival{0%{box-shadow:0 0 0 0 #72f2c100}45%{box-shadow:0 0 0 2px #72f2c144}100%{box-shadow:0 0 0 0 #72f2c100}}
+    @keyframes chart-arrival{0%{opacity:.76;filter:drop-shadow(0 0 7px #72f2c155)}100%{opacity:1;filter:none}}
+    @keyframes drawer-arrival{0%{opacity:.45;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
+    @keyframes task-busy{0%,100%{box-shadow:0 0 0 0 #72f2c100}50%{box-shadow:0 0 0 3px #72f2c122}}
+    @keyframes status-glow{0%,100%{opacity:.7}50%{opacity:1;color:#adffd8}}
+    .live-update{animation:value-tick .52s ease-out}
+    #market-chart.chart-updating{animation:chart-arrival .48s ease-out}
+    .pulse-card.signal-updating{animation:signal-arrival .52s ease-out}
+    .tool-drawer[open]>.tool-drawer-content{animation:drawer-arrival .28s ease-out both}
+    .compact-detail[open]>:not(summary){animation:drawer-arrival .22s ease-out both}
+    #market-refresh:disabled,#refresh-backtest:disabled,#refresh-live.is-working{animation:task-busy 1.05s ease-in-out infinite}
+    .market-feed-status[data-state="loading"],#quorum-status.is-working,#timeframe-scan-status.is-working,#learning-status[data-state="working"]{animation:status-glow 1.2s ease-in-out infinite}
+    button:not(:disabled){transition:transform .15s ease,filter .15s ease,border-color .2s ease,color .2s ease,background-color .2s ease}
+    button:not(:disabled):active{transform:scale(.98);filter:brightness(1.12)}
     @media(max-width:900px){.manager-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:680px){
       .rail-tooltip{width:min(286px,calc(100vw - 24px))}
