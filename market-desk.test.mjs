@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, pairGoldskySignals, paperExit, quoteIsFresh, summarizeGoldskySignals, t1GoldskySignals,
+  ANALYSIS_INTERVALS, analyzeMarket, analyzeTimeframes, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
+  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, marketRegime, pairGoldskySignals, paperExit, quoteIsFresh, summarizeGoldskySignals, t1GoldskySignals,
   reconcileBackgroundPaperTrades, summarizeJournal,
 } from "./market-desk.mjs";
 
@@ -97,6 +97,34 @@ test("T1 Goldsky ALB markers follow confirmed TEMA/MACD rules on every chart int
   }
 });
 
+test("all timeframe scans use their own candles and higher-timeframe confirmation", () => {
+  const steps = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+  const candles = Object.fromEntries(Object.entries(steps).map(([interval, step]) => [interval, { bars: t1CycleBars(step) }]));
+  const quote = { bid: 100, ask: 100.1, mid: 100.05, quoteAgeSeconds: 1, marketState: "open" };
+  const results = analyzeTimeframes(candles, quote, { symbol: "BTCUSD", signalMode: "trend" });
+  assert.deepEqual(results.map(row => row.interval), [...ANALYSIS_INTERVALS]);
+  assert.deepEqual(results.map(row => row.higherInterval), ["5m", "15m", "1h", "4h", "1d"]);
+  assert.ok(results.every(row => row.status === "ready"));
+  assert.ok(results.every(row => ["BUY", "SELL", "WAIT"].includes(row.goldskyMarker)));
+  assert.equal(results[0].analysis.lastClosedBar.time, Date.parse(candles["1m"].bars.at(-1).openTime));
+  assert.equal(results[4].analysis.lastClosedBar.time, Date.parse(candles["4h"].bars.at(-1).openTime));
+  const partial = analyzeTimeframes(candles, quote, { symbol: "BTCUSD", errors: { "1d": new Error("feed unavailable") } });
+  assert.ok(partial.slice(0, 4).every(row => row.status === "ready"));
+  assert.equal(partial[4].status, "unavailable");
+});
+
+test("rolling directional efficiency flags choppy closes without treating a clean trend as choppy", () => {
+  const makeBars = closes => closes.map((close, index) => ({
+    openTime: new Date(Date.UTC(2026, 0, 1) + index * 60_000).toISOString(),
+    open: close, high: close + 0.2, low: close - 0.2, close, isOpen: false,
+  }));
+  const choppy = makeBars(Array.from({ length: 25 }, (_, index) => 100 + (index % 2 ? 0.2 : -0.2)));
+  const trending = makeBars(Array.from({ length: 25 }, (_, index) => 100 + index));
+  assert.equal(marketRegime(choppy).state, "choppy");
+  assert.equal(marketRegime(trending).state, "trending");
+  assert.equal(marketRegime(trending.slice(0, 10)).state, "unknown");
+});
+
 test("T1 Goldsky results list only BUY-to-SELL pairs and preserve open buys", () => {
   const events = [
     { side: "SELL", timestamp_ms: 0, price: 99 },
@@ -148,10 +176,12 @@ test("long and short plans use ATR stops and configurable reward/risk", () => {
   assert.equal(buildPlan("long", { ...quote, quoteAgeSeconds: 180 }, 2), null);
 });
 
-test("1m and 5m charts use the next supported higher timeframe", () => {
-  assert.equal(higherTimeframeFor("1m"), "5m");
-  assert.equal(higherTimeframeFor("5m"), "15m");
-  assert.equal(higherTimeframeFor("15m"), "1h");
+test("every chart interval uses its own next supported higher timeframe", () => {
+  assert.deepEqual(
+    ["1m", "5m", "15m", "1h", "4h"].map(higherTimeframeFor),
+    ["5m", "15m", "1h", "4h", "1d"],
+  );
+  assert.equal(higherTimeframeFor("1d"), null);
 });
 
 test("live chart candle follows the quote without changing closed candle inputs", () => {

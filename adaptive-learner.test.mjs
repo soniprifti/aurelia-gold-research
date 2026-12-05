@@ -27,6 +27,9 @@ test("model validation and paper identity include all selected indicators", () =
     modelKey("BTCUSD", "15m", DEFAULT_MODEL),
     modelKey("BTCUSD", "15m", { ...DEFAULT_MODEL, useRsi: true }),
   );
+  const timeframeKeys = ["1m", "5m", "15m", "1h", "4h"]
+    .map(interval => modelKey("BTCUSD", interval, DEFAULT_MODEL));
+  assert.equal(new Set(timeframeKeys).size, timeframeKeys.length);
 });
 
 test("self-healing backoff grows and caps at two minutes", () => {
@@ -71,6 +74,27 @@ test("adaptive learner supports 1m candles with closed 5m confirmations", () => 
   assert.equal(result.higherBars, 80);
   assert.equal(result.splits.train[1], 192);
   assert.ok(result.baseline.validation);
+});
+
+test("adaptive learner fits each supported timeframe against its own higher candles", () => {
+  const frames = [
+    ["1m", 60_000, "5m", 300_000],
+    ["5m", 300_000, "15m", 900_000],
+    ["15m", 900_000, "1h", 3_600_000],
+    ["1h", 3_600_000, "4h", 14_400_000],
+    ["4h", 14_400_000, "1d", 86_400_000],
+  ];
+  for (const [interval, step, higherInterval, higherStep] of frames) {
+    const result = learnStrategy(bars(240, step), bars(60, higherStep, 2), {
+      symbol: "BTCUSD", interval, higherInterval,
+      indicators: { useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
+    });
+    assert.equal(result.status === "insufficient", false, `${interval} should have enough history`);
+    assert.equal(result.bars, 240, `${interval} base candles are analyzed independently`);
+    assert.equal(result.higherBars, 60, `${interval} higher candles are analyzed independently`);
+    assert.equal(result.splits.train[1], 144);
+    assert.equal(validModel(result.params), true);
+  }
 });
 
 test("live inspection ignores an unfinished candle and reports indicator context", () => {

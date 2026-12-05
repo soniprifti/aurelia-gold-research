@@ -13,6 +13,8 @@ const SIGNAL_MODE_KEY = "aurelia.signalMode.v1";
 export const MAX_OPEN_AUTO_PAPER = 100;
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 });
 const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
+export const ANALYSIS_INTERVALS = Object.freeze(["1m", "5m", "15m", "1h", "4h"]);
+const CANDLE_INTERVALS = Object.freeze([...new Set([...ANALYSIS_INTERVALS, ...ANALYSIS_INTERVALS.map(interval => HIGHER_INTERVAL[interval])])]);
 
 function readSelfHealingSetting() {
   try {
@@ -267,6 +269,48 @@ export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
   return { bars, higher, quote, atr, signalSide, watchSide, signalMode, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
 }
 
+export function marketRegime(rows, period = 20) {
+  const lookback = Number.isInteger(period) && period >= 2 ? period : 20;
+  const bars = closedBars(rows).slice(-(lookback + 1));
+  if (bars.length < lookback + 1) return { state: "unknown", efficiency: null };
+  const closes = bars.map(bar => bar.close);
+  let path = 0;
+  for (let i = 1; i < closes.length; i++) path += Math.abs(closes[i] - closes[i - 1]);
+  const efficiency = path ? Math.abs(closes.at(-1) - closes[0]) / path : 0;
+  return {
+    state: efficiency < 0.22 ? "choppy" : efficiency >= 0.38 ? "trending" : "mixed",
+    efficiency,
+  };
+}
+
+export function analyzeTimeframes(candlesByInterval, quote, options = {}) {
+  const errors = options.errors || {};
+  return ANALYSIS_INTERVALS.map(interval => {
+    const higherInterval = HIGHER_INTERVAL[interval];
+    const base = candlesByInterval?.[interval];
+    const higher = candlesByInterval?.[higherInterval];
+    const error = errors[interval] || errors[higherInterval];
+    if (!base || !higher || error) {
+      return { interval, higherInterval, status: "unavailable", error: error?.message || "Candle history unavailable." };
+    }
+    const model = validModel(options.models?.[interval]) ? options.models[interval] : null;
+    const analysis = analyzeMarket(base.bars || base, higher.bars || higher, quote, {
+      interval, signalMode: options.signalMode, indicators: options.indicators, model,
+    });
+    const events = options.symbol === "BTCUSD" ? t1GoldskySignals(base.bars || base, interval) : [];
+    return {
+      interval,
+      higherInterval,
+      status: analysis.readout ? "ready" : "building",
+      analysis,
+      regime: marketRegime(base.bars || base),
+      model: model || { ...DEFAULT_MODEL, ...(options.indicators || {}) },
+      learned: Boolean(model),
+      goldskyMarker: events.at(-1)?.side || (options.symbol === "BTCUSD" ? "WAIT" : null),
+    };
+  });
+}
+
 export function paperExit(trade, quote) {
   if (!quoteIsFresh(quote)) return null;
   const side = trade.side.toLowerCase();
@@ -392,6 +436,7 @@ const localTime = value => value ? new Date(value).toLocaleString() : "—";
 const state = {
   assets: [], assetClass: "Crypto", category: "All", symbol: "BTCUSD",
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
+  timeframeCandles: {}, timeframeErrors: {}, timeframeAnalyses: [], timeframeSymbol: "",
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
   historicalReplay: { signature: "", result: null },
@@ -488,6 +533,16 @@ function getOptions() {
 
 function applyAnalysis() {
   state.analysis = analyzeMarket(state.bars, state.higherBars, state.quote, getOptions());
+  const interval = el("market-interval").value;
+  const models = validModel(state.learning.model) ? { [interval]: state.learning.model } : {};
+  state.timeframeAnalyses = analyzeTimeframes(state.timeframeCandles, state.quote, {
+    errors: state.timeframeErrors,
+    indicators: readIndicators(),
+    models,
+    signalMode: state.signalMode,
+    symbol: state.symbol,
+  });
+  renderTimeframeBoard();
   renderQuoteAndPlan();
   drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
     liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
@@ -521,6 +576,78 @@ function applyAnalysis() {
       currentSide: state.analysis.signalSide,
       lastBarTime: Number(state.analysis.lastClosedBar?.time) || null,
     } }));
+  }
+}
+
+function renderTimeframeBoard() {
+  const grid = el("timeframe-grid");
+  const rows = new Map(state.timeframeAnalyses.map(row => [row.interval, row]));
+  const choppy = [];
+  let ready = 0;
+  grid.replaceChildren();
+  for (const interval of ANALYSIS_INTERVALS) {
+    const row = rows.get(interval);
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "timeframe-card";
+    card.setAttribute("aria-pressed", String(el("market-interval").value === interval));
+    card.setAttribute("aria-label", `${interval} timeframe analysis${row?.regime?.state === "choppy" ? ", choppy conditions" : ""}. Select to view this chart interval.`);
+
+    const top = document.createElement("span");
+    top.className = "timeframe-card-top";
+    const name = document.createElement("strong");
+    name.textContent = interval;
+    const higher = document.createElement("small");
+    higher.textContent = `CONFIRMED WITH ${row?.higherInterval || HIGHER_INTERVAL[interval]}`;
+    top.append(name, higher);
+
+    const status = document.createElement("span");
+    status.className = "timeframe-card-status";
+    const detail = document.createElement("span");
+    detail.className = "timeframe-card-detail";
+    const meta = document.createElement("span");
+    meta.className = "timeframe-card-meta";
+
+    if (row?.status === "ready") {
+      ready++;
+      const side = state.signalMode === "trend" ? row.analysis.watchSide : row.analysis.signalSide;
+      const isChoppy = row.regime.state === "choppy";
+      if (isChoppy) choppy.push(interval);
+      const stateName = isChoppy ? "choppy" : ["long", "short"].includes(side) ? side : "wait";
+      status.textContent = isChoppy ? "CHOPPY · WAIT" : side === "long" ? "BULLISH" : side === "short" ? "BEARISH" : "WAIT";
+      card.dataset.state = stateName;
+      const bias = row.analysis.readout.bias.toUpperCase();
+      const signal = ["long", "short"].includes(side) ? `${side.toUpperCase()} ${state.signalMode === "trend" ? "WATCH" : "CROSS"}` : `${bias} BIAS · NO FRESH TRIGGER`;
+      detail.textContent = `Aurelia ${signal} · T1 Goldsky ${row.goldskyMarker || "N/A"}`;
+      const efficiency = row.regime.efficiency === null ? "—" : `${(row.regime.efficiency * 100).toFixed(0)}%`;
+      const higherBias = row.analysis.readout.indicators.higher.replace("Higher-timeframe ", "");
+      meta.textContent = `${row.learned ? "LEARNED" : "BASELINE"} · EMA ${row.model.fast}/${row.model.slow} · ${row.higherInterval} ${higherBias} · ER ${efficiency}`;
+    } else {
+      const unavailable = row?.status === "unavailable";
+      card.dataset.state = unavailable ? "unavailable" : "building";
+      status.textContent = unavailable ? "DATA UNAVAILABLE" : "BUILDING HISTORY";
+      detail.textContent = unavailable ? "This timeframe could not be loaded; other scans continue." : "Waiting for enough closed candles.";
+      meta.textContent = `EMA ${DEFAULT_MODEL.fast}/${DEFAULT_MODEL.slow} · ${row?.higherInterval || HIGHER_INTERVAL[interval]} confirmation`;
+    }
+
+    card.append(top, status, detail, meta);
+    card.addEventListener("click", () => {
+      const select = el("market-interval");
+      if (select.value === interval) return;
+      select.value = interval;
+      loadAnalysis();
+    });
+    grid.append(card);
+  }
+
+  el("timeframe-scan-status").textContent = state.timeframeAnalyses.length ? `${ready}/${ANALYSIS_INTERVALS.length} READY` : "SCANNING ALL TIMEFRAMES";
+  const alert = el("choppy-alert");
+  alert.hidden = choppy.length === 0;
+  if (choppy.length) {
+    el("choppy-alert-title").textContent = choppy.length === ANALYSIS_INTERVALS.length
+      ? "CHOPPY CONDITIONS · ALL TIMEFRAMES"
+      : `CHOPPY CONDITIONS · ${choppy.join(" · ")}`;
+    el("choppy-alert-copy").textContent = "Price is moving back and forth with little net progress. Signals may flip quickly. Wait for a closed-candle confirmation; this warning does not pause the dashboard or block controls.";
   }
 }
 
@@ -956,6 +1083,13 @@ async function loadAnalysis() {
   const requestId = ++state.requestId;
   const interval = el("market-interval").value;
   const marketKey = `${state.symbol}:${interval}`;
+  if (state.timeframeSymbol !== state.symbol) {
+    state.timeframeSymbol = state.symbol;
+    state.timeframeCandles = {};
+    state.timeframeErrors = {};
+    state.timeframeAnalyses = [];
+    renderTimeframeBoard();
+  }
   const marketChanged = state.learning.marketKey !== marketKey;
   if (marketChanged) {
     Object.assign(state.learning, { marketKey, signature: "", model: null, result: null });
@@ -969,21 +1103,39 @@ async function loadAnalysis() {
   button.textContent = "Updating…";
   el("instrument-title").textContent = `${state.symbol} · ${state.assetClass}`;
   setFeedStatus("loading", "UPDATING MARKET DATA");
+  el("timeframe-scan-status").textContent = "UPDATING ALL FIVE";
   if (marketChanged || !state.analysis) clearAnalysis();
   const higherInterval = higherTimeframeFor(interval);
   try {
-    const [base, higher, quotes] = await Promise.all([
-      getJson(candleUrl(state.symbol, interval)),
-      getJson(candleUrl(state.symbol, higherInterval)),
+    const [candleResults, quotes] = await Promise.all([
+      Promise.allSettled(CANDLE_INTERVALS.map(async frame => ({ frame, data: await getJson(candleUrl(state.symbol, frame)) }))),
       getJson(quoteUrl([state.symbol])),
     ]);
     if (requestId !== state.requestId) return;
-    state.bars = base.bars || [];
-    state.higherBars = higher.bars || [];
+    const candles = {}, errors = {};
+    for (let index = 0; index < CANDLE_INTERVALS.length; index++) {
+      const frame = CANDLE_INTERVALS[index], result = candleResults[index];
+      if (result.status === "fulfilled") candles[frame] = result.value.data;
+      else errors[frame] = result.reason;
+    }
+    state.timeframeCandles = candles;
+    state.timeframeErrors = errors;
     const fetchedQuote = quotes[state.symbol] || Object.values(quotes)[0] || null;
     state.quote = fetchedQuote ? { ...fetchedQuote, localReceivedAt: Date.now() }
       : state.quoteBySymbol[state.symbol] || null;
     if (fetchedQuote) state.quoteBySymbol[state.symbol] = state.quote;
+    const timeframeModels = validModel(state.learning.model) ? { [interval]: state.learning.model } : {};
+    state.timeframeAnalyses = analyzeTimeframes(candles, state.quote, {
+      errors,
+      indicators: readIndicators(),
+      models: timeframeModels,
+      signalMode: state.signalMode,
+      symbol: state.symbol,
+    });
+    renderTimeframeBoard();
+    if (errors[interval] || errors[higherInterval]) throw errors[interval] || errors[higherInterval];
+    state.bars = candles[interval]?.bars || [];
+    state.higherBars = candles[higherInterval]?.bars || [];
     state.lastGoodAt = Date.now();
     applyAnalysis();
     clearRecovery();
@@ -1413,9 +1565,6 @@ function bindControls() {
     renderHealingStatus();
   });
   el("paper-open").addEventListener("click", logPaperTrade);
-  el("history-replay-link").addEventListener("click", () => {
-    el("historical-replay").open = true;
-  });
   el("historical-replay").addEventListener("toggle", event => {
     if (event.currentTarget.open) event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
@@ -1431,6 +1580,7 @@ function initMarketDesk() {
   restoreIndicators();
   bindControls();
   renderLearning();
+  renderTimeframeBoard();
   renderJournal();
   renderHistoricalReplay();
   loadAssets();

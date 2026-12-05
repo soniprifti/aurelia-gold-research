@@ -54,6 +54,37 @@
     @media(max-width:680px){.topbar{padding-top:7px;padding-bottom:7px}.top-meta{margin-top:2px}.hero{min-height:0;padding:24px 0 14px}.hero h1{max-width:570px;font-size:clamp(38px,10vw,54px)}.hero-card{justify-self:stretch;width:100%;padding:10px 12px}.hero-card-top{font-size:8px}.hero-card-title{margin:8px 0 3px;font-size:14px}.hero-card-copy{font-size:10px}.hero-card-stats{display:none}.hero-tags{margin-top:12px}.hero-tags span{font-size:8px}.market-actions{align-items:flex-end;flex-direction:column-reverse;gap:6px}.signal-alerts{width:100%;min-height:30px}.market-feed-status{max-width:170px}.tool-drawer>summary{padding:13px}.tool-drawer-content{padding:0 8px 8px}.tool-drawer-content>.section-kicker{margin:16px 2px 9px}.plan-advanced>summary,.learning-disclosure>summary{padding:12px 11px}}
   </style>
   <style>
+    .timeframe-overview{margin:0 0 14px;padding:13px;border:1px solid #253b38;border-radius:10px;background:linear-gradient(145deg,#0e1919,#0a1115)}
+    .timeframe-overview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+    .timeframe-overview-head h2{margin:0;color:#e3eee8;font-size:12px;font-weight:500}
+    .timeframe-overview-head p{margin:3px 0 0;color:#81918c;font-size:9px}
+    .timeframe-scan-status{flex:none;color:#8ce8be;font:8px var(--mono);letter-spacing:.1em}
+    .timeframe-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+    .timeframe-card{display:flex;min-width:0;min-height:110px;flex-direction:column;align-items:stretch;gap:7px;padding:10px;border:1px solid #263b38;border-radius:8px;background:#0a1214;color:#dce9e2;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+    .timeframe-card:hover{border-color:#4d806d;background:#0e1918}
+    .timeframe-card:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+    .timeframe-card[aria-pressed="true"]{border-color:#5b9e81;background:linear-gradient(145deg,#12241e,#0b1415);box-shadow:inset 0 0 0 1px #72f2c118}
+    .timeframe-card[data-state="choppy"]{border-color:#8a6634;background:linear-gradient(145deg,#211b11,#121514)}
+    .timeframe-card[data-state="long"]{border-color:#376b56}.timeframe-card[data-state="short"]{border-color:#69413d}
+    .timeframe-card[data-state="unavailable"]{opacity:.68}
+    .timeframe-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+    .timeframe-card-top strong{color:#f0f6f2;font:600 13px var(--mono)}
+    .timeframe-card-top small{color:#758982;font:7px var(--mono);text-align:right}
+    .timeframe-card-status{display:block;color:#b5c7bd;font:600 13px/1.2 var(--sans);letter-spacing:.01em}
+    .timeframe-card[data-state="choppy"] .timeframe-card-status{color:#f0ca82}
+    .timeframe-card[data-state="long"] .timeframe-card-status{color:#8ce8be}
+    .timeframe-card[data-state="short"] .timeframe-card-status{color:#ffaaa0}
+    .timeframe-card-detail,.timeframe-card-meta{display:block;color:#a0b0a8;font:8px/1.45 var(--mono);overflow-wrap:anywhere}
+    .timeframe-card-meta{margin-top:auto;color:#74847e}
+    .choppy-alert{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:13px;margin:0 0 12px;padding:14px 17px;border:1px solid #8a6634;border-left:5px solid #e8bb70;border-radius:9px;background:linear-gradient(105deg,#241c10,#161712 68%,#101718);box-shadow:0 8px 26px #0002}
+    .choppy-alert[hidden]{display:none}
+    .choppy-alert-icon{display:grid;width:38px;height:38px;place-items:center;border:1px solid #8a6634;border-radius:10px;background:#332613;color:#f0ca82;font:700 21px var(--mono)}
+    .choppy-alert-title{display:block;color:#f3d394;font:700 clamp(15px,2vw,21px)/1.15 var(--sans);letter-spacing:.015em}
+    .choppy-alert-copy{margin:4px 0 0;color:#c2b797;font-size:11px;line-height:1.45}
+    @media(max-width:1000px){.timeframe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:680px){.timeframe-overview{padding:10px}.timeframe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.timeframe-card{min-height:112px;padding:9px}.timeframe-card-top small{font-size:6px}.timeframe-card-status{font-size:12px}.timeframe-card-detail,.timeframe-card-meta{font-size:7px}.choppy-alert{grid-template-columns:34px minmax(0,1fr);gap:9px;padding:12px}.choppy-alert-icon{width:32px;height:32px;font-size:18px}.choppy-alert-copy{font-size:10px}}
+  </style>
+  <style>
     .top-actions #settings-open{border-color:#3c715f;background:#11221d;color:#a9edc9}
     .top-actions #settings-open:hover{background:#183027}
     .signal-mode-field{display:grid;gap:6px;margin:12px 0;color:#82928f;font:8px var(--mono);letter-spacing:.09em;text-transform:uppercase}
@@ -177,7 +208,15 @@
           <div><div class="eyebrow">AURELIA / LIVE MARKETS</div><h1 id="market-view-title">Market Desk</h1><p>Read-only crypto and forex context, closed-candle signals, and clear paper scenarios. No real orders are placed.</p></div>
           <div class="view-stamp">READ ONLY<br>NO LIVE ORDERS</div>
         </header>
-      <div class="section-kicker market-context" id="market-desk"><span>Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
+        <div class="choppy-alert" id="choppy-alert" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <span class="choppy-alert-icon" aria-hidden="true">!</span>
+          <div><strong class="choppy-alert-title" id="choppy-alert-title">CHOPPY CONDITIONS</strong><p class="choppy-alert-copy" id="choppy-alert-copy"></p></div>
+        </div>
+        <section class="timeframe-overview" aria-labelledby="timeframe-overview-title">
+          <header class="timeframe-overview-head"><div><h2 id="timeframe-overview-title">All-timeframe scan</h2><p>Independent closed-candle analysis · select a card to focus the chart</p></div><span class="timeframe-scan-status" id="timeframe-scan-status">SCANNING ALL TIMEFRAMES</span></header>
+          <div class="timeframe-grid" id="timeframe-grid" aria-label="Independent analysis for each timeframe"></div>
+        </section>
+        <div class="section-kicker market-context" id="market-desk"><span>Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
       <section class="market-desk" aria-labelledby="market-title">
         <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Selected instrument</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
         <div class="market-controls">
@@ -342,7 +381,7 @@
         const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});if(!response.ok)throw new Error("Snapshot unavailable");
         const d=await response.json(),t=d.test,train=d.train;if(!t||!train||!d.best_pair)throw new Error("Snapshot is incomplete");
         const gap=Number(t.strategy_return_pct)-Number(t.buy_and_hold_pct),edgeCard=byId("edge-card");
-        byId("ticker").textContent=d.ticker||"GC=F";byId("market").textContent=`Gold futures · ${d.ticker||"GC=F"}`;
+        byId("market").textContent=`Gold futures · ${d.ticker||"GC=F"}`;
         byId("test-return").textContent=pct(t.strategy_return_pct);byId("edge").textContent=`${gap>0?"+":""}${gap.toFixed(2)} pp`;
         edgeCard.classList.toggle("accent",gap>0);edgeCard.classList.toggle("negative",gap<0);
         byId("hold-meta").textContent=`Buy & hold ${pct(t.buy_and_hold_pct)} · same dates`;
@@ -381,7 +420,7 @@
     loadData();setInterval(loadData,60*60*1000);
   </script>
   <script type="module" src="./app-shell.mjs"></script>
-  <script type="module" src="./market-desk.mjs?v=t1-goldsky-results"></script>
+  <script type="module" src="./market-desk.mjs?v=all-timeframe-scan-v1"></script>
   <script type="module" src="./goldsky-monitor.mjs?v=shared-replay-exports"></script>
 </body>
 </html>
