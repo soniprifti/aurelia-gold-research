@@ -6,9 +6,10 @@ on:
     paths:
       - "push-worker.mjs"
       - "push-worker.toml"
-      - "adaptive-learner.mjs"
+      - "aurelia.mjs"
       - "push-worker.test.mjs"
       - "push-schema.sql"
+      - "migrations/**"
       - ".github/workflows/deploy-push-worker.yml"
   workflow_dispatch:
 
@@ -26,6 +27,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: test -n "$CLOUDFLARE_API_TOKEN" && echo "Cloudflare deploy token is set"
+      - name: Apply D1 schema migrations
+        run: npx --yes wrangler@4.136.3 d1 migrations apply aurelia-push --remote --config push-worker.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "9106bdb0bc0e944c7784b8206b9c2338"
       - name: Deploy Worker
         run: npx --yes wrangler@4.136.3 deploy --config push-worker.toml
         env:
