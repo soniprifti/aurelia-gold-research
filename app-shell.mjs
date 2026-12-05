@@ -10,14 +10,15 @@ const notificationInstructions = document.getElementById("notification-instructi
 const signalModeSelect = document.getElementById("signal-mode");
 const installHelp = document.getElementById("install-help");
 const pages = new Map([...document.querySelectorAll(".app-page")].map(page => [page.dataset.page, page]));
-const pageTitles = new Map([["home", "Home"], ["chart", "Chart"], ["signals", "Signals"], ["analyzer", "Analyzer"], ["journal", "Journal"]]);
-const pageAliases = new Map([["overview", "home"], ["market", "chart"], ["analysis", "signals"], ["paper", "journal"], ["market-desk", "chart"], ["paper-journal", "journal"], ["historical-replay", "analyzer"], ["tool-drawer", "analyzer"]]);
+const pageTitles = new Map([["home", "Home"], ["trade", "Trade"], ["analyzer", "Analyzer"], ["journal", "Journal"]]);
+const pageAliases = new Map([["overview", "home"], ["chart", "trade"], ["market", "trade"], ["signals", "trade"], ["analysis", "trade"], ["paper", "journal"], ["market-desk", "trade"], ["paper-journal", "journal"], ["historical-replay", "analyzer"], ["tool-drawer", "analyzer"]]);
 let installPrompt = null;
 let alertsEnabled = false;
 let pushError = "";
 let currentSignalConfig = null;
 let lastConfigSignature = "";
 let pushStateBusy = false;
+let backgroundAlertsDetached = false;
 
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
@@ -39,11 +40,13 @@ function renderAlerts() {
       : alertsEnabled ? "Turn off notifications" : permission === "denied" ? "Permission blocked" : "Turn on notifications";
   }
   if (notificationState) {
+    const exchangeOnly = currentSignalConfig && currentSignalConfig.marketDataSource !== "BiQuote";
     notificationState.textContent = !supported
       ? "This browser cannot show notifications. On iPhone, first add Aurelia to the Home Screen and open it from its icon."
       : permission === "denied" ? "Notifications are blocked by the browser. Use the steps below to allow this site, then return here."
         : pushError ? pushError
-          : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
+          : alertsEnabled && exchangeOnly ? "On-screen alerts work while Aurelia is open. Background alerts currently support BiQuote markets only."
+            : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
           : permission === "granted" ? "Your browser allows notifications, but Aurelia alerts are currently off."
             : "Notifications are available but not enabled. Turn them on below, then choose Allow in the browser prompt.";
   }
@@ -111,6 +114,17 @@ async function syncServerSubscription(config) {
   }
 }
 
+async function removeServerSubscription() {
+  const registration = await registrationPromise;
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (!subscription) return;
+  const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+  if (!response.ok) throw new Error(`Could not stop background alerts (${response.status}).`);
+}
+
 const registrationPromise = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("./sw.js").catch(() => null)
   : Promise.resolve(null);
@@ -150,14 +164,11 @@ notificationToggle?.addEventListener("click", async () => {
       const registration = await registrationPromise;
       const subscription = await registration?.pushManager?.getSubscription();
       if (subscription) {
-        const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-          body: JSON.stringify({ subscription: subscription.toJSON() }),
-        });
-        if (!response.ok) throw new Error(`Could not turn off background alerts (${response.status}).`);
+        if (!backgroundAlertsDetached) await removeServerSubscription();
         await subscription.unsubscribe();
       }
       alertsEnabled = false;
+      backgroundAlertsDetached = false;
       pushError = "";
       try { localStorage.setItem(ALERT_KEY, "false"); } catch {}
     } catch (error) { pushError = error.message; }
@@ -171,6 +182,9 @@ notificationToggle?.addEventListener("click", async () => {
   }
   let permission = Notification.permission;
   try {
+    if (currentSignalConfig && currentSignalConfig.marketDataSource !== "BiQuote") {
+      throw new Error("Background alerts currently support BiQuote markets only. Choose a BiQuote market to enable them.");
+    }
     const pushConfig = await serverPushConfig();
     if (permission === "default") permission = await Notification.requestPermission();
     if (permission !== "granted") {
@@ -242,7 +256,23 @@ window.addEventListener("aurelia:push-config", event => {
   const signature = JSON.stringify({ ...currentSignalConfig, currentSide: undefined, lastBarTime: undefined });
   if (signature === lastConfigSignature) return;
   lastConfigSignature = signature;
-  if (alertsEnabled) syncServerSubscription(currentSignalConfig).catch(error => {
+  if (currentSignalConfig.marketDataSource !== "BiQuote") {
+    if (!alertsEnabled) return;
+    removeServerSubscription().then(() => {
+      backgroundAlertsDetached = true;
+      pushError = "On-screen alerts remain active. Background alerts support BiQuote markets only.";
+      renderAlerts();
+    }).catch(error => {
+      pushError = error.message;
+      renderAlerts();
+    });
+    return;
+  }
+  backgroundAlertsDetached = false;
+  if (alertsEnabled) syncServerSubscription(currentSignalConfig).then(() => {
+    pushError = "";
+    renderAlerts();
+  }).catch(error => {
     pushError = error instanceof TypeError ? "Could not update your background alert settings." : error.message;
     renderAlerts();
   });
@@ -285,7 +315,7 @@ function activatePage(value, { updateHistory = false, scroll = true } = {}) {
   if (updateHistory && location.hash !== `#${pageName}`) history.pushState(null, "", `#${pageName}`);
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
   window.dispatchEvent(new CustomEvent("aurelia:page-change", { detail: { page: pageName } }));
-  if (pageName === "chart") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+  if (pageName === "trade") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   return true;
 }
 

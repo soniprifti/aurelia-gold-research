@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
   autoPaperSignalSide, candleHistoryCoverage, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
-  managePaperTrade, paperExit, quoteIsFresh,
+  managePaperTrade, mergeMarketAssets, paperExit, quoteIsFresh,
   dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
   reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal,
 } from "./market-desk.mjs";
@@ -27,9 +27,18 @@ test("active symbols are grouped into usable crypto and forex subcategories", ()
   const found = filterAssets([
     { type: "Crypto", name: "BTCUSD", description: "Bitcoin" },
     { type: "Crypto", name: "SUIUSD", description: "Sui" },
+    { type: "Crypto", name: "NEIROUSD", description: "NEIRO / Dollar", marketDataSource: "Kraken" },
     { type: "Forex", name: "EURUSD", description: "Euro / Dollar" },
   ], "Crypto", "Large-cap", "btc");
   assert.deepEqual(found.map(row => row.name), ["BTCUSD"]);
+  assert.deepEqual(filterAssets([
+    { type: "Crypto", name: "NEIROUSD", description: "NEIRO / Dollar", marketDataSource: "Kraken" },
+    { type: "Crypto", name: "BTCUSD", description: "Bitcoin", marketDataSource: "BiQuote" },
+  ], "Crypto", "All", "kraken").map(row => row.name), ["NEIROUSD"]);
+  assert.deepEqual(filterAssets([
+    { type: "Crypto", name: "NEIROUSD", description: "NEIRO / Dollar", marketDataSource: "Kraken" },
+    { type: "Crypto", name: "BTCUSD", description: "Bitcoin", marketDataSource: "BiQuote" },
+  ], "Crypto", "All", "biquote").map(row => row.name), ["BTCUSD"]);
 });
 
 test("crypto picker shows three featured coins until a search opens the full active list", () => {
@@ -44,6 +53,18 @@ test("crypto picker shows three featured coins until a search opens the full act
   assert.deepEqual(pickerAssets(rows, "Crypto", "All", "", "BTCUSD").map(row => row.name), ["BTCUSD", "ETHUSD", "SOLUSD"]);
   assert.deepEqual(pickerAssets(rows, "Crypto", "All", "sui", "BTCUSD").map(row => row.name), ["SUIUSD"]);
   assert.deepEqual(pickerAssets(rows, "Crypto", "All", "", "ADAUSD").map(row => row.name), ["BTCUSD", "ETHUSD", "SOLUSD", "ADAUSD"]);
+});
+
+test("combined market lists keep BiQuote's overlapping instrument and expose exchange variants", () => {
+  const biquote = { type: "Crypto", name: "NEIROUSD", description: "BiQuote NEIRO" };
+  const rows = mergeMarketAssets([biquote], [
+    { type: "Crypto", name: "NEIROUSD", description: "Kraken NEIRO" },
+    { type: "Crypto", name: "NEIROUSDT", description: "Binance.US NEIRO" },
+    { type: "Other", name: "NEIRO" },
+  ]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0], biquote);
+  assert.deepEqual(pickerAssets(rows, "Crypto", "All", "neiro").map(row => row.name), ["NEIROUSD", "NEIROUSDT"]);
 });
 
 test("analysis distinguishes a fresh entry trigger from a bullish scenario", () => {

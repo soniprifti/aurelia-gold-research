@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  fetchHistoryPage, findHistorySource, mergeHistoryBars, parseBinanceCandles, parseCoinbaseCandles,
+  fetchHistoryPage, fetchPublicQuote, findHistorySource, listPublicCryptoMarkets, mergeHistoryBars,
+  parseBinanceCandles, parseCoinbaseCandles, parseKrakenCandles,
 } from "./market-history.mjs";
 
 const jsonResponse = body => ({ ok: true, json: async () => body });
@@ -29,6 +30,17 @@ test("Coinbase candles map OHLC ordering and merge without duplicate timestamps"
   assert.deepEqual(mergeHistoryBars([rows[0]], rows).map(row => row.time), [1000, 2000]);
 });
 
+test("Kraken candles are converted to closed chart rows", () => {
+  const rows = parseKrakenCandles([
+    [1, "10", "12", "9", "11", "8", "3"],
+    [2, "0", "0", "0", "0", "0", "0"],
+  ], "1m", 100_000);
+  assert.deepEqual(rows.map(row => [row.time, row.open, row.high, row.low, row.close, row.volume]), [
+    [1000, 10, 12, 9, 11, 3],
+  ]);
+  assert.equal(rows[0].isOpen, false);
+});
+
 test("public source lookup prefers an exact active Binance.US market", async () => {
   const calls = [];
   const source = await findHistorySource("BTCUSD", "Crypto", async url => {
@@ -45,6 +57,48 @@ test("Coinbase is used only as an exact public-market fallback", async () => {
     : jsonResponse([{ id: "STX-USDT", status: "online", trading_disabled: false }]));
   assert.deepEqual(source, { provider: "Coinbase Exchange", kind: "coinbase", symbol: "STX-USDT" });
   assert.equal(await findHistorySource("EURUSD", "Forex", async () => { throw new Error("must not fetch"); }), null);
+});
+
+test("Kraken is used as an exact public-market fallback", async () => {
+  const source = await findHistorySource("NEIROUSD", "Crypto", async url => {
+    const href = String(url);
+    if (href.includes("exchangeInfo")) return jsonResponse({ symbols: [] });
+    if (href.endsWith("/products")) return jsonResponse([]);
+    return jsonResponse({ result: { NEIROUSD: { altname: "NEIROUSD", status: "online" } } });
+  });
+  assert.deepEqual(source, { provider: "Kraken", kind: "kraken", symbol: "NEIROUSD" });
+});
+
+test("public market catalog exposes exchange sources for missing crypto pairs", async () => {
+  const markets = await listPublicCryptoMarkets(async url => String(url).includes("exchangeInfo")
+    ? jsonResponse({ symbols: [
+      { symbol: "NEIROUSDT", status: "TRADING", isSpotTradingAllowed: true, baseAsset: "NEIRO", quoteAsset: "USDT" },
+      { symbol: "NEIROBTC", status: "BREAK", isSpotTradingAllowed: true, baseAsset: "NEIRO", quoteAsset: "BTC" },
+    ] })
+    : jsonResponse({ result: {
+      NEIROUSD: { altname: "NEIROUSD", status: "online", base: "NEIRO", quote: "ZUSD", wsname: "NEIRO/USD" },
+      BADPAIR: { altname: "BADPAIR", status: "offline", base: "BAD", quote: "ZUSD" },
+    } }));
+  assert.deepEqual(markets.map(row => row.name), ["NEIROUSDT", "NEIROUSD"]);
+  assert.equal(markets[0].marketDataSource, "Binance.US");
+  assert.deepEqual(markets[0].quoteSource, markets[0].historySource);
+  assert.equal(markets[1].marketDataSource, "Kraken");
+  assert.equal(markets[1].description, "NEIRO/USD · Kraken");
+});
+
+test("public exchange quotes return a source-tagged spread-aware quote", async () => {
+  const quote = await fetchPublicQuote({ provider: "Kraken", kind: "kraken", symbol: "NEIROUSD" }, async url => {
+    assert.match(String(url), /pair=NEIROUSD/);
+    return jsonResponse({ error: [], result: { NEIROUSD: { a: ["0.000035"], b: ["0.000034"] } } });
+  });
+  assert.equal(quote.bid, 0.000034);
+  assert.equal(quote.ask, 0.000035);
+  assert.equal(quote.source, "Kraken");
+  assert.equal(quote.stale, false);
+  const wide = await fetchPublicQuote({ provider: "Binance.US", kind: "binance", symbol: "NEIROUSDT" }, async () => jsonResponse({
+    bidPrice: "0.00003", askPrice: "0.00004",
+  }));
+  assert.equal(wide.stale, true);
 });
 
 test("older Binance pages use the timestamp immediately before the oldest candle", async () => {
