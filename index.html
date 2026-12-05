@@ -501,7 +501,7 @@
     byId("refresh-live").addEventListener("click",()=>window.dispatchEvent(new Event("aurelia:refresh-live")));
     loadData();setInterval(loadData,60*60*1000);
   </script>
-  <script type="module" src="./app-shell.mjs"></script>
+  <script type="module" src="./app-shell.mjs?v=crypto-manager-motion-v1"></script>
   <script type="module" src="./market-desk.mjs?v=all-timeframe-scan-v1"></script>
 </body>
 </html>
