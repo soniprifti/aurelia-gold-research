@@ -1,4 +1,5 @@
 import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, validModel } from "./adaptive-learner.mjs?v=shared-replay-exports";
+import { computeWorkerConsensus } from "./signal-workers.mjs?v=weighted-quorum-v1";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
@@ -64,103 +65,6 @@ export function filterAssets(rows, assetClass, category = "All", query = "") {
     .filter(row => category === "All" || assetSubcategory(row) === category)
     .filter(row => !search || `${row.name} ${row.description || ""}`.toLowerCase().includes(search))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-function ema(values, length) {
-  const result = Array(values.length).fill(Number.NaN);
-  if (!values.length) return result;
-  const alpha = 2 / (length + 1);
-  result[0] = values[0];
-  for (let i = 1; i < values.length; i++) result[i] = alpha * values[i] + (1 - alpha) * result[i - 1];
-  return result;
-}
-
-function tema(values, length) {
-  const first = ema(values, length), second = ema(first, length), third = ema(second, length);
-  return values.map((_, i) => 3 * (first[i] - second[i]) + third[i]);
-}
-
-function rollingMean(values, length) {
-  const result = Array(values.length).fill(Number.NaN);
-  for (let i = length - 1; i < values.length; i++) {
-    const sample = values.slice(i - length + 1, i + 1);
-    if (sample.every(Number.isFinite)) result[i] = sample.reduce((sum, value) => sum + value, 0) / length;
-  }
-  return result;
-}
-
-// Reimplements the user's MPL-2.0 T1 Goldsky ALB defaults on confirmed chart candles.
-export function t1GoldskySignals(rows, interval = "15m") {
-  const bars = closedBars(rows);
-  if (bars.length < 10) return [];
-  const closes = bars.map(bar => bar.close);
-  const temaLine = tema(closes, 8);
-  const macdFast = ema(closes, 8), macdSlow = ema(closes, 14);
-  const macdLine = macdFast.map((value, index) => value - macdSlow[index]);
-  const macdSignal = rollingMean(macdLine, 9);
-  const events = [];
-  let lastTran = false, buyPrice = 0;
-  const barDuration = INTERVAL_MS[interval] || 0;
-  for (let index = 1; index < bars.length; index++) {
-    if (![temaLine[index - 1], temaLine[index], macdLine[index], macdSignal[index]].every(Number.isFinite)) continue;
-    const rising = temaLine[index] >= temaLine[index - 1];
-    const falling = !rising;
-    const macdBullish = macdLine[index] >= macdSignal[index];
-    if (rising && !lastTran && macdBullish) {
-      const bar = bars[index];
-      buyPrice = bar.close;
-      lastTran = true;
-      events.push({ side: "BUY", timestamp_ms: bar.time, at: new Date(bar.time + barDuration).toISOString(), price: bar.close, trigger: "tema_rising_macd_bullish", color: "#0028ff" });
-    } else if (falling && lastTran && !macdBullish) {
-      const bar = bars[index];
-      const color = bar.close > buyPrice ? "#ff0000" : "#000000";
-      lastTran = false;
-      events.push({ side: "SELL", timestamp_ms: bar.time, at: new Date(bar.time + barDuration).toISOString(), price: bar.close, trigger: "tema_falling_macd_bearish", color });
-    }
-  }
-  return events;
-}
-
-export function pairGoldskySignals(events) {
-  const pairs = [];
-  let entry = null;
-  const ordered = (Array.isArray(events) ? events : [])
-    .filter(event => event && ["BUY", "SELL"].includes(event.side))
-    .sort((a, b) => Number(a.timestamp_ms) - Number(b.timestamp_ms));
-  for (const event of ordered) {
-    const price = Number(event.price);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    if (event.side === "BUY") {
-      if (!entry) entry = event;
-      continue;
-    }
-    if (!entry) continue;
-    const resultPct = 100 * (price - Number(entry.price)) / Number(entry.price);
-    pairs.push({ entry, exit: event, pnlPct: resultPct, result: resultPct > 0 ? "WIN" : resultPct < 0 ? "LOSS" : "FLAT" });
-    entry = null;
-  }
-  if (entry) pairs.push({ entry, exit: null, pnlPct: null, result: "OPEN" });
-  return pairs;
-}
-
-export function summarizeGoldskySignals(events) {
-  const pairs = pairGoldskySignals(events);
-  const closedPairs = pairs.filter(pair => pair.exit);
-  const wins = closedPairs.filter(pair => pair.result === "WIN");
-  const losses = closedPairs.filter(pair => pair.result === "LOSS");
-  const flats = closedPairs.filter(pair => pair.result === "FLAT");
-  const returnSumPct = closedPairs.reduce((sum, pair) => sum + pair.pnlPct, 0);
-  const gainsPct = wins.reduce((sum, pair) => sum + pair.pnlPct, 0);
-  const lossesPct = losses.reduce((sum, pair) => sum + Math.abs(pair.pnlPct), 0);
-  const closed = closedPairs.length;
-  return {
-    closed, wins: wins.length, losses: losses.length, flats: flats.length,
-    open: pairs.some(pair => !pair.exit) ? 1 : 0,
-    winRate: closed ? 100 * wins.length / closed : null,
-    returnSumPct,
-    averagePct: closed ? returnSumPct / closed : null,
-    profitFactor: lossesPct ? gainsPct / lossesPct : gainsPct ? Infinity : null,
-  };
 }
 
 function closedBars(rows) {
@@ -320,7 +224,6 @@ export function analyzeTimeframes(candlesByInterval, quote, options = {}) {
     const analysis = analyzeMarket(base.bars || base, higher.bars || higher, quote, {
       interval, signalMode: options.signalMode, indicators: options.indicators, model,
     });
-    const events = options.symbol === "BTCUSD" ? t1GoldskySignals(base.bars || base, interval) : [];
     return {
       interval,
       higherInterval,
@@ -329,7 +232,6 @@ export function analyzeTimeframes(candlesByInterval, quote, options = {}) {
       regime: marketRegime(base.bars || base),
       model: model || { ...DEFAULT_MODEL, ...(options.indicators || {}) },
       learned: Boolean(model),
-      goldskyMarker: events.at(-1)?.side || (options.symbol === "BTCUSD" ? "WAIT" : null),
     };
   });
 }
@@ -460,7 +362,7 @@ const state = {
   assets: [], assetClass: "Crypto", category: "All", symbol: "BTCUSD",
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
   signalPlan: null, signalPlans: new Map(),
-  timeframeCandles: {}, timeframeErrors: {}, timeframeAnalyses: [], timeframeSymbol: "",
+  timeframeCandles: {}, timeframeErrors: {}, timeframeAnalyses: [], timeframeSymbol: "", workerConsensus: null,
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
   historicalReplay: { signature: "", result: null },
@@ -665,7 +567,7 @@ function renderTimeframeBoard() {
         : state.signalMode === "trend"
           ? `${bias} BIAS · NO ALIGNED WATCH · ${confirmation}`
           : `${bias} BIAS · NO FRESH EMA CROSS · ${confirmation}`;
-      detail.textContent = `Aurelia ${signal} · T1 Goldsky marker ${row.goldskyMarker || "N/A"}`;
+      detail.textContent = `Aurelia ${signal}`;
       const efficiency = row.regime.efficiency === null ? "—" : `${(row.regime.efficiency * 100).toFixed(0)}%`;
       const higherBias = row.analysis.readout.indicators.higher.replace("Higher-timeframe ", "");
       meta.textContent = `${row.learned ? "LEARNED" : "BASELINE"} · EMA ${row.model.fast}/${row.model.slow} · ${row.higherInterval} ${higherBias} · EFFICIENCY ${efficiency}`;
@@ -696,6 +598,34 @@ function renderTimeframeBoard() {
       : `CHOPPY CONDITIONS · ${choppy.join(" · ")}`;
     el("choppy-alert-copy").textContent = "Price is moving back and forth with little net progress. Signals may flip quickly. Wait for a closed-candle confirmation; this warning does not pause the dashboard or block controls.";
   }
+}
+
+function renderWorkerConsensus(result = state.workerConsensus, error = "") {
+  const status = el("quorum-status"), direction = el("quorum-direction");
+  const support = el("quorum-support"), note = el("quorum-note");
+  el("quorum-result").dataset.side = result?.side || "none";
+  if (error) {
+    status.textContent = "FEED UNAVAILABLE";
+    direction.textContent = "WAIT";
+    support.textContent = "No current result";
+    note.textContent = `${error} The read-only monitor will retry automatically.`;
+    return;
+  }
+  if (!result || result.status !== "ready") {
+    status.textContent = "BUILDING HISTORY";
+    direction.textContent = "WAIT";
+    support.textContent = "Closed candles required";
+    note.textContent = "Waiting for enough closed BTCUSD 5-minute and 15-minute candles to evaluate the consensus.";
+    return;
+  }
+
+  status.textContent = `${result.readyCount} MODELS READY`;
+  const share = result.side === "long" ? result.longShare : result.side === "short" ? result.shortShare : result.leadingShare;
+  direction.textContent = result.side === "long" ? "LONG" : result.side === "short" ? "SHORT" : "NO QUORUM";
+  support.textContent = `${(share * 100).toFixed(1)}% weighted agreement`;
+  note.textContent = result.side === "none"
+    ? `Top direction is ${result.leadingSide.toUpperCase()} at ${(result.leadingShare * 100).toFixed(1)}%; a signal requires strictly more than 50%. Agreement is not a win probability.`
+    : `More than half of weighted votes align ${result.side}. Uses closed candles only; this paper signal is not an order or a win probability.`;
 }
 
 function setFeedStatus(stateName, text) {
@@ -996,13 +926,6 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   const svg = el("market-chart"), empty = el("market-chart-empty");
   svg.replaceChildren();
   const bars = (chartRows || analysis?.bars || []).slice(-72), plan = analysis?.plan;
-  const interval = el("market-interval").value;
-  const goldsky = symbol === "BTCUSD" ? t1GoldskySignals(analysis?.bars || [], interval) : [];
-  renderGoldskyResults(symbol, interval, analysis?.bars || [], goldsky);
-  const showGoldsky = symbol === "BTCUSD" && Boolean(analysis?.bars?.length);
-  const goldskyLegend = el("goldsky-marker-legend");
-  goldskyLegend.hidden = !showGoldsky;
-  goldskyLegend.textContent = `T1 Goldsky ALB BUY/SELL · BTCUSD ${interval}`;
   const compact = matchMedia("(max-width: 680px)").matches;
   svg.setAttribute("viewBox", `0 0 ${compact ? 700 : 960} 390`);
   if (bars.length < 2) {
@@ -1036,22 +959,6 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
     group.append(svgEl("rect", { x: x - bodyWidth / 2, y: topY, width: bodyWidth, height, class: up ? "candle-up" : "candle-down", rx: 0.6 }));
     svg.append(group);
   });
-  if (showGoldsky) {
-    const visible = new Map(bars.map((bar, index) => [Number(bar.time), { bar, index }]));
-    for (const event of goldsky) {
-      const row = visible.get(Number(event.timestamp_ms));
-      if (!row || !["BUY", "SELL"].includes(event.side)) continue;
-      const buy = event.side === "BUY", x = left + (row.index + 0.5) * step;
-      const markerY = Math.max(top + 7, Math.min(bottom - 7, y(buy ? row.bar.low : row.bar.high) + (buy ? 9 : -9)));
-      const points = buy
-        ? `M${x},${markerY - 5} L${x - 5},${markerY + 4} L${x + 5},${markerY + 4} Z`
-        : `M${x - 5},${markerY - 4} L${x + 5},${markerY - 4} L${x},${markerY + 5} Z`;
-      const marker = svgEl("g", { class: `goldsky-marker ${buy ? "buy" : "sell"}` });
-      marker.append(svgEl("title", {}, `T1 Goldsky ALB ${event.side} · ${localTime(event.at)} · ${priceText(event.price, symbol, type)} · ${event.trigger.replaceAll("_", " ")}`));
-      marker.append(svgEl("path", { d: points, fill: event.color, stroke: buy ? "#07100e" : "#ff867c", "stroke-width": 1 }));
-      svg.append(marker);
-    }
-  }
   const labels = [[plan?.entry, "entry", "ENTRY"], [plan?.stop, "stop", "STOP"], [plan?.target, "target", "TARGET"], [quoteIsFresh(quote) ? Number(quote.mid) : null, "current", "LIVE"]]
     .filter(([value]) => Number.isFinite(value))
     .map(([value, cls, label]) => ({ value, cls, label, levelY: y(value) }))
@@ -1092,6 +999,27 @@ function candleUrl(symbol, interval) {
   return url;
 }
 
+let workerConsensusBusy = false;
+
+async function refreshWorkerConsensus() {
+  if (workerConsensusBusy || navigator.onLine === false) return;
+  workerConsensusBusy = true;
+  el("quorum-status").textContent = "UPDATING CLOSED CANDLES";
+  try {
+    const [base, higher] = await Promise.all([
+      getJson(candleUrl("BTCUSD", "5m")),
+      getJson(candleUrl("BTCUSD", "15m")),
+    ]);
+    state.workerConsensus = computeWorkerConsensus(base.bars, higher.bars);
+    renderWorkerConsensus();
+  } catch (error) {
+    state.workerConsensus = null;
+    renderWorkerConsensus(null, error.message);
+  } finally {
+    workerConsensusBusy = false;
+  }
+}
+
 function quoteUrl(symbols) {
   const url = new URL(`${API}/latest`);
   for (const symbol of symbols) url.searchParams.append("symbols", symbol);
@@ -1121,7 +1049,6 @@ function clearAnalysis(message = "Loading closed candles and current quote.") {
   el("market-chart").replaceChildren();
   el("market-chart").classList.remove("has-data");
   el("market-chart-empty").textContent = message;
-  renderGoldskyResults(state.symbol, el("market-interval").value, [], []);
   renderAutoPaperStatus();
 }
 
@@ -1224,47 +1151,6 @@ function makeCell(title, detail, result = null) {
   if (result) cell.className = "journal-result";
   cell.append(strong, small);
   return cell;
-}
-
-function renderGoldskyResults(symbol, interval, bars, events) {
-  const summary = summarizeGoldskySignals(events);
-  const available = symbol === "BTCUSD" && bars.length > 0;
-  const signedPct = value => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
-  el("goldsky-closed").textContent = summary.closed;
-  el("goldsky-open").textContent = summary.open;
-  el("goldsky-wins").textContent = summary.wins;
-  el("goldsky-losses").textContent = summary.losses;
-  el("goldsky-flats").textContent = summary.flats;
-  el("goldsky-rate").textContent = summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`;
-  el("goldsky-return").textContent = signedPct(summary.returnSumPct);
-  el("goldsky-average").textContent = summary.averagePct === null ? "—" : signedPct(summary.averagePct);
-  el("goldsky-profit-factor").textContent = Number.isFinite(summary.profitFactor) ? summary.profitFactor.toFixed(2)
-    : summary.profitFactor === Infinity ? "∞" : "—";
-  el("goldsky-sample-summary").textContent = available
-    ? `T1 Goldsky sample (${symbol} · ${interval}): ${summary.closed} closed BUY→SELL pairs · ${summary.winRate === null ? "—" : `${summary.winRate.toFixed(1)}%`} wins · ${summary.open} open BUY.`
-    : `T1 Goldsky sample: waiting for BTCUSD ${interval} closed candles.`;
-  el("goldsky-note").textContent = available
-    ? `Only T1 Goldsky ALB markers from ${bars.length} loaded closed candles are counted. Pair returns use the BUY and SELL candle closes; gross return sum excludes fees, slippage, and position sizing. These are marker-based simulations, not saved or executed trades.`
-    : "Select BTCUSD and load closed candle history to see T1 Goldsky marker results. Paper-journal trades and the separate 5-minute EMA/ATR replay are excluded.";
-  const list = el("goldsky-results-list");
-  list.replaceChildren();
-  const pairs = pairGoldskySignals(events).slice(-30).reverse();
-  if (!pairs.length) {
-    const empty = document.createElement("div");
-    empty.className = "goldsky-results-empty";
-    empty.textContent = available ? "No T1 Goldsky BUY→SELL pair in this candle window yet." : "Select BTCUSD to load T1 Goldsky results.";
-    list.append(empty);
-  }
-  for (const pair of pairs) {
-    const row = document.createElement("article"), result = document.createElement("strong"), detail = document.createElement("small");
-    row.className = "goldsky-result-row";
-    row.dataset.result = pair.result.toLowerCase();
-    result.textContent = pair.exit ? `${pair.result} · ${signedPct(pair.pnlPct)}` : "OPEN BUY";
-    detail.textContent = `${localTime(pair.entry.at)} · BUY ${priceText(pair.entry.price, symbol, "Crypto")}`
-      + (pair.exit ? ` → ${localTime(pair.exit.at)} · SELL ${priceText(pair.exit.price, symbol, "Crypto")}` : " · awaiting SELL marker");
-    row.append(result, detail);
-    list.append(row);
-  }
 }
 
 function renderJournal() {
@@ -1633,6 +1519,7 @@ function initMarketDesk() {
   bindControls();
   renderLearning();
   renderTimeframeBoard();
+  renderWorkerConsensus();
   renderJournal();
   renderHistoricalReplay();
   loadAssets();
@@ -1675,6 +1562,8 @@ function initMarketDesk() {
   window.addEventListener("offline", () => setFeedStatus("offline", "OFFLINE · LAST DATA KEPT"));
   window.addEventListener("online", () => state.assets.length ? loadAnalysis() : loadAssets());
   setInterval(refreshLiveQuotes, 10_000);
+  refreshWorkerConsensus();
+  setInterval(refreshWorkerConsensus, 60_000);
   setInterval(() => {
     const refreshEvery = { "1m": 20_000, "5m": 30_000, "15m": 60_000, "1h": 180_000, "4h": 300_000 }[el("market-interval").value] || 60_000;
     if (state.assets.length && !el("market-refresh").disabled && Date.now() - state.lastAnalysisAt >= refreshEvery) loadAnalysis();

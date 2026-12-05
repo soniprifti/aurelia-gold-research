@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ANALYSIS_INTERVALS, analyzeMarket, analyzeTimeframes, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, marketRegime, pairGoldskySignals, paperExit, quoteIsFresh, summarizeGoldskySignals, t1GoldskySignals,
+  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, marketRegime, paperExit, quoteIsFresh,
   freezeSignalPlan, reconcileBackgroundPaperTrades, signalPlanKey, summarizeJournal,
 } from "./market-desk.mjs";
 
@@ -17,7 +17,7 @@ function risingBars(count, higher = false) {
   }).reverse();
 }
 
-function t1CycleBars(step = 900_000) {
+function cycleBars(step = 900_000) {
   const closes = [
     ...Array.from({ length: 48 }, (_, i) => 100 + i),
     ...Array.from({ length: 48 }, (_, i) => 148 - i),
@@ -81,31 +81,14 @@ test("automatic Trend mode enters only after the aligned breakout closes", () =>
   assert.equal(autoPaperSignalSide({ ...analysis, signalSide: "short" }, "strict"), "short");
 });
 
-test("T1 Goldsky ALB markers follow confirmed TEMA/MACD rules on every chart interval", () => {
-  const intervals = [["1m", 60_000], ["5m", 300_000], ["15m", 900_000], ["1h", 3_600_000], ["4h", 14_400_000]];
-  const baseline = t1GoldskySignals(t1CycleBars(), "15m");
-  const expectedSides = baseline.map(event => event.side);
-  assert.deepEqual(expectedSides, ["BUY", "SELL", "BUY"]);
-  assert.equal(baseline[0].color, "#0028ff");
-  assert.equal(baseline[1].color, "#ff0000");
-  for (const [interval, step] of intervals) {
-    const rows = t1CycleBars(step), events = t1GoldskySignals(rows, interval);
-    assert.deepEqual(events.map(event => event.side), expectedSides);
-    const firstBar = rows.find(bar => Date.parse(bar.openTime) === events[0].timestamp_ms);
-    assert.equal(events[0].at, new Date(Date.parse(firstBar.openTime) + step).toISOString());
-    assert.deepEqual(t1GoldskySignals([...rows, { ...rows.at(-1), openTime: new Date(Date.parse(rows.at(-1).openTime) + step).toISOString(), close: 10_000, isOpen: true }], interval), events);
-  }
-});
-
 test("all timeframe scans use their own candles and higher-timeframe confirmation", () => {
   const steps = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
-  const candles = Object.fromEntries(Object.entries(steps).map(([interval, step]) => [interval, { bars: t1CycleBars(step) }]));
+  const candles = Object.fromEntries(Object.entries(steps).map(([interval, step]) => [interval, { bars: cycleBars(step) }]));
   const quote = { bid: 100, ask: 100.1, mid: 100.05, quoteAgeSeconds: 1, marketState: "open" };
-  const results = analyzeTimeframes(candles, quote, { symbol: "BTCUSD", signalMode: "trend" });
+  const results = analyzeTimeframes(candles, quote, { signalMode: "trend" });
   assert.deepEqual(results.map(row => row.interval), [...ANALYSIS_INTERVALS]);
   assert.deepEqual(results.map(row => row.higherInterval), ["5m", "15m", "1h", "4h", "1d"]);
   assert.ok(results.every(row => row.status === "ready"));
-  assert.ok(results.every(row => ["BUY", "SELL", "WAIT"].includes(row.goldskyMarker)));
   assert.equal(results[0].analysis.lastClosedBar.time, Date.parse(candles["1m"].bars.at(-1).openTime));
   assert.equal(results[4].analysis.lastClosedBar.time, Date.parse(candles["4h"].bars.at(-1).openTime));
   const partial = analyzeTimeframes(candles, quote, { symbol: "BTCUSD", errors: { "1d": new Error("feed unavailable") } });
@@ -123,33 +106,6 @@ test("rolling directional efficiency flags choppy closes without treating a clea
   assert.equal(marketRegime(choppy).state, "choppy");
   assert.equal(marketRegime(trending).state, "trending");
   assert.equal(marketRegime(trending.slice(0, 10)).state, "unknown");
-});
-
-test("T1 Goldsky results list only BUY-to-SELL pairs and preserve open buys", () => {
-  const events = [
-    { side: "SELL", timestamp_ms: 0, price: 99 },
-    { side: "BUY", timestamp_ms: 1, at: "2026-01-01T00:15:00Z", price: 100 },
-    { side: "BUY", timestamp_ms: 2, price: 150 },
-    { side: "SELL", timestamp_ms: 3, at: "2026-01-01T00:45:00Z", price: 110 },
-    { side: "BUY", timestamp_ms: 4, price: 100 },
-    { side: "SELL", timestamp_ms: 5, price: 90 },
-    { side: "BUY", timestamp_ms: 6, price: 100 },
-    { side: "SELL", timestamp_ms: 7, price: 100 },
-    { side: "BUY", timestamp_ms: 8, price: 200 },
-  ];
-  const pairs = pairGoldskySignals(events);
-  assert.deepEqual(pairs.map(pair => [pair.entry.timestamp_ms, pair.exit?.timestamp_ms ?? null, pair.result]), [
-    [1, 3, "WIN"], [4, 5, "LOSS"], [6, 7, "FLAT"], [8, null, "OPEN"],
-  ]);
-  const summary = summarizeGoldskySignals(events);
-  assert.deepEqual(summary, {
-    closed: 3, wins: 1, losses: 1, flats: 1, open: 1,
-    winRate: 100 / 3, returnSumPct: 0, averagePct: 0, profitFactor: 1,
-  });
-  assert.deepEqual(summarizeGoldskySignals([]), {
-    closed: 0, wins: 0, losses: 0, flats: 0, open: 0,
-    winRate: null, returnSumPct: 0, averagePct: null, profitFactor: null,
-  });
 });
 
 test("selected indicators are validated before they can trigger an entry", () => {
