@@ -95,7 +95,7 @@ const registrationPromise = "serviceWorker" in navigator
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   installPrompt = event;
-  installButton.textContent = "Install app";
+  installButton.textContent = "Install";
 });
 
 window.addEventListener("appinstalled", () => {
@@ -221,14 +221,11 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) renderAlerts();
 });
 
-function showView(name, updateHistory = false) {
+function showView(name, updateHistory = false, scroll = true) {
   const view = views.find(item => item.dataset.view === name) || views[0];
   if (!view) return;
-  for (const item of views) {
-    const active = item === view;
-    item.hidden = !active;
-    item.setAttribute("aria-hidden", String(!active));
-  }
+  const drawer = view.querySelector("details.tool-drawer");
+  if (drawer) drawer.open = true;
   for (const link of viewLinks) {
     const active = link.dataset.viewLink === view.dataset.view;
     link.classList.toggle("active", active && Boolean(link.closest(".rail-nav")));
@@ -238,22 +235,100 @@ function showView(name, updateHistory = false) {
     }
   }
   if (updateHistory && location.hash !== `#${view.id}`) history.pushState({ view: view.dataset.view }, "", `#${view.id}`);
-  if (updateHistory) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (scroll) (drawer?.querySelector("summary") || view).scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 for (const link of viewLinks) {
   link.addEventListener("click", event => {
     event.preventDefault();
     showView(link.dataset.viewLink, true);
+    if (event.detail) link.blur();
   });
 }
 
-window.addEventListener("aurelia:navigate", event => showView(event.detail?.view, true));
 window.addEventListener("popstate", () => {
   const target = location.hash ? document.querySelector(location.hash) : null;
-  showView(target?.closest(".app-view")?.dataset.view || "market");
+  showView(target?.closest(".app-view")?.dataset.view || "market", false, false);
 });
 const initialTarget = location.hash ? document.querySelector(location.hash) : null;
-showView(initialTarget?.closest(".app-view")?.dataset.view || "market");
+showView(initialTarget?.closest(".app-view")?.dataset.view || "market", false, Boolean(initialTarget));
+
+function sourceText(id) {
+  return document.getElementById(id)?.textContent?.trim() || "—";
+}
+
+function setPeek(name, value, unit, meta) {
+  const valueNode = document.querySelector(`[data-peek-value="${name}"]`);
+  const unitNode = document.querySelector(`[data-peek-unit="${name}"]`);
+  const metaNode = document.querySelector(`[data-peek-meta="${name}"]`);
+  if (valueNode) valueNode.textContent = value;
+  if (unitNode) unitNode.textContent = unit;
+  if (metaNode) metaNode.textContent = meta;
+}
+
+function updateQuickViews() {
+  const instrument = sourceText("instrument-title").split(" · ")[0];
+  const signal = sourceText("plan-bias");
+  const direction = document.getElementById("plan-bias")?.dataset.side || "none";
+  const feed = sourceText("market-feed-status");
+  const quorum = sourceText("quorum-direction");
+  const quorumSide = document.getElementById("quorum-result")?.dataset.side || "none";
+  const openText = sourceText("journal-open-count");
+  const openCount = openText.match(/^\d+/)?.[0] || "0";
+  const winRate = sourceText("journal-rate");
+  const closed = sourceText("journal-closed");
+  const status = sourceText("learning-status");
+  const interval = document.getElementById("market-interval")?.value || "5m";
+
+  setPeek("market", sourceText("market-price"), instrument, `${signal} · ${feed}`);
+  setPeek("journal", openCount, "open paper", `${closed} closed · ${winRate} saved win rate`);
+  setPeek("strategy", status, "model", sourceText("learning-params"));
+  setPeek("replay", sourceText("history-closed"), "closed", `${sourceText("history-win-rate")} win rate · ${sourceText("history-average-r")} average R`);
+  setPeek("research", sourceText("test-return"), "holdout", `${sourceText("edge")} vs hold · ${sourceText("drawdown")} drawdown`);
+
+  const marketSymbol = document.getElementById("manager-symbol");
+  if (marketSymbol) marketSymbol.textContent = instrument;
+  const managerFeed = document.getElementById("manager-feed");
+  if (managerFeed) managerFeed.textContent = `${sourceText("market-price")} · ${feed}`;
+  const managerSignal = document.getElementById("manager-signal");
+  if (managerSignal) managerSignal.textContent = signal;
+  const signalCard = document.getElementById("manager-signal-card");
+  if (signalCard) signalCard.dataset.tone = ["long", "short"].includes(direction) ? direction === "long" ? "up" : "down" : "watch";
+  const signalNote = document.getElementById("manager-signal-note");
+  if (signalNote) signalNote.textContent = sourceText("plan-title");
+  const managerQuorum = document.getElementById("manager-quorum");
+  if (managerQuorum) managerQuorum.textContent = quorum;
+  const quorumCard = document.getElementById("manager-quorum-card");
+  if (quorumCard) quorumCard.dataset.tone = quorumSide === "long" ? "up" : quorumSide === "short" ? "down" : "watch";
+  const quorumNote = document.getElementById("manager-quorum-note");
+  if (quorumNote) quorumNote.textContent = sourceText("quorum-support");
+  const managerOpen = document.getElementById("manager-paper-open");
+  if (managerOpen) managerOpen.textContent = `${openCount} open`;
+  const managerPaperNote = document.getElementById("manager-paper-note");
+  if (managerPaperNote) managerPaperNote.textContent = `${sourceText("robot-open")} automatic · local only`;
+
+  const summary = document.getElementById("drawer-strategy-summary");
+  if (summary) summary.textContent = `${status} · ${sourceText("learning-params")}`;
+  const journalSummary = document.getElementById("drawer-journal-summary");
+  if (journalSummary) journalSummary.textContent = `${openText} · ${closed} closed · ${winRate} saved win rate`;
+  const robotSummary = document.getElementById("drawer-robot-summary");
+  if (robotSummary) robotSummary.textContent = `${sourceText("robot-open")} open · ${sourceText("robot-closed")} closed · ${sourceText("robot-rate")} win rate`;
+  const replaySummary = document.getElementById("drawer-replay-summary");
+  if (replaySummary) replaySummary.textContent = `${instrument} · ${interval} · ${sourceText("history-closed")} closed · ${sourceText("history-win-rate")} win rate`;
+  const researchSummary = document.getElementById("drawer-research-summary");
+  if (researchSummary) researchSummary.textContent = `${sourceText("test-return")} holdout · ${sourceText("edge")} vs buy-and-hold · ${sourceText("test-period-short")}`;
+}
+
+const quickViewSources = [
+  "instrument-title", "market-price", "market-feed-status", "plan-bias", "plan-title", "quorum-direction", "quorum-support", "quorum-result",
+  "journal-open-count", "journal-closed", "journal-rate", "robot-open", "robot-closed", "robot-rate", "learning-status", "learning-params",
+  "history-closed", "history-win-rate", "history-average-r", "test-return", "edge", "drawdown", "test-period-short",
+];
+for (const id of quickViewSources) {
+  const source = document.getElementById(id);
+  if (source) new MutationObserver(updateQuickViews).observe(source, { attributes: true, childList: true, characterData: true, subtree: true });
+}
+document.addEventListener("change", updateQuickViews);
+updateQuickViews();
 
 renderAlerts();
