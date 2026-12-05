@@ -269,6 +269,29 @@ export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
   return { bars, higher, quote, atr, signalSide, watchSide, signalMode, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
 }
 
+export function signalPlanKey(symbol, options, analysis) {
+  const direction = options?.direction || "auto";
+  const signalMode = options?.signalMode === "trend" ? "trend" : "strict";
+  const side = direction === "auto"
+    ? signalMode === "trend" ? analysis?.watchSide : analysis?.signalSide
+    : direction;
+  const barTime = Number(analysis?.lastClosedBar?.time);
+  if (!["long", "short"].includes(side) || !Number.isFinite(barTime)) return "";
+  const generation = direction === "auto" && signalMode === "trend" ? "watch" : barTime;
+  return [symbol, options?.interval || "", signalMode, direction, side, generation].join(":");
+}
+
+export function freezeSignalPlan(previous, key, plan, triggerBar) {
+  if (!key) return null;
+  const sameSignal = previous?.key === key;
+  if (sameSignal && previous.plan) return previous;
+  return {
+    key,
+    plan: plan || (sameSignal ? previous.plan : null),
+    triggerBar: sameSignal ? previous.triggerBar : triggerBar || null,
+  };
+}
+
 export function marketRegime(rows, period = 20) {
   const lookback = Number.isInteger(period) && period >= 2 ? period : 20;
   const bars = closedBars(rows).slice(-(lookback + 1));
@@ -436,6 +459,7 @@ const localTime = value => value ? new Date(value).toLocaleString() : "—";
 const state = {
   assets: [], assetClass: "Crypto", category: "All", symbol: "BTCUSD",
   bars: [], higherBars: [], quote: null, quoteBySymbol: {}, analysis: null, journal: loadJournal(),
+  signalPlan: null, signalPlans: new Map(),
   timeframeCandles: {}, timeframeErrors: {}, timeframeAnalyses: [], timeframeSymbol: "",
   requestId: 0, refreshingQuotes: false, lastAnalysisAt: 0, lastGoodAt: 0, selfHealing: readSelfHealingSetting(),
   autoPaper: { enabled: readAutoPaperSetting(), initialized: false, lastBarTime: 0, message: "" },
@@ -532,7 +556,23 @@ function getOptions() {
 }
 
 function applyAnalysis() {
-  state.analysis = analyzeMarket(state.bars, state.higherBars, state.quote, getOptions());
+  const options = getOptions();
+  const analysis = analyzeMarket(state.bars, state.higherBars, state.quote, options);
+  analysis.livePlan = analysis.plan;
+  const scopeKey = [state.symbol, options.interval, options.signalMode, options.direction].join(":");
+  const key = signalPlanKey(state.symbol, options, analysis);
+  if (key) {
+    state.signalPlan = freezeSignalPlan(
+      state.signalPlans.get(scopeKey), key, analysis.plan, analysis.readout?.lastClosedBar,
+    );
+    state.signalPlans.set(scopeKey, state.signalPlan);
+  } else {
+    state.signalPlans.delete(scopeKey);
+    state.signalPlan = null;
+  }
+  analysis.signalTriggerBar = state.signalPlan?.triggerBar || analysis.readout?.lastClosedBar || null;
+  if (state.signalPlan?.plan) analysis.plan = state.signalPlan.plan;
+  state.analysis = analysis;
   const interval = el("market-interval").value;
   const models = validModel(state.learning.model) ? { [interval]: state.learning.model } : {};
   state.timeframeAnalyses = analyzeTimeframes(state.timeframeCandles, state.quote, {
@@ -894,7 +934,7 @@ function renderQuoteAndPlan() {
     el("paper-open").textContent = "Log paper trade";
     return;
   }
-  const plan = analysis.plan, signal = analysis.signalSide;
+  const plan = analysis.plan, livePlan = analysis.livePlan, signal = analysis.signalSide;
   const selectedSide = options.direction === "auto" ? options.signalMode === "trend" ? analysis.watchSide : signal : options.direction;
   const isWatch = options.direction === "auto" && options.signalMode === "trend" && selectedSide !== "none";
   const isEntrySignal = options.direction === "auto" && options.signalMode === "strict" && signal !== "none";
@@ -904,7 +944,7 @@ function renderQuoteAndPlan() {
     : options.signalMode === "trend" ? "WAIT · mixed confirmations" : "WAIT · no fresh EMA cross";
   el("plan-bias").dataset.side = hasSide ? isWatch ? "scenario" : selectedSide : "none";
   el("plan-bias").textContent = hasSide ? isWatch ? `WATCH ${selectedSide.toUpperCase()}` : isEntrySignal ? `${selectedSide.toUpperCase()} SIGNAL` : `${selectedSide.toUpperCase()} SCENARIO` : "WAIT";
-  const last = analysis.readout.lastClosedBar;
+  const last = analysis.signalTriggerBar || analysis.readout.lastClosedBar;
   const priceTrigger = selectedSide === "long"
     ? `a candle close above ${priceText(last.high, state.symbol, state.assetClass)}`
     : selectedSide === "short" ? `a candle close below ${priceText(last.low, state.symbol, state.assetClass)}` : "a new aligned signal";
@@ -913,7 +953,10 @@ function renderQuoteAndPlan() {
     : !isEntrySignal && plan && options.direction !== "auto"
       ? `Hypothetical ${plan.side} scenario at the live ${plan.side === "long" ? "ask" : "bid"}; it is not an entry signal.`
       : analysis.reason;
-  el("plan-explanation").textContent = explanation;
+  const priceNote = state.signalPlan?.plan === plan
+    ? " Reference levels are fixed for this setup; paper logging uses the current live quote."
+    : "";
+  el("plan-explanation").textContent = `${explanation}${priceNote}`;
   el("plan-entry").textContent = plan ? priceText(plan.entry, asset.name, asset.type) : "—";
   el("plan-stop").textContent = plan ? priceText(plan.stop, asset.name, asset.type) : "—";
   el("plan-target").textContent = plan ? priceText(plan.target, asset.name, asset.type) : "—";
@@ -944,8 +987,8 @@ function renderQuoteAndPlan() {
     ? `Selected ${plan.side} scenario: entry ${priceText(plan.entry, state.symbol, state.assetClass)} · stop ${priceText(plan.stop, state.symbol, state.assetClass)} · target ${priceText(plan.target, state.symbol, state.assetClass)}.`
     : options.signalMode === "trend" ? "No watch levels while the selected confirmations are mixed. The monitor will update automatically." : "No entry levels yet. The monitor waits for a fresh, filtered EMA cross.";
   const active = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
-  el("paper-open").disabled = !plan || !quoteIsFresh(quote) || active;
-  el("paper-open").textContent = active ? "Paper trade already open" : isWatch ? "Log paper watch" : "Log paper scenario";
+  el("paper-open").disabled = !livePlan || !quoteIsFresh(quote) || active;
+  el("paper-open").textContent = active ? "Paper trade already open" : "Log paper at live quote";
   renderAutoPaperStatus();
 }
 
@@ -1060,6 +1103,7 @@ function clearAnalysis(message = "Loading closed candles and current quote.") {
   state.bars = [];
   state.higherBars = [];
   state.analysis = null;
+  state.signalPlan = null;
   el("market-price").textContent = "—";
   el("market-price-meta").textContent = "No quote yet";
   el("instrument-meta").textContent = message;
@@ -1092,6 +1136,7 @@ async function loadAnalysis() {
   const marketKey = `${state.symbol}:${interval}`;
   if (state.timeframeSymbol !== state.symbol) {
     state.timeframeSymbol = state.symbol;
+    state.signalPlans.clear();
     state.timeframeCandles = {};
     state.timeframeErrors = {};
     state.timeframeAnalyses = [];
@@ -1327,7 +1372,7 @@ function recordPaperTrade(plan, automatic = false, metadata = {}) {
 }
 
 function logPaperTrade() {
-  recordPaperTrade(state.analysis?.plan, false);
+  recordPaperTrade(state.analysis?.livePlan, false);
 }
 
 function announceSignal(side, barTime, current = false) {

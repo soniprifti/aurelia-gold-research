@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   ANALYSIS_INTERVALS, analyzeMarket, analyzeTimeframes, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
   autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, marketRegime, pairGoldskySignals, paperExit, quoteIsFresh, summarizeGoldskySignals, t1GoldskySignals,
-  reconcileBackgroundPaperTrades, summarizeJournal,
+  freezeSignalPlan, reconcileBackgroundPaperTrades, signalPlanKey, summarizeJournal,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -182,6 +182,30 @@ test("every chart interval uses its own next supported higher timeframe", () => 
     ["5m", "15m", "1h", "4h", "1d"],
   );
   assert.equal(higherTimeframeFor("1d"), null);
+});
+
+test("an active signal keeps its displayed plan and trigger fixed across quote refreshes", () => {
+  const options = { interval: "4h", signalMode: "trend", direction: "auto" };
+  const first = { watchSide: "short", signalSide: "none", lastClosedBar: { time: 100, high: 110, low: 90 } };
+  const key = signalPlanKey("BTCUSD", options, first);
+  const firstPlan = { side: "short", entry: 99, stop: 105, target: 87 };
+  const snapshot = freezeSignalPlan(null, key, firstPlan, first.lastClosedBar);
+  const refreshed = { ...first, lastClosedBar: { time: 200, high: 120, low: 95 } };
+  const refreshedKey = signalPlanKey("BTCUSD", options, refreshed);
+  const locked = freezeSignalPlan(snapshot, refreshedKey, { side: "short", entry: 97, stop: 103, target: 85 }, refreshed.lastClosedBar);
+
+  assert.equal(refreshedKey, key);
+  assert.equal(locked.plan, firstPlan);
+  assert.equal(locked.triggerBar, first.lastClosedBar);
+  assert.equal(freezeSignalPlan(locked, "", null, null), null);
+});
+
+test("fresh strict signals get a new fixed plan for each signal candle", () => {
+  const options = { interval: "4h", signalMode: "strict", direction: "auto" };
+  const first = { signalSide: "short", lastClosedBar: { time: 100 } };
+  const next = { signalSide: "short", lastClosedBar: { time: 200 } };
+  assert.notEqual(signalPlanKey("BTCUSD", options, first), signalPlanKey("BTCUSD", options, next));
+  assert.equal(signalPlanKey("BTCUSD", options, { ...next, signalSide: "none" }), "");
 });
 
 test("live chart candle follows the quote without changing closed candle inputs", () => {
