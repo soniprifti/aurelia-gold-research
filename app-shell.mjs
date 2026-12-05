@@ -1,4 +1,6 @@
 const ALERT_KEY = "aurelia.signalAlerts.v1";
+const QUIET_KEY = "aurelia.quietWhileWorking.v1";
+const DELIVERED_KEY = "aurelia.deliveredAlerts.v1";
 const PUSH_API_URL = "https://aurelia-push.soniprifti77.workers.dev";
 const installButton = document.getElementById("install-app");
 const alertsButton = document.getElementById("signal-alerts");
@@ -8,11 +10,14 @@ const notificationToggle = document.getElementById("notification-toggle");
 const notificationState = document.getElementById("notification-state");
 const notificationInstructions = document.getElementById("notification-instructions");
 const signalModeSelect = document.getElementById("signal-mode");
+const quietToggle = document.getElementById("quiet-while-working");
+const toastStack = document.getElementById("signal-toast-stack");
 const installHelp = document.getElementById("install-help");
 const viewLinks = [...document.querySelectorAll("[data-view-link]")];
 const views = [...document.querySelectorAll(".app-view[data-view]")];
 let installPrompt = null;
 let alertsEnabled = false;
+let quietWhileWorking = false;
 let pushError = "";
 let currentSignalConfig = null;
 let lastConfigSignature = "";
@@ -20,6 +25,8 @@ let lastConfigSignature = "";
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
     && "Notification" in window && Notification.permission === "granted";
+  quietWhileWorking = localStorage.getItem(QUIET_KEY) === "true";
+  if (quietToggle) quietToggle.checked = quietWhileWorking;
   signalModeSelect.value = localStorage.getItem("aurelia.signalMode.v1") === "strict" ? "strict" : "trend";
 } catch { if (signalModeSelect) signalModeSelect.value = "trend"; }
 
@@ -41,7 +48,9 @@ function renderAlerts() {
       ? "This browser cannot show notifications. On iPhone, first add Aurelia to the Home Screen and open it from its icon."
       : permission === "denied" ? "Notifications are blocked by the browser. Use the steps below to allow this site, then return here."
         : pushError ? pushError
-          : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
+          : alertsEnabled ? quietWhileWorking
+            ? "Alerts are on. While Aurelia is focused, signals use quiet popups; background alerts still work when this app is closed."
+            : "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
           : permission === "granted" ? "Your browser allows notifications, but Aurelia alerts are currently off."
             : "Notifications are available but not enabled. Turn them on below, then choose Allow in the browser prompt.";
   }
@@ -88,6 +97,131 @@ async function syncServerSubscription(config) {
   if (subscription) await saveServerSubscription(subscription, config);
 }
 
+async function removeDisabledSubscription() {
+  if (alertsEnabled) return;
+  const registration = await registrationPromise;
+  if (alertsEnabled) return;
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (!subscription || alertsEnabled) return;
+  const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+  if (!response.ok) throw new Error(`Could not clean up disabled background alerts (${response.status}).`);
+  await subscription.unsubscribe();
+}
+
+function isPageFocused() {
+  return document.visibilityState === "visible" && document.hasFocus();
+}
+
+function alertKey(detail = {}) {
+  const tag = String(detail.tag || "");
+  const match = tag.match(/^aurelia-([A-Z0-9]+)-(1m|5m|15m|1h|4h)-(?:signal|trend-watch|fresh-ema-cross)-(\d+)$/);
+  return match ? `aurelia-${match[1]}-${match[2]}-${match[3]}` : tag || `aurelia-${Date.now()}`;
+}
+
+function claimAlert(key, mark = true) {
+  try {
+    const now = Date.now();
+    const records = JSON.parse(localStorage.getItem(DELIVERED_KEY) || "{}");
+    for (const [id, time] of Object.entries(records)) {
+      if (!Number.isFinite(Number(time)) || now - Number(time) > 5 * 60_000) delete records[id];
+    }
+    const seenAt = Number(records[key]);
+    const seen = Number.isFinite(seenAt) && seenAt <= now && now - seenAt < 5 * 60_000;
+    if (!seen && mark) records[key] = now;
+    localStorage.setItem(DELIVERED_KEY, JSON.stringify(records));
+    return seen;
+  } catch { return false; }
+}
+
+function releaseAlert(key) {
+  try {
+    const records = JSON.parse(localStorage.getItem(DELIVERED_KEY) || "{}");
+    delete records[key];
+    localStorage.setItem(DELIVERED_KEY, JSON.stringify(records));
+  } catch {}
+}
+
+function showSignalToast(detail) {
+  if (!toastStack) return false;
+  const type = String(detail.type || "SIGNAL").toUpperCase();
+  const kind = /STOP|LOSS/.test(type) ? "risk" : /TAKE|PROFIT/.test(type) ? "result" : /ENTRY/.test(type) ? "entry" : "signal";
+  const toast = document.createElement("article");
+  toast.className = "signal-toast";
+  toast.dataset.kind = kind;
+
+  const mark = document.createElement("span");
+  mark.className = "signal-toast-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = kind === "risk" ? "!" : kind === "entry" ? "+" : kind === "result" ? "R" : "A";
+
+  const content = document.createElement("div");
+  content.className = "signal-toast-content";
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "signal-toast-eyebrow";
+  eyebrow.textContent = kind === "signal" ? "LIVE SIGNAL" : `${kind.toUpperCase()} · PAPER ONLY`;
+  const title = document.createElement("strong");
+  title.className = "signal-toast-title";
+  title.textContent = detail.title || "Aurelia signal update";
+  const body = document.createElement("span");
+  body.className = "signal-toast-body";
+  body.textContent = detail.body || "A market update is ready to review.";
+  content.append(eyebrow, title, body);
+
+  const close = document.createElement("button");
+  close.className = "signal-toast-close";
+  close.type = "button";
+  close.setAttribute("aria-label", "Dismiss notification");
+  close.textContent = "x";
+  const timer = document.createElement("span");
+  timer.className = "signal-toast-timer";
+  timer.setAttribute("aria-hidden", "true");
+  toast.append(mark, content, close, timer);
+  toastStack.prepend(toast);
+
+  const dismiss = () => {
+    clearTimeout(timeout);
+    toast.classList.add("is-leaving");
+    setTimeout(() => toast.remove(), 240);
+  };
+  const timeout = setTimeout(dismiss, 8_000);
+  close.addEventListener("click", dismiss);
+  while (toastStack.children.length > 3) toastStack.lastElementChild.remove();
+  return true;
+}
+
+async function deliverAlert(detail = {}) {
+  if (!alertsEnabled || !("Notification" in window) || Notification.permission !== "granted") return false;
+  const key = alertKey(detail);
+  if (claimAlert(key)) return true;
+  if (quietWhileWorking && isPageFocused()) {
+    if (showSignalToast(detail)) return true;
+    releaseAlert(key);
+    return false;
+  }
+
+  try {
+    const registration = await registrationPromise;
+    const options = {
+      body: detail.body || "A new closed-candle signal is available to review.",
+      icon: "./icon-512.png",
+      badge: "./icon-512.png",
+      tag: key,
+      renotify: false,
+      timestamp: Date.now(),
+      data: { url: location.href },
+    };
+    if (registration?.showNotification) await registration.showNotification(detail.title || "Aurelia signal update", options);
+    else new Notification(detail.title || "Aurelia signal update", options);
+    return true;
+  } catch {
+    releaseAlert(key);
+    return false;
+  }
+}
+
 const registrationPromise = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("./sw.js").catch(() => null)
   : Promise.resolve(null);
@@ -118,11 +252,13 @@ installButton?.addEventListener("click", async () => {
 
 settingsButton?.addEventListener("click", openSettings);
 alertsButton?.addEventListener("click", () => {
-  if (alertsEnabled) {
-    alertsEnabled = false;
-    try { localStorage.setItem(ALERT_KEY, "false"); } catch {}
-    renderAlerts();
-  } else openSettings();
+  openSettings();
+});
+
+quietToggle?.addEventListener("change", () => {
+  quietWhileWorking = quietToggle.checked;
+  try { localStorage.setItem(QUIET_KEY, String(quietWhileWorking)); } catch {}
+  renderAlerts();
 });
 
 notificationToggle?.addEventListener("click", async () => {
@@ -180,24 +316,14 @@ notificationToggle?.addEventListener("click", async () => {
   }
 });
 
-window.addEventListener("aurelia:signal", async event => {
-  if (!alertsEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
-  const detail = event.detail || {};
-  const registration = await registrationPromise;
-  try {
-    const title = detail.title || "Aurelia signal update";
-    const options = {
-      body: detail.body || "A new closed-candle signal is available to review.",
-      icon: "./icon-512.png",
-      badge: "./icon-512.png",
-      tag: detail.tag || `aurelia-${Date.now()}`,
-      renotify: false,
-      timestamp: Date.now(),
-      data: { url: location.href },
-    };
-    if (registration?.showNotification) await registration.showNotification(title, options);
-    else new Notification(title, options);
-  } catch {}
+window.addEventListener("aurelia:signal", event => {
+  deliverAlert(event.detail || {});
+});
+
+navigator.serviceWorker?.addEventListener("message", event => {
+  if (event.data?.type !== "aurelia:push-preview") return;
+  const detail = event.data.payload || {};
+  deliverAlert(detail).then(handled => event.ports?.[0]?.postMessage({ handled }));
 });
 
 signalModeSelect?.addEventListener("change", () => {
@@ -371,3 +497,7 @@ document.addEventListener("change", updateQuickViews);
 updateQuickViews();
 
 renderAlerts();
+removeDisabledSubscription().catch(() => {
+  pushError = "Could not clean up an old background subscription. Reconnect and turn alerts off in Settings.";
+  renderAlerts();
+});

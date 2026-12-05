@@ -101,6 +101,33 @@
     .settings-help p{margin:8px 0 0}
     .notification-state{padding:10px 12px;border-left:2px solid var(--gold);background:#141713;color:#d9d6c5}
     .settings-note{font-size:10px!important;color:#82928f!important}
+    .quiet-setting{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:10px;margin:12px 0;padding:12px;border:1px solid #315047;border-radius:8px;background:linear-gradient(110deg,#11201b,#0d1517)}
+    .quiet-setting input{width:15px;height:15px;margin:2px 0 0;accent-color:#72f2c1}
+    .quiet-setting strong{display:block;color:#dce9e2;font-size:11px;font-weight:500}
+    .quiet-setting small{display:block;margin-top:4px;color:#91a19a;font-size:10px;line-height:1.5}
+    .signal-toast-stack{position:fixed;z-index:120;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:grid;gap:10px;width:min(390px,calc(100vw - 28px));pointer-events:none}
+    .signal-toast-stack:empty{display:none}
+    .signal-toast{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) 26px;align-items:center;gap:11px;overflow:hidden;padding:13px 12px 15px;border:1px solid #356354;border-radius:11px;background:linear-gradient(125deg,#12211fef,#101719f5 65%,#111617f7);box-shadow:0 18px 55px #0009,0 0 28px #72f2c111;backdrop-filter:blur(14px);pointer-events:auto;animation:toast-in .42s cubic-bezier(.2,.8,.2,1) both}
+    .signal-toast[data-kind="risk"]{border-color:#8c563f;box-shadow:0 18px 55px #0009,0 0 28px #ff967711}
+    .signal-toast[data-kind="result"]{border-color:#8c7443}
+    .signal-toast-mark{display:grid;width:36px;height:36px;place-items:center;border:1px solid #4d8a72;border-radius:11px;background:radial-gradient(circle at 35% 25%,#285345,#10201c 72%);color:#a7f2cb;font:600 16px var(--mono);box-shadow:inset 0 0 15px #72f2c11b,0 0 18px #72f2c110}
+    .signal-toast[data-kind="risk"] .signal-toast-mark{border-color:#a26349;background:radial-gradient(circle at 35% 25%,#542c20,#211714 72%);color:#ffc0a4}
+    .signal-toast[data-kind="result"] .signal-toast-mark{border-color:#937744;color:#f0d18f}
+    .signal-toast-content{display:grid;gap:4px;min-width:0}
+    .signal-toast-eyebrow{color:#79dcb3;font:8px var(--mono);letter-spacing:.15em}
+    .signal-toast[data-kind="risk"] .signal-toast-eyebrow{color:#ffae8f}
+    .signal-toast[data-kind="result"] .signal-toast-eyebrow{color:#edc87d}
+    .signal-toast-title{overflow:hidden;color:#f0f4ef;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+    .signal-toast-body{display:-webkit-box;overflow:hidden;color:#aabbb2;font-size:10px;line-height:1.45;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+    .signal-toast-close{align-self:start;width:25px;height:25px;padding:0;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;color:#a8b8b1;font:14px var(--mono);cursor:pointer}
+    .signal-toast-close:hover,.signal-toast-close:focus-visible{border-color:#72f2c177;color:#e6fff1;outline:none}
+    .signal-toast-timer{position:absolute;right:0;bottom:0;left:0;height:2px;background:#72f2c1;transform-origin:left;animation:toast-timer 8s linear both}
+    .signal-toast[data-kind="risk"] .signal-toast-timer{background:#ff9c7a}
+    .signal-toast[data-kind="result"] .signal-toast-timer{background:#e7c578}
+    .signal-toast.is-leaving{animation:toast-out .22s ease-in both}
+    @keyframes toast-in{0%{opacity:0;transform:translate3d(18px,-8px,0) scale(.96);filter:blur(5px)}65%{opacity:1;transform:translate3d(-2px,0,0) scale(1.01);filter:blur(0)}100%{opacity:1;transform:none}}
+    @keyframes toast-out{to{opacity:0;transform:translate3d(12px,-5px,0) scale(.97);filter:blur(3px)}}
+    @keyframes toast-timer{to{transform:scaleX(0)}}
     .btc-feed li[data-side="buy"] span,.btc-feed li[data-result="win"] span{color:#8ce8be}.btc-feed li[data-side="sell"] span,.btc-feed li[data-result="loss"] span{color:#ffaaa0}.btc-feed li[data-result="open"] span{color:#e8bb70}
     .auto-paper-summary{margin:8px 0 0;padding:8px 9px;border-left:2px solid var(--mint);background:#0d1916;color:#b6c9c1;font-size:9px}
     .history-results-link{display:inline-block;margin-top:7px;padding:0;border:0;background:none;color:#9de8c1;font:9px var(--sans);text-decoration:none;cursor:pointer}.history-results-link:hover,.history-results-link:focus-visible{text-decoration:underline}
@@ -118,6 +145,7 @@
     .robot-performance{margin:11px 10px 14px;padding:12px;border:1px solid #29453f;border-radius:8px;background:#0b1514}.robot-performance-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
     .robot-performance-head h3{margin:0;color:#dce9e2;font-size:11px;font-weight:500}.robot-performance-head span{color:#879992;font:8px var(--mono);text-align:right}.robot-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.robot-note{margin:8px 2px 0;color:#82928f;font-size:9px;line-height:1.55}
     @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}.history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade>div:first-child{grid-column:1/-1}}
+    @media(max-width:680px){.signal-toast-stack{top:auto;right:10px;bottom:max(12px,env(safe-area-inset-bottom));left:10px;width:auto}.signal-toast{grid-template-columns:34px minmax(0,1fr) 25px;gap:9px;padding:11px 10px 13px}.signal-toast-mark{width:32px;height:32px;border-radius:9px}}
   </style>
   <style>
     :root{--rail-width:76px}
@@ -438,7 +466,8 @@
     </main>
   </div>
   <dialog class="app-dialog" id="install-help" aria-labelledby="install-title"><form method="dialog"><button aria-label="Close install instructions">Close</button></form><h2 id="install-title">Install Aurelia on your phone</h2><p><strong>Android:</strong> use your browser menu and choose Install app or Add to Home screen.</p><p><strong>iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen. iPhone push alerts require iOS 16.4 or later and opening the installed app.</p><p class="dialog-action">Once enabled, background alerts can arrive while Aurelia is closed. Delivery depends on your device's notification settings and network connection.</p></dialog>
-  <dialog class="app-dialog" id="notification-settings" aria-labelledby="settings-title"><form method="dialog"><button aria-label="Close settings">Close</button></form><h2 id="settings-title">Signal settings</h2><p>Trend watch shows current direction, while Strict waits for a fresh EMA crossover. When enabled, notifications cover fresh signals, eligible automatic paper entries, and stop/target exits, including while the app is closed. Trend-watch changes and manual closes are not alerts.</p><label class="signal-mode-field">Signal style<select id="signal-mode"><option value="trend">Trend watch · show current aligned direction</option><option value="strict">Strict · fresh EMA crossover only</option></select><small>Trend watch is not an entry instruction. It also gives a price-confirmation level to wait for.</small></label><p class="notification-state" id="notification-state" aria-live="polite">Checking notification permission…</p><div class="settings-controls"><button class="dialog-action" id="notification-toggle" type="button">Turn on notifications</button></div><details class="settings-help" id="notification-help"><summary>Can’t turn notifications on?</summary><p id="notification-instructions">Android Chrome: open the three-dot menu, then Site settings → Notifications → this site → Allow. iPhone: add Aurelia to the Home Screen in Safari, then open the app and allow notifications when asked. iOS 16.4 or later is required for iPhone push.</p></details><p class="settings-note">The background Worker checks the selected market's closed candles about once a minute and resumes its paper-position state to watch stops and targets. Open positions from this browser are shared while alerts are on; background entries and exits sync into this browser's journal while it is open or the next time Aurelia opens. Delivery still depends on internet, browser permission, and device settings. Paper analysis only; no real orders.</p></dialog>
+  <div class="signal-toast-stack" id="signal-toast-stack" aria-live="polite" aria-relevant="additions" aria-atomic="false"></div>
+  <dialog class="app-dialog" id="notification-settings" aria-labelledby="settings-title"><form method="dialog"><button aria-label="Close settings">Close</button></form><h2 id="settings-title">Signal settings</h2><p>Trend watch shows current direction, while Strict waits for a fresh EMA crossover. When enabled, notifications cover fresh signals, eligible automatic paper entries, and stop/target exits, including while the app is closed. Trend-watch changes and manual closes are not alerts.</p><label class="signal-mode-field">Signal style<select id="signal-mode"><option value="trend">Trend watch · show current aligned direction</option><option value="strict">Strict · fresh EMA crossover only</option></select><small>Trend watch is not an entry instruction. It also gives a price-confirmation level to wait for.</small></label><label class="quiet-setting"><input id="quiet-while-working" type="checkbox"><span><strong>Quiet while I'm working</strong><small>When alerts are enabled and Aurelia is visible and focused, use animated on-screen popups instead of system alerts. Background alerts still work when the app is closed.</small></span></label><p class="notification-state" id="notification-state" aria-live="polite">Checking notification permission…</p><div class="settings-controls"><button class="dialog-action" id="notification-toggle" type="button">Turn on notifications</button></div><details class="settings-help" id="notification-help"><summary>Can’t turn notifications on?</summary><p id="notification-instructions">Android Chrome: open the three-dot menu, then Site settings → Notifications → this site → Allow. iPhone: add Aurelia to the Home Screen in Safari, then open the app and allow notifications when asked. iOS 16.4 or later is required for iPhone push.</p></details><p class="settings-note">The background Worker checks the selected market's closed candles about once a minute and resumes its paper-position state to watch stops and targets. Open positions from this browser are shared while alerts are on; background entries and exits sync into this browser's journal while it is open or the next time Aurelia opens. Delivery still depends on internet, browser permission, and device settings. Paper analysis only; no real orders.</p></dialog>
   <script>
     const byId = (id) => document.getElementById(id);
     const pct = (n) => n!==null&&n!==undefined&&Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
@@ -501,7 +530,7 @@
     byId("refresh-live").addEventListener("click",()=>window.dispatchEvent(new Event("aurelia:refresh-live")));
     loadData();setInterval(loadData,60*60*1000);
   </script>
-  <script type="module" src="./app-shell.mjs?v=crypto-manager-motion-v1"></script>
+  <script type="module" src="./app-shell.mjs?v=crypto-manager-notifications-v1"></script>
   <script type="module" src="./market-desk.mjs?v=all-timeframe-scan-v1"></script>
 </body>
 </html>
