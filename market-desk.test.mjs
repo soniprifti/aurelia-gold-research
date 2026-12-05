@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, candleHistoryCoverage, filterAssets, higherTimeframeFor, liveCandleBars,
+  autoPaperSignalSide, candleHistoryCoverage, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
   managePaperTrade, paperExit, quoteIsFresh,
   dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
   reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal,
@@ -30,6 +30,20 @@ test("active symbols are grouped into usable crypto and forex subcategories", ()
     { type: "Forex", name: "EURUSD", description: "Euro / Dollar" },
   ], "Crypto", "Large-cap", "btc");
   assert.deepEqual(found.map(row => row.name), ["BTCUSD"]);
+});
+
+test("crypto picker shows three featured coins until a search opens the full active list", () => {
+  const rows = [
+    { type: "Crypto", name: "ADAUSD", description: "Cardano" },
+    { type: "Crypto", name: "BTCUSD", description: "Bitcoin" },
+    { type: "Crypto", name: "ETHUSD", description: "Ethereum" },
+    { type: "Crypto", name: "SOLUSD", description: "Solana" },
+    { type: "Crypto", name: "SUIUSD", description: "Sui" },
+    { type: "Forex", name: "EURUSD", description: "Euro / Dollar" },
+  ];
+  assert.deepEqual(pickerAssets(rows, "Crypto", "All", "", "BTCUSD").map(row => row.name), ["BTCUSD", "ETHUSD", "SOLUSD"]);
+  assert.deepEqual(pickerAssets(rows, "Crypto", "All", "sui", "BTCUSD").map(row => row.name), ["SUIUSD"]);
+  assert.deepEqual(pickerAssets(rows, "Crypto", "All", "", "ADAUSD").map(row => row.name), ["BTCUSD", "ETHUSD", "SOLUSD", "ADAUSD"]);
 });
 
 test("analysis distinguishes a fresh entry trigger from a bullish scenario", () => {

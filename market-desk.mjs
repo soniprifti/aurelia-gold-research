@@ -1,10 +1,12 @@
 import { advanceTrailingStop, DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, ROUND_TRIP_COST_PCT, validModel } from "./adaptive-learner.mjs?v=trailing-stops-v1";
+import { fetchHistoryPage, findHistorySource, mergeHistoryBars } from "./market-history.mjs?v=public-history-v1";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
 const CURRENCIES = new Set([...G10, "CNY", "HKD", "SGD", "NOK", "SEK", "DKK", "MXN", "ZAR", "TRY", "PLN", "HUF", "CZK", "THB", "INR", "ILS", "KRW", "TWD", "BRL", "RUB", "AED", "SAR"]);
 const MAJORS = new Set(["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD"]);
 const LARGE_CRYPTO = new Set(["BTCUSD", "ETHUSD", "BNBUSD", "XRPUSD", "SOLUSD", "LTCUSD", "DOGEUSD", "ADAUSD", "BCHUSD", "LINKUSD", "DOTUSD", "TRXUSD", "AVAXUSD", "XLMUSD"]);
+const FEATURED_CRYPTO = Object.freeze(["BTCUSD", "ETHUSD", "SOLUSD"]);
 const STORAGE_KEY = "aurelia.paperTrades.v1";
 const SELF_HEAL_KEY = "aurelia.selfHealing.v1";
 const INDICATOR_KEY = "aurelia.indicators.v1";
@@ -90,6 +92,15 @@ export function filterAssets(rows, assetClass, category = "All", query = "") {
     .filter(row => category === "All" || assetSubcategory(row) === category)
     .filter(row => !search || `${row.name} ${row.description || ""}`.toLowerCase().includes(search))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function pickerAssets(rows, assetClass, category = "All", query = "", preferred = "") {
+  const search = query.trim();
+  const matches = filterAssets(rows, assetClass, category, search);
+  if (assetClass !== "Crypto" || search) return matches;
+  const featured = FEATURED_CRYPTO.map(symbol => matches.find(row => row.name === symbol)).filter(Boolean);
+  const selected = matches.find(row => row.name === preferred);
+  return selected && !featured.some(row => row.name === selected.name) ? [...featured, selected] : featured;
 }
 
 function closedBars(rows) {
@@ -432,6 +443,7 @@ const state = {
   signalMode: readSignalMode(),
   recovery: { timer: null, dueAt: 0, attempts: 0, lastError: "", retryAction: null },
   learning: { marketKey: "", signature: "", model: null, result: null, busy: false },
+  chartHistory: { key: "", checked: false, loading: false, source: null, rows: [], hasMore: false, error: "" },
 };
 
 function linePath(values, width, height, padding = 5) {
@@ -645,6 +657,12 @@ function categoryChoices() {
 
 function renderCategories() {
   const select = el("asset-category");
+  el("asset-category-field").hidden = state.assetClass === "Crypto";
+  el("asset-search").placeholder = state.assetClass === "Crypto"
+    ? "BTC, ETH, SOL, or any active crypto" : "Search an active forex pair";
+  el("asset-search-hint").textContent = state.assetClass === "Crypto"
+    ? "Only the main coins are listed by default. Search to find any active crypto market."
+    : "Search matches active forex pairs; choose a result to load it.";
   select.replaceChildren();
   for (const category of categoryChoices()) {
     const option = document.createElement("option");
@@ -656,29 +674,43 @@ function renderCategories() {
   select.value = state.category;
 }
 
-function renderSymbols(preferred = state.symbol) {
+function renderSymbols(preferred = state.symbol, { load = true } = {}) {
   const select = el("asset-symbol"), query = el("asset-search").value;
-  const rows = filterAssets(state.assets, state.assetClass, state.category, query);
+  const rows = pickerAssets(state.assets, state.assetClass, state.category, query, preferred);
   select.replaceChildren();
   if (!rows.length) {
     const empty = document.createElement("option");
-    empty.value = ""; empty.textContent = "No active instruments in this group";
+    empty.value = ""; empty.textContent = query.trim() ? "No active instruments match this search" : "No active instruments in this group";
     select.append(empty);
-    state.symbol = "";
+    if (load && !query.trim()) state.symbol = "";
   } else {
+    const searched = query.trim().length > 0;
+    if (searched && !rows.some(row => row.name === state.symbol)) {
+      const prompt = document.createElement("option");
+      prompt.value = "";
+      prompt.textContent = "Choose a search result";
+      prompt.disabled = true;
+      select.append(prompt);
+    }
     for (const row of rows) {
       const option = document.createElement("option");
       option.value = row.name;
       option.textContent = `${row.name} · ${row.description || row.name}`;
       select.append(option);
     }
-    state.symbol = rows.some(row => row.name === preferred) ? preferred
-      : rows.find(row => row.name === (state.assetClass === "Crypto" ? "BTCUSD" : "EURUSD"))?.name || rows[0].name;
-    select.value = state.symbol;
+    const selection = searched
+      ? rows.some(row => row.name === state.symbol) ? state.symbol : ""
+      : rows.some(row => row.name === preferred) ? preferred
+        : rows.find(row => row.name === (state.assetClass === "Crypto" ? "BTCUSD" : "EURUSD"))?.name || rows[0].name;
+    select.value = selection;
+    if (load && !searched) state.symbol = selection;
   }
   const available = state.assets.filter(row => row.type === state.assetClass).length;
-  el("market-universe").textContent = `${rows.length} shown · ${available} active ${state.assetClass.toLowerCase()} instruments`;
+  el("market-universe").textContent = state.assetClass === "Crypto" && !query.trim()
+    ? `${rows.length} featured · ${available} active crypto · search to find any`
+    : `${rows.length} matches · ${available} active ${state.assetClass.toLowerCase()} instruments`;
   renderFavorites();
+  if (!load) return;
   if (state.symbol) loadAnalysis();
   else {
     state.requestId++;
@@ -751,11 +783,23 @@ function getOptions() {
   };
 }
 
+function currentChartHistory() {
+  const key = `${state.symbol}:${el("market-interval").value}`;
+  return state.chartHistory.key === key ? state.chartHistory : null;
+}
+
+function drawCurrentChart(fitContent = false) {
+  const history = currentChartHistory();
+  const externalRows = history?.rows.length ? history.rows : null;
+  const rows = externalRows || liveCandleBars(state.analysis?.bars || [], state.bars, state.quote, el("market-interval").value);
+  drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass, rows,
+    externalRows ? history.source?.provider : "BiQuote", fitContent);
+}
+
 function applyAnalysis() {
   state.analysis = analyzeMarket(state.bars, state.higherBars, state.quote, getOptions());
   renderQuoteAndPlan();
-  drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
-    liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
+  drawCurrentChart();
   if (state.analysis.readout) {
     const options = getOptions();
     const model = validModel(options.model) ? options.model : {
@@ -873,6 +917,32 @@ function renderPaperRiskStatus() {
   status.textContent = daily.paused
     ? `Daily paper loss is ${daily.lossPct.toFixed(2)}% of risked balance; new entries paused until 00:00 UTC. Limit ${settings.dailyLossLimitPct.toFixed(1)}%.`
     : `Daily paper result ${daily.netPct > 0 ? "+" : ""}${daily.netPct.toFixed(2)}% of risked balance · pause at ${settings.dailyLossLimitPct.toFixed(1)}% loss (UTC day).`;
+}
+
+function renderHistoryStatus() {
+  const history = currentChartHistory();
+  const button = el("load-older-history");
+  const rows = history?.rows || [];
+  const coverage = candleHistoryCoverage(rows.length ? rows : state.bars);
+  button.hidden = !history?.source || !rows.length || (!history.hasMore && !history.loading);
+  button.disabled = Boolean(history?.loading);
+  button.textContent = history?.loading ? "Loading older…" : "Load older candles";
+  if (history?.source && rows.length) {
+    const range = coverage ? `${new Date(coverage.startAt).toLocaleDateString()} to ${new Date(coverage.endAt).toLocaleDateString()}` : "date range unavailable";
+    el("market-history-range").textContent = `${history.source.provider} · ${rows.length} candles · ${range} · live quote and signals remain BiQuote${history.error ? ` · older request failed: ${history.error}` : history.loading ? " · loading older data" : history.hasMore ? " · load older to continue" : " · oldest exchange data returned; not coin launch"}`;
+  } else if (history?.loading) {
+    el("market-history-range").textContent = "Checking free crypto history source; live candles and signals remain BiQuote.";
+  } else if (history?.error) {
+    el("market-history-range").textContent = `Free crypto history unavailable right now; showing BiQuote candles. ${history.error}`;
+  } else if (history?.source && history.checked) {
+    el("market-history-range").textContent = `${history.source.provider} has no chart candles for ${state.symbol}; showing BiQuote's rolling window.`;
+  } else if (history?.checked && state.assetClass === "Crypto") {
+    el("market-history-range").textContent = `BiQuote rolling window · no exact Binance.US or Coinbase pair found for ${state.symbol}; not inception history.`;
+  } else if (coverage) {
+    el("market-history-range").textContent = `BiQuote rolling window · ${coverage.count} candles · ${new Date(coverage.startAt).toLocaleDateString()} to ${new Date(coverage.endAt).toLocaleDateString()} · not verified inception history`;
+  } else {
+    el("market-history-range").textContent = "No closed candles returned by the feed";
+  }
 }
 
 function runLearning(force = false) {
@@ -1024,10 +1094,7 @@ function renderQuoteAndPlan() {
   if (!asset) return;
   el("instrument-title").textContent = `${asset.name} · ${asset.type}`;
   el("instrument-meta").textContent = `${asset.description || asset.name} · ${el("market-interval").selectedOptions[0]?.textContent || "15 minutes"}`;
-  const coverage = candleHistoryCoverage(state.bars);
-  el("market-history-range").textContent = coverage
-    ? `All ${coverage.count} candles returned by the feed · ${new Date(coverage.startAt).toLocaleDateString()} to ${new Date(coverage.endAt).toLocaleDateString()}`
-    : "No closed candles returned by the feed";
+  renderHistoryStatus();
   el("market-price").textContent = quoteIsFresh(quote) ? priceText(quote.mid || (Number(quote.bid) + Number(quote.ask)) / 2, asset.name, asset.type) : "—";
   const age = Number(quote?.quoteAgeSeconds);
   const quoteAt = quote?.timestamp || quote?.lastQuoteAt;
@@ -1224,15 +1291,19 @@ function clearMarketChart() {
   el("market-chart-empty").hidden = false;
 }
 
-function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
+function drawMarketChart(analysis, quote, symbol, type, chartRows = null, historyProvider = "BiQuote", fitContent = false) {
   const container = el("market-chart"), empty = el("market-chart-empty");
+  const externalHistory = Boolean(historyProvider && historyProvider !== "BiQuote");
   const openTrade = state.journal.find(trade => trade.status === "OPEN" && trade.symbol === symbol);
   const levelsPlan = openTrade || analysis?.plan;
   const bars = chartRows || analysis?.bars || [];
   const interval = el("market-interval").value;
   const signalLegend = el("current-signal-legend");
+  el("chart-live-legend").hidden = externalHistory;
+  el("chart-source-legend").hidden = !externalHistory;
+  el("chart-source-legend").textContent = externalHistory ? `${historyProvider} candles · BiQuote quote/signals separate` : "";
   const currentSide = analysis?.signalMode === "trend" ? analysis.watchSide : analysis?.signalSide;
-  signalLegend.hidden = !["long", "short"].includes(currentSide);
+  signalLegend.hidden = externalHistory || !["long", "short"].includes(currentSide);
   signalLegend.textContent = signalLegend.hidden ? "" : `${analysis.signalMode === "trend" ? "TREND WATCH" : "STRICT SIGNAL"} · ${currentSide.toUpperCase()}`;
   const drawable = bars.filter(bar => [bar.time, bar.open, bar.high, bar.low, bar.close].every(value => Number.isFinite(Number(value))));
   if (drawable.length < 2) {
@@ -1248,14 +1319,14 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
       low: Number(bar.low), close: Number(bar.close),
     }));
     candleSeries.setData(data);
-    if (key !== chartMarketKey) {
+    if (key !== chartMarketKey || fitContent) {
       chart.timeScale().fitContent();
       chartFittedVisible = container.clientWidth > 1;
     }
     chartMarketKey = key;
     for (const line of chartPriceLines) candleSeries.removePriceLine(line);
     chartPriceLines = [];
-    const levels = [
+    const levels = externalHistory ? [] : [
       [levelsPlan?.entry, "ENTRY", "#c7ddd6"], [levelsPlan?.stop, "STOP", "#feafb2"],
       [levelsPlan?.target, "TARGET", "#72f6ce"], [quoteIsFresh(quote) ? Number(quote.mid) : null, "LIVE", "#f3cc87"],
     ];
@@ -1270,7 +1341,7 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
     const visibleTimes = new Set(data.map(bar => bar.time));
     const markers = [];
     const signalTime = Math.floor(Number(analysis?.lastClosedBar?.time) / 1000);
-    if (["long", "short"].includes(currentSide) && visibleTimes.has(signalTime)) markers.push({
+    if (!externalHistory && ["long", "short"].includes(currentSide) && visibleTimes.has(signalTime)) markers.push({
       time: signalTime,
       position: currentSide === "long" ? "belowBar" : "aboveBar",
       color: currentSide === "long" ? "#72f6ce" : "#feafb2",
@@ -1279,7 +1350,7 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
       size: 2,
     });
     markerPlugin?.setMarkers(markers);
-    container.setAttribute("aria-label", `${symbol} ${interval} candlestick chart with live quote and paper levels`);
+    container.setAttribute("aria-label", `${symbol} ${interval} candlestick chart${externalHistory ? ` using ${historyProvider} candles; live quote and signals are separate BiQuote data` : " with live quote and paper levels"}`);
     empty.hidden = true;
   } catch {
     empty.hidden = false;
@@ -1397,6 +1468,7 @@ function clearAnalysis(message = "Loading closed candles and current quote.", no
   el("paper-open").disabled = true;
   el("paper-open").textContent = "Log paper trade";
   clearMarketChart();
+  if (currentChartHistory()?.rows.length) drawCurrentChart();
   el("market-chart-empty").textContent = noData ? `NO DATA · ${message}` : message;
   el("current-signal-legend").hidden = true;
   renderAutoPaperStatus();
@@ -1412,6 +1484,10 @@ async function loadAnalysis() {
   const requestId = ++state.requestId;
   const interval = el("market-interval").value;
   const marketKey = `${state.symbol}:${interval}`;
+  if (state.chartHistory.key !== marketKey) {
+    state.chartHistory = { key: marketKey, checked: false, loading: false, source: null, rows: [], hasMore: false, error: "" };
+  }
+  startChartHistory();
   const marketChanged = state.learning.marketKey !== marketKey;
   if (marketChanged) {
     Object.assign(state.learning, { marketKey, signature: "", model: null, result: null });
@@ -1728,6 +1804,50 @@ async function loadAssets() {
   }
 }
 
+function startChartHistory() {
+  const history = state.chartHistory;
+  if (history.checked || history.loading) {
+    renderHistoryStatus();
+    return;
+  }
+  history.checked = true;
+  if (state.assetClass !== "Crypto") {
+    renderHistoryStatus();
+    return;
+  }
+  void loadChartHistory(history);
+}
+
+async function loadChartHistory(history, older = false) {
+  if (history.loading || older && !history.hasMore) return;
+  history.loading = true;
+  history.error = "";
+  renderHistoryStatus();
+  try {
+    if (!history.source) history.source = await findHistorySource(state.symbol, state.assetClass);
+    if (state.chartHistory !== history) return;
+    if (!history.source) {
+      history.loading = false;
+      renderHistoryStatus();
+      return;
+    }
+    const oldest = history.rows[0]?.time;
+    const page = await fetchHistoryPage(history.source, el("market-interval").value,
+      older && Number.isFinite(oldest) ? { endTime: oldest - 1 } : {});
+    if (state.chartHistory !== history) return;
+    history.rows = mergeHistoryBars(history.rows, page.bars);
+    history.hasMore = page.hasMore && page.bars.length > 0;
+    history.loading = false;
+    renderHistoryStatus();
+    drawCurrentChart(true);
+  } catch (error) {
+    if (state.chartHistory !== history) return;
+    history.loading = false;
+    history.error = error.message || "Public crypto history could not be loaded.";
+    renderHistoryStatus();
+  }
+}
+
 function updateClosedTrades(quotes) {
   let changed = false;
   let closed = false;
@@ -1846,13 +1966,26 @@ function bindControls() {
     state.category = el("asset-category").value;
     renderSymbols();
   });
-  el("asset-search").addEventListener("input", () => renderSymbols());
+  el("asset-search").addEventListener("input", () => renderSymbols(state.symbol, { load: false }));
   el("asset-symbol").addEventListener("change", () => {
+    if (!el("asset-symbol").value) return;
     state.symbol = el("asset-symbol").value;
-    loadAnalysis();
+    el("asset-search").value = "";
+    renderSymbols(state.symbol);
   });
   el("market-interval").addEventListener("change", loadAnalysis);
-  el("market-refresh").addEventListener("click", loadAnalysis);
+  el("market-refresh").addEventListener("click", () => {
+    const history = currentChartHistory();
+    if (history && (!history.source || history.error)) {
+      history.checked = false;
+      history.error = "";
+    }
+    loadAnalysis();
+  });
+  el("load-older-history").addEventListener("click", () => {
+    const history = currentChartHistory();
+    if (history) void loadChartHistory(history, true);
+  });
   el("paper-account-size").value = state.paperRisk.accountSize;
   el("paper-risk-percent").value = state.paperRisk.riskPercent;
   el("paper-daily-loss-limit").value = state.paperRisk.dailyLossLimitPct;
@@ -1976,8 +2109,7 @@ function initMarketDesk() {
     }
   });
   window.addEventListener("resize", () => {
-    if (state.analysis) drawMarketChart(state.analysis, state.quote, state.symbol, state.assetClass,
-      liveCandleBars(state.analysis.bars, state.bars, state.quote, el("market-interval").value));
+    if (state.analysis) drawCurrentChart();
   });
   window.addEventListener("offline", () => setFeedStatus("offline", "OFFLINE · LAST DATA KEPT"));
   window.addEventListener("online", () => state.assets.length ? loadAnalysis() : loadAssets());

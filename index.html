@@ -101,8 +101,12 @@
     .market-filters>summary::-webkit-details-marker,.paper-details>summary::-webkit-details-marker,.plan-results>summary::-webkit-details-marker,.monitor-disclosure>summary::-webkit-details-marker{display:none}
     .market-filters>summary:after,.paper-details>summary:after,.plan-results>summary:after,.monitor-disclosure>summary:after{content:"+";margin-left:7px;color:var(--mint);font:12px var(--mono)}
     .market-filters[open]>summary:after,.paper-details[open]>summary:after,.plan-results[open]>summary:after,.monitor-disclosure[open]>summary:after{content:"−"}
-    .market-filter-fields{display:grid;grid-template-columns:minmax(150px,.65fr) minmax(200px,1fr);gap:9px;padding-top:9px}
+    .market-filter-fields{display:grid;grid-template-columns:minmax(200px,1fr) minmax(150px,.55fr);gap:9px;padding-top:8px}
     .market-filter-fields .market-search{grid-column:auto}
+    #asset-category-field[hidden]{display:none}
+    .market-search small{display:block;margin-top:4px;color:#849590;font:8px var(--mono);letter-spacing:0;text-transform:none}
+    .market-history-action{justify-self:start;min-height:30px;padding:5px 10px;border:1px solid #35554c;border-radius:99px;background:#11211e;color:var(--mint);font:8px var(--mono)}
+    .market-history-action:disabled{opacity:.6}
     .paper-details,.plan-results{margin-top:10px;padding-top:9px;border-top:1px solid #1b2b2e}
     .paper-details .paper-note{margin:8px 0 0}
     .plan-results .auto-paper-summary{margin-top:8px}
@@ -116,9 +120,8 @@
       .market-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
       .market-controls>.asset-tabs{grid-column:1/-1}
       .market-controls>.market-refresh{width:100%;grid-column:1}
-      .market-controls>.market-filters{grid-column:2;align-self:center;padding:9px 0 0;border-top:0;text-align:center}
-      .market-controls>.market-filters[open]{grid-column:1/-1;text-align:left}
-      .market-filter-fields{grid-template-columns:1fr 1fr}
+      .market-controls>.market-filters{grid-column:1/-1;align-self:auto;padding:8px 0 0;border-top:1px solid #1b2b2e;text-align:left}
+      .market-filter-fields{grid-template-columns:1fr}
       .market-layout{padding:9px;gap:9px}
       .market-chart-panel{order:1}.plan-panel{order:0}
       .plan-results{font-size:9px}
@@ -261,17 +264,17 @@
           <label>Instrument<select id="asset-symbol" aria-label="Choose instrument"></select></label>
           <label>Interval<select id="market-interval"><option value="1m">1 minute</option><option value="5m" selected>5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
           <button class="market-refresh" id="market-refresh" type="button">Refresh</button>
+          <div class="market-filters"><div class="market-filter-fields"><label class="market-search">Search crypto or forex<input id="asset-search" type="search" placeholder="BTC, ETH, SOL, or any active crypto" autocomplete="off" aria-describedby="asset-search-hint"><small id="asset-search-hint">Only the main coins are listed by default. Search to find any active crypto market.</small></label><label id="asset-category-field">Forex group<select id="asset-category"></select></label></div></div>
         </div>
         <div class="favorites-row"><span>Favorites</span><div id="market-favorites" role="group" aria-label="Favorite markets"></div><button id="market-favorite-toggle" type="button" aria-pressed="false">☆ Add current</button></div>
-        <details class="market-filters"><summary>Filter and search instruments</summary><div class="market-filter-fields"><label>Subcategory<select id="asset-category"></select></label><label class="market-search">Search<input id="asset-search" type="search" placeholder="Name or symbol" autocomplete="off"></label></div></details>
           <div class="market-layout">
           <article class="market-chart-panel" aria-labelledby="instrument-title">
             <header class="market-chart-head"><div><h3 id="instrument-title">BTCUSD</h3><p id="instrument-meta">Waiting for live candles</p></div><div class="live-price"><span>LIVE MID</span><strong id="market-price">—</strong><small id="market-price-meta">No quote yet</small></div></header>
             <div class="market-chart-wrap"><div id="market-chart" class="market-chart" role="img" aria-label="Recent closed candles and the current market price"></div><div class="market-chart-empty" id="market-chart-empty">Select an active instrument to load market data.</div></div>
-            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Current quote · signal waits for candle close</span><span id="current-signal-legend" hidden></span><a class="chart-credit" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charting by TradingView</a></div>
+            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span id="chart-live-legend"><i class="legend-dot live"></i>Current quote · signal waits for candle close</span><span id="chart-source-legend" hidden></span><span id="current-signal-legend" hidden></span><a class="chart-credit" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charting by TradingView</a></div>
           </article>
         </div>
-        <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span><span class="market-history-range" id="market-history-range">Waiting for candle history range</span></div>
+        <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span><span class="market-history-range" id="market-history-range">Waiting for candle history range</span><button class="market-history-action" id="load-older-history" type="button" hidden>Load older candles</button></div>
       </section>
         <a class="history-results-link" href="#signals" data-page="signals">Review current signal ›</a>
       </section>
@@ -349,6 +352,6 @@
     window.loadBtcStatus=async()=>{};
   </script>
   <script type="module" src="./app-shell.mjs?v=visible-push-v1"></script>
-  <script type="module" src="./market-desk.mjs?v=history-trailing-v2"></script>
+  <script type="module" src="./market-desk.mjs?v=public-history-v1"></script>
 </body>
 </html>
