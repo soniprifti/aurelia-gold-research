@@ -617,11 +617,18 @@ function renderTimeframeBoard() {
       status.textContent = isChoppy ? "CHOPPY · WAIT" : side === "long" ? "BULLISH" : side === "short" ? "BEARISH" : "WAIT";
       card.dataset.state = stateName;
       const bias = row.analysis.readout.bias.toUpperCase();
-      const signal = ["long", "short"].includes(side) ? `${side.toUpperCase()} ${state.signalMode === "trend" ? "WATCH" : "CROSS"}` : `${bias} BIAS · NO FRESH TRIGGER`;
-      detail.textContent = `Aurelia ${signal} · T1 Goldsky ${row.goldskyMarker || "N/A"}`;
+      const confluence = row.analysis.readout.confluence;
+      const confirmation = confluence.selected
+        ? `${confluence.aligned}/${confluence.selected} CONFIRMATIONS` : "EMA BIAS ONLY";
+      const signal = ["long", "short"].includes(side)
+        ? `${side.toUpperCase()} ${state.signalMode === "trend" ? "WATCH" : "CROSS"}`
+        : state.signalMode === "trend"
+          ? `${bias} BIAS · NO ALIGNED WATCH · ${confirmation}`
+          : `${bias} BIAS · NO FRESH EMA CROSS · ${confirmation}`;
+      detail.textContent = `Aurelia ${signal} · T1 Goldsky marker ${row.goldskyMarker || "N/A"}`;
       const efficiency = row.regime.efficiency === null ? "—" : `${(row.regime.efficiency * 100).toFixed(0)}%`;
       const higherBias = row.analysis.readout.indicators.higher.replace("Higher-timeframe ", "");
-      meta.textContent = `${row.learned ? "LEARNED" : "BASELINE"} · EMA ${row.model.fast}/${row.model.slow} · ${row.higherInterval} ${higherBias} · ER ${efficiency}`;
+      meta.textContent = `${row.learned ? "LEARNED" : "BASELINE"} · EMA ${row.model.fast}/${row.model.slow} · ${row.higherInterval} ${higherBias} · EFFICIENCY ${efficiency}`;
     } else {
       const unavailable = row?.status === "unavailable";
       card.dataset.state = unavailable ? "unavailable" : "building";
