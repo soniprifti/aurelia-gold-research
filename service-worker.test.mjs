@@ -40,13 +40,13 @@ test("visible page can handle a push without a second system notification", asyn
     },
   };
   const worker = createWorker(page);
-  await sendPush(worker, { title: "BTCUSD LONG", body: "Wait for a candle close." });
+  await sendPush(worker, { type: "SIGNAL", title: "BTCUSD LONG", body: "Wait for a candle close." });
   assert.equal(worker.notifications.length, 0);
 });
 
 test("push falls back to a system notification when no page handles it", async () => {
   const worker = createWorker(null);
-  await sendPush(worker, { title: "BTCUSD LONG", body: "Wait for a candle close.", tag: "aurelia-test" });
+  await sendPush(worker, { type: "SIGNAL", title: "BTCUSD LONG", body: "Wait for a candle close.", tag: "aurelia-test" });
   assert.equal(worker.notifications.length, 1);
   assert.equal(worker.notifications[0][0], "BTCUSD LONG");
   assert.equal(worker.notifications[0][1].tag, "aurelia-test");

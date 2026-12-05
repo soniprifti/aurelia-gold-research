@@ -38,19 +38,42 @@ self.addEventListener("fetch", event => {
   })());
 });
 
+async function offerPushToVisiblePage(payload) {
+  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const page of pages.filter(client => client.visibilityState === "visible")) {
+    const handled = await new Promise(resolve => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => finish(false), 1500);
+      const finish = value => {
+        clearTimeout(timer);
+        channel.port1.close();
+        resolve(value);
+      };
+      channel.port1.onmessage = message => finish(message.data?.handled === true);
+      try { page.postMessage({ type: "AURELIA_PUSH", payload }, [channel.port2]); }
+      catch { finish(false); }
+    });
+    if (handled) return true;
+  }
+  return false;
+}
+
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data?.json() || {}; }
   catch { payload = { body: event.data?.text() || "A new Aurelia market update is ready." }; }
   if (!["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(payload.type)) return;
   const url = payload.url || self.registration.scope;
-  event.waitUntil(self.registration.showNotification(payload.title || "Aurelia market update", {
-    body: payload.body || "Review the latest closed-candle setup.",
-    icon: new URL("./icon-512.png", self.registration.scope).href,
-    badge: new URL("./icon-512.png", self.registration.scope).href,
-    tag: payload.tag || `aurelia-push-${Date.now()}`,
-    data: { url },
-  }));
+  event.waitUntil((async () => {
+    if (await offerPushToVisiblePage(payload)) return;
+    await self.registration.showNotification(payload.title || "Aurelia market update", {
+      body: payload.body || "Review the latest closed-candle setup.",
+      icon: new URL("./icon-512.png", self.registration.scope).href,
+      badge: new URL("./icon-512.png", self.registration.scope).href,
+      tag: payload.tag || `aurelia-push-${Date.now()}`,
+      data: { url },
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", event => {

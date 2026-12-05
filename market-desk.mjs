@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, validModel } from "./adaptive-learner.mjs?v=shared-replay-exports";
+import { advanceTrailingStop, DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, ROUND_TRIP_COST_PCT, validModel } from "./adaptive-learner.mjs?v=shared-replay-exports";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
@@ -104,6 +104,11 @@ function closedBars(rows) {
     .sort((a, b) => a.time - b.time);
 }
 
+export function candleHistoryCoverage(rows) {
+  const bars = closedBars(rows);
+  return bars.length ? { count: bars.length, startAt: bars[0].time, endAt: bars.at(-1).time } : null;
+}
+
 export function quoteIsFresh(quote) {
   const receivedAt = Number(quote?.localReceivedAt) || Date.now();
   const age = Number(quote?.quoteAgeSeconds) + Math.max(0, Date.now() - receivedAt) / 1000;
@@ -200,36 +205,61 @@ export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
   return { bars, higher, quote, atr, signalSide, watchSide, signalMode, plan, reason, model: options.model || null, readout, lastClosedBar: readout.lastClosedBar };
 }
 
-export function paperExit(trade, quote) {
+function initialRiskFor(trade) {
+  const entry = Number(trade?.entry);
+  const saved = Number(trade?.initialRisk ?? trade?.risk);
+  if (Number.isFinite(saved) && saved > 0) return saved;
+  const initialStop = Number(trade?.initialStop ?? trade?.stop);
+  return Number.isFinite(entry) && Number.isFinite(initialStop) ? Math.abs(entry - initialStop) : 0;
+}
+
+function paperPnl(trade, exit) {
+  const side = String(trade?.side || "").toLowerCase(), direction = side === "long" ? 1 : side === "short" ? -1 : 0;
+  const entry = Number(trade?.entry), risk = initialRiskFor(trade), price = Number(exit);
+  if (!direction || ![entry, risk, price].every(Number.isFinite) || entry <= 0 || risk <= 0 || price <= 0) {
+    return { pnlPct: null, pnlR: null };
+  }
+  const grossPct = 100 * direction * (price - entry) / entry;
+  const costR = ROUND_TRIP_COST_PCT / 100 * entry / risk;
+  return { pnlPct: grossPct - ROUND_TRIP_COST_PCT, pnlR: direction * (price - entry) / risk - costR };
+}
+
+export function managePaperTrade(trade, quote) {
   if (!quoteIsFresh(quote)) return null;
-  const side = trade.side.toLowerCase();
-  const exit = Number(side === "long" ? quote.bid || quote.mid : quote.ask || quote.mid);
-  const stopHit = side === "long" ? exit <= trade.stop : exit >= trade.stop;
-  const targetHit = side === "long" ? exit >= trade.target : exit <= trade.target;
-  if (!stopHit && !targetHit) return null;
-  const pnlPct = side === "long" ? 100 * (exit - trade.entry) / trade.entry : 100 * (trade.entry - exit) / trade.entry;
-  const risk = Math.abs(Number(trade.entry) - Number(trade.stop));
-  const pnlR = risk > 0 ? (side === "long" ? exit - trade.entry : trade.entry - exit) / risk : null;
-  return { exit, pnlPct, pnlR, reason: stopHit ? "STOP LOSS" : "TAKE PROFIT", closedAt: quote.timestamp || new Date().toISOString() };
+  const side = String(trade?.side || "").toLowerCase();
+  const exit = Number(side === "long" ? quote.bid || quote.mid : side === "short" ? quote.ask || quote.mid : NaN);
+  const stop = Number(trade?.stop), target = Number(trade?.target);
+  if (![exit, stop, target].every(Number.isFinite)) return null;
+  const stopHit = side === "long" ? exit <= stop : exit >= stop;
+  const targetHit = side === "long" ? exit >= target : exit <= target;
+  if (stopHit || targetHit) return {
+    updates: null,
+    exit: { exit, ...paperPnl(trade, exit), reason: stopHit ? "STOP LOSS" : "TAKE PROFIT", closedAt: quote.timestamp || new Date().toISOString() },
+  };
+  const updates = advanceTrailingStop({ ...trade, side }, exit, ROUND_TRIP_COST_PCT);
+  return updates ? { updates, exit: null } : null;
+}
+
+export function paperExit(trade, quote) {
+  return managePaperTrade(trade, quote)?.exit || null;
 }
 
 export function paperUnrealizedR(trade, quote) {
   if (!trade || !quoteIsFresh(quote)) return null;
   const side = String(trade.side || "").toLowerCase();
-  const entry = Number(trade.entry), stop = Number(trade.stop);
+  const entry = Number(trade.entry);
   const price = Number(side === "long" ? quote.bid || quote.mid : side === "short" ? quote.ask || quote.mid : NaN);
-  const risk = Math.abs(entry - stop);
-  if (![entry, stop, price, risk].every(Number.isFinite) || entry <= 0 || price <= 0 || risk <= 0) return null;
-  return (side === "long" ? 1 : -1) * (price - entry) / risk;
+  const risk = initialRiskFor(trade);
+  if (![entry, price, risk].every(Number.isFinite) || entry <= 0 || price <= 0 || risk <= 0) return null;
+  return paperPnl(trade, price).pnlR;
 }
 
 function tradeResultR(trade) {
   const saved = trade.pnlR === null || trade.pnlR === undefined ? Number.NaN : Number(trade.pnlR);
   if (Number.isFinite(saved)) return saved;
-  const risk = Math.abs(Number(trade.entry) - Number(trade.stop)), exit = Number(trade.exit);
+  const risk = initialRiskFor(trade), exit = Number(trade.exit);
   if (!Number.isFinite(risk) || risk <= 0 || !Number.isFinite(exit)) return null;
-  const direction = String(trade.side).toLowerCase() === "long" ? 1 : -1;
-  return direction * (exit - Number(trade.entry)) / risk;
+  return paperPnl(trade, exit).pnlR;
 }
 
 export function paperRiskBudget(plan, settings = {}, asset = {}) {
@@ -330,16 +360,24 @@ export function reconcileBackgroundPaperTrades(trades, events) {
       || trade.side.toLowerCase() !== event.side) return false;
     return Number(String(trade.signalId || "").split(":")[2]) === Number(event.signalAt);
   });
-  const makeTrade = event => ({
-    id: event.sourceId || `background:${event.symbol}:${event.interval}:${event.signalAt}:${event.side}`,
-    symbol: event.symbol, description: event.symbol, assetClass: "Crypto", side: event.side.toUpperCase(),
-    entry: Number(event.entry), stop: Number(event.stop), target: Number(event.target), interval: event.interval,
-    signalId: `${event.symbol}:${event.interval}:${event.signalAt}:${event.side}:background`,
-    signalType: event.source === "browser" ? "existing paper position" : "background replay",
-    automatic: event.source !== "browser", learningKey: "",
-    openedAt: new Date(Number(event.openedAt)).toISOString(), status: "OPEN",
-    exit: null, closedAt: null, pnlR: null, pnlPct: null, exitReason: null,
-  });
+  const makeTrade = event => {
+    const entry = Number(event.entry), stop = Number(event.stop);
+    const initialRisk = Number(event.initialRisk) || Math.abs(entry - stop);
+    return {
+      id: event.sourceId || `background:${event.symbol}:${event.interval}:${event.signalAt}:${event.side}`,
+      symbol: event.symbol, description: event.symbol, assetClass: "Crypto", side: event.side.toUpperCase(),
+      entry, stop, target: Number(event.target), interval: event.interval,
+      risk: initialRisk, initialStop: Number(event.initialStop) || stop, initialRisk,
+      atrAtEntry: Number(event.atrAtEntry) || initialRisk / (Number(event.stopAtrMultiple) || DEFAULT_MODEL.stopAtrMultiple),
+      stopAtrMultiple: Number(event.stopAtrMultiple) || DEFAULT_MODEL.stopAtrMultiple,
+      bestPrice: Number(event.bestPrice) || entry, stopStage: event.stopStage || "INITIAL",
+      signalId: `${event.symbol}:${event.interval}:${event.signalAt}:${event.side}:background`,
+      signalType: event.source === "browser" ? "existing paper position" : "background replay",
+      automatic: event.source !== "browser", learningKey: "",
+      openedAt: new Date(Number(event.openedAt)).toISOString(), status: "OPEN",
+      exit: null, closedAt: null, pnlR: null, pnlPct: null, exitReason: null,
+    };
+  };
   const ordered = [...(Array.isArray(events) ? events : [])].sort((a, b) => Number(a.time) - Number(b.time));
   for (const event of ordered) {
     if (!["ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(event.type) || !event.sourceId) continue;
@@ -358,15 +396,13 @@ export function reconcileBackgroundPaperTrades(trades, events) {
       changed = true;
     }
     if (!trade || trade.status !== "OPEN") continue;
-    const exit = Number(event.exit), entry = Number(trade.entry), risk = Math.abs(entry - Number(trade.stop));
+    const exit = Number(event.exit), entry = Number(trade.entry), risk = initialRiskFor(trade);
     if (![exit, entry, risk].every(Number.isFinite) || risk <= 0) continue;
-    const direction = trade.side === "LONG" ? 1 : -1;
-    const grossPct = 100 * direction * (exit - entry) / entry;
-    const grossR = direction * (exit - entry) / risk;
+    const result = paperPnl(trade, exit);
     Object.assign(trade, {
       exit, closedAt: new Date(Number(event.time)).toISOString(), status: "CLOSED",
-      pnlPct: Number.isFinite(Number(event.pnlPct)) ? Number(event.pnlPct) : grossPct,
-      pnlR: Number.isFinite(Number(event.pnlR)) ? Number(event.pnlR) : grossR,
+      pnlPct: event.pnlPct !== null && Number.isFinite(Number(event.pnlPct)) ? Number(event.pnlPct) : result.pnlPct,
+      pnlR: event.pnlR !== null && Number.isFinite(Number(event.pnlR)) ? Number(event.pnlR) : result.pnlR,
       exitReason: event.type === "TAKE_PROFIT" ? "TAKE PROFIT" : "STOP LOSS",
     });
     changed = true;
@@ -745,7 +781,13 @@ function applyAnalysis() {
           entry: trade.entry,
           stop: trade.stop,
           target: trade.target,
-          risk: Math.abs(Number(trade.entry) - Number(trade.stop)),
+           risk: initialRiskFor(trade),
+           initialStop: trade.initialStop,
+           initialRisk: trade.initialRisk,
+           atrAtEntry: trade.atrAtEntry,
+           stopAtrMultiple: trade.stopAtrMultiple,
+           bestPrice: trade.bestPrice,
+           stopStage: trade.stopStage,
         };
       }),
       currentSide: state.analysis.signalSide,
@@ -982,6 +1024,10 @@ function renderQuoteAndPlan() {
   if (!asset) return;
   el("instrument-title").textContent = `${asset.name} · ${asset.type}`;
   el("instrument-meta").textContent = `${asset.description || asset.name} · ${el("market-interval").selectedOptions[0]?.textContent || "15 minutes"}`;
+  const coverage = candleHistoryCoverage(state.bars);
+  el("market-history-range").textContent = coverage
+    ? `All ${coverage.count} candles returned by the feed · ${new Date(coverage.startAt).toLocaleDateString()} to ${new Date(coverage.endAt).toLocaleDateString()}`
+    : "No closed candles returned by the feed";
   el("market-price").textContent = quoteIsFresh(quote) ? priceText(quote.mid || (Number(quote.bid) + Number(quote.ask)) / 2, asset.name, asset.type) : "—";
   const age = Number(quote?.quoteAgeSeconds);
   const quoteAt = quote?.timestamp || quote?.lastQuoteAt;
@@ -1088,7 +1134,7 @@ function renderPrimarySignalState(analysis, quote) {
     const trade = resolved.trade;
     const pnl = Number.isFinite(resolved.pnlR) ? `${resolved.pnlR > 0 ? "+" : ""}${resolved.pnlR.toFixed(2)}R` : "Unavailable · quote stale";
     el("plan-title").textContent = `${trade.symbol} · ${trade.side.toLowerCase()} paper position`;
-    el("plan-explanation").textContent = `${resolved.count > 1 ? `${resolved.count} paper positions are open for this market; showing the most recent. ` : ""}Live P&L ${pnl}. Paper only; no order was placed.`;
+    el("plan-explanation").textContent = `${resolved.count > 1 ? `${resolved.count} paper positions are open for this market; showing the most recent. ` : ""}${trade.stopStage || "INITIAL"} stop · live P&L ${pnl}. Paper only; no order was placed.`;
     ["Entry", "Stop", "Target", "Live P&L"].forEach((text, index) => { el(labels[index]).textContent = text; });
     [trade.entry, trade.stop, trade.target, resolved.pnlR].forEach((value, index) => {
       el(values[index]).textContent = index === 3
@@ -1174,7 +1220,9 @@ function clearMarketChart() {
 
 function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
   const container = el("market-chart"), empty = el("market-chart-empty");
-  const bars = (chartRows || analysis?.bars || []).slice(-72), plan = analysis?.plan;
+  const openTrade = state.journal.find(trade => trade.status === "OPEN" && trade.symbol === symbol);
+  const levelsPlan = openTrade || analysis?.plan;
+  const bars = chartRows || analysis?.bars || [];
   const interval = el("market-interval").value;
   const signalLegend = el("current-signal-legend");
   const currentSide = analysis?.signalMode === "trend" ? analysis.watchSide : analysis?.signalSide;
@@ -1199,8 +1247,8 @@ function drawMarketChart(analysis, quote, symbol, type, chartRows = null) {
     for (const line of chartPriceLines) candleSeries.removePriceLine(line);
     chartPriceLines = [];
     const levels = [
-      [plan?.entry, "ENTRY", "#c7ddd6"], [plan?.stop, "STOP", "#feafb2"],
-      [plan?.target, "TARGET", "#72f6ce"], [quoteIsFresh(quote) ? Number(quote.mid) : null, "LIVE", "#f3cc87"],
+      [levelsPlan?.entry, "ENTRY", "#c7ddd6"], [levelsPlan?.stop, "STOP", "#feafb2"],
+      [levelsPlan?.target, "TARGET", "#72f6ce"], [quoteIsFresh(quote) ? Number(quote.mid) : null, "LIVE", "#f3cc87"],
     ];
     for (const [rawPrice, title, color] of levels) {
       const price = Number(rawPrice);
@@ -1477,7 +1525,7 @@ function renderJournal() {
     row.append(
       makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `AUTO PAPER · ${trade.signalType || "signal"} · ` : ""}${trade.description} · ${localTime(trade.openedAt)}`),
       makeCell(`${trade.side.toUpperCase()} · ${trade.status}`, `Entry ${priceText(trade.entry, trade.symbol, trade.assetClass)}${trade.riskAmount !== null && trade.riskAmount !== undefined && Number.isFinite(Number(trade.riskAmount)) ? ` · risk $${Number(trade.riskAmount).toFixed(2)}` : ""}${trade.sizeUnits !== null && trade.sizeUnits !== undefined && Number.isFinite(Number(trade.sizeUnits)) ? ` · ${Number(trade.sizeUnits).toPrecision(4)} units` : ""}`),
-      makeCell("STOP", priceText(trade.stop, trade.symbol, trade.assetClass)),
+      makeCell("STOP", `${priceText(trade.stop, trade.symbol, trade.assetClass)} · ${trade.stopStage || "INITIAL"}`),
       makeCell("TARGET", priceText(trade.target, trade.symbol, trade.assetClass)),
       makeCell(outcome, trade.status === "OPEN" ? "Waiting for a level" : `${trade.exitReason} · ${localTime(trade.closedAt)}`, true),
     );
@@ -1535,6 +1583,9 @@ function recordPaperTrade(plan, automatic = false, metadata = {}) {
   state.journal.push({
     id, symbol: asset.name, description: asset.description || asset.name, assetClass: asset.type,
     side: plan.side.toUpperCase(), entry: plan.entry, stop: plan.stop, target: plan.target,
+    risk: plan.risk, initialStop: plan.stop, initialRisk: plan.risk,
+    atrAtEntry: plan.stopAtrMultiple > 0 ? plan.risk / plan.stopAtrMultiple : null,
+    stopAtrMultiple: plan.stopAtrMultiple, bestPrice: plan.entry, stopStage: "INITIAL",
     interval, signalId: automatic ? metadata.signalId || null : null,
     signalType: automatic ? metadata.signalType || "fresh EMA crossover" : "manual",
     automatic, learningKey: modelKey(asset.name, interval, model), learningParams: { ...model },
@@ -1628,9 +1679,7 @@ async function closePaperTrade(id) {
     const quote = quotes[trade.symbol] || Object.values(quotes)[0];
     if (!quoteIsFresh(quote)) throw new Error("No fresh quote; the paper position was not closed.");
     const exit = Number(trade.side === "LONG" ? quote.bid || quote.mid : quote.ask || quote.mid);
-    const pnlPct = trade.side === "LONG" ? 100 * (exit - trade.entry) / trade.entry : 100 * (trade.entry - exit) / trade.entry;
-    const risk = Math.abs(Number(trade.entry) - Number(trade.stop));
-    const pnlR = risk > 0 ? (trade.side === "LONG" ? exit - trade.entry : trade.entry - exit) / risk : null;
+    const { pnlPct, pnlR } = paperPnl(trade, exit);
     Object.assign(trade, { exit, pnlPct, pnlR, closedAt: quote.timestamp || new Date().toISOString(), status: "CLOSED", exitReason: "MANUAL CLOSE" });
     saveJournal();
     renderJournal();
@@ -1672,10 +1721,19 @@ async function loadAssets() {
 
 function updateClosedTrades(quotes) {
   let changed = false;
+  let closed = false;
   for (const trade of state.journal) {
     if (trade.status !== "OPEN") continue;
-    const exit = paperExit(trade, quotes[trade.symbol]);
-    if (!exit) continue;
+    const management = managePaperTrade(trade, quotes[trade.symbol]);
+    if (!management) continue;
+    if (!management.exit) {
+      if (management.updates && Object.entries(management.updates).some(([key, value]) => trade[key] !== value)) {
+        Object.assign(trade, management.updates);
+        changed = true;
+      }
+      continue;
+    }
+    const exit = management.exit;
     Object.assign(trade, {
       exit: exit.exit,
       pnlPct: exit.pnlPct,
@@ -1684,6 +1742,7 @@ function updateClosedTrades(quotes) {
       closedAt: exit.closedAt,
       status: "CLOSED",
     });
+    closed = true;
     if (exit.reason === "STOP LOSS" || exit.reason === "TAKE PROFIT") {
       announceTradeEvent(exit.reason === "STOP LOSS" ? "STOP_LOSS" : "TAKE_PROFIT", trade,
         `${exit.reason} reached at ${priceText(exit.exit, trade.symbol, trade.assetClass)} (${exit.pnlPct > 0 ? "+" : ""}${exit.pnlPct.toFixed(2)}%)`);
@@ -1692,9 +1751,10 @@ function updateClosedTrades(quotes) {
   }
   if (changed) {
     saveJournal();
+    renderJournal();
     applyAnalysis();
   }
-  return changed;
+  return { changed, closed };
 }
 
 async function refreshLiveQuotes() {
@@ -1715,8 +1775,8 @@ async function refreshLiveQuotes() {
         processAutoPaperSignal();
       }
     }
-    if (updateClosedTrades(state.quoteBySymbol)) {
-      renderJournal();
+    const paperUpdate = updateClosedTrades(state.quoteBySymbol);
+    if (paperUpdate.closed) {
       state.learning.signature = "";
       runLearning(true);
     }

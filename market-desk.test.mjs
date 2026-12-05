@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh,
+  autoPaperSignalSide, candleHistoryCoverage, filterAssets, higherTimeframeFor, liveCandleBars,
+  managePaperTrade, paperExit, quoteIsFresh,
   dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
   reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal,
 } from "./market-desk.mjs";
@@ -119,6 +120,15 @@ test("live chart candle follows the quote without changing closed candle inputs"
   assert.equal(liveCandleBars(closed, [...closed, forming], quote, "1m", time + 180_000).length, 1);
 });
 
+test("chart history coverage includes every valid feed candle and reports its date bounds", () => {
+  const rows = risingBars(500);
+  const coverage = candleHistoryCoverage(rows);
+  assert.equal(coverage.count, 500);
+  assert.equal(coverage.startAt, Date.parse(rows.at(-1).openTime));
+  assert.equal(coverage.endAt, Date.parse(rows[0].openTime));
+  assert.equal(candleHistoryCoverage([]), null);
+});
+
 test("automatic paper entries require no open position, a fresh signal, and no safety pause", () => {
   const quote = { bid: 99.9, ask: 100.1, mid: 100, quoteAgeSeconds: 1, marketState: "open" };
   const analysis = { signalSide: "long", atr: 2, plan: null };
@@ -167,6 +177,31 @@ test("paper positions close at side-aware stop or target prices", () => {
   assert.equal(paperExit(long, { bid: 94, mid: 94, quoteAgeSeconds: 500, marketState: "open" }), null);
 });
 
+test("live paper management stores break-even and trailing stops using initial risk", () => {
+  let trade = {
+    side: "LONG", entry: 100, stop: 95, target: 110,
+    risk: 5, initialStop: 95, initialRisk: 5, atrAtEntry: 2.5,
+    stopAtrMultiple: 2, bestPrice: 100, stopStage: "INITIAL",
+  };
+  const atOneR = managePaperTrade(trade, { bid: 105, mid: 105, quoteAgeSeconds: 1, marketState: "open" });
+  Object.assign(trade, atOneR.updates);
+  assert.equal(trade.stop, 100.1);
+  assert.equal(trade.stopStage, "BREAK EVEN");
+
+  const atOnePointSixR = managePaperTrade(trade, { bid: 108, mid: 108, quoteAgeSeconds: 1, marketState: "open" });
+  Object.assign(trade, atOnePointSixR.updates);
+  assert.equal(trade.stop, 104.25);
+  assert.equal(trade.stopStage, "TRAILING");
+
+  const pullback = managePaperTrade(trade, { bid: 107, mid: 107, quoteAgeSeconds: 1, marketState: "open" });
+  assert.equal(pullback.updates.stop, 104.25);
+  Object.assign(trade, pullback.updates);
+  const stopped = managePaperTrade(trade, { bid: 104.2, mid: 104.2, quoteAgeSeconds: 1, marketState: "open" });
+  assert.equal(stopped.exit.reason, "STOP LOSS");
+  assert.ok(Math.abs(stopped.exit.pnlPct - 4.1) < 1e-9);
+  assert.ok(Math.abs(stopped.exit.pnlR - 0.82) < 1e-9);
+});
+
 test("primary screen prefers open paper positions and calculates live P&L in R", () => {
   const quote = { bid: 107.5, ask: 107.6, mid: 107.55, quoteAgeSeconds: 1, marketState: "open" };
   const open = { id: "open", symbol: "BTCUSD", side: "LONG", entry: 100, stop: 95, target: 110, status: "OPEN", openedAt: "2026-01-03T00:00:00Z" };
@@ -175,8 +210,8 @@ test("primary screen prefers open paper positions and calculates live P&L in R",
   const state = resolvePrimarySignalState({ analysis, trades: [closed, open], quote, symbol: "BTCUSD" });
   assert.equal(state.type, "OPEN");
   assert.equal(state.trade.id, "open");
-  assert.equal(state.pnlR, 1.5);
-  assert.ok(Math.abs(paperUnrealizedR({ ...open, side: "SHORT" }, quote) + 1.52) < 1e-9);
+  assert.equal(state.pnlR, 1.48);
+  assert.ok(Math.abs(paperUnrealizedR({ ...open, side: "SHORT" }, quote) + 1.54) < 1e-9);
   assert.equal(resolvePrimarySignalState({ analysis, trades: [open], quote: { ...quote, quoteAgeSeconds: 120 }, symbol: "BTCUSD" }).pnlR, null);
 });
 
@@ -219,6 +254,6 @@ test("background replay reconciles exits into the saved journal without duplicat
   assert.equal(result.trades.length, 1);
   assert.equal(result.trades[0].status, "CLOSED");
   assert.equal(result.trades[0].exitReason, "TAKE PROFIT");
-  assert.equal(result.trades[0].pnlPct, 5);
+  assert.equal(result.trades[0].pnlPct, 4.9);
   assert.equal(reconcileBackgroundPaperTrades(result.trades, events).changed, false);
 });

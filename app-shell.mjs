@@ -199,10 +199,9 @@ notificationToggle?.addEventListener("click", async () => {
   }
 });
 
-window.addEventListener("aurelia:signal", async event => {
-  if (!alertsEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
-  const detail = event.detail || {};
-  if (!["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(detail.type)) return;
+async function showSignalNotification(detail = {}) {
+  if (!alertsEnabled || !("Notification" in window) || Notification.permission !== "granted"
+    || !["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(detail.type)) return false;
   const registration = await registrationPromise;
   try {
     const title = detail.title || `Aurelia ${detail.type.toLowerCase().replaceAll("_", " ")}`;
@@ -217,7 +216,19 @@ window.addEventListener("aurelia:signal", async event => {
     };
     if (registration?.showNotification) await registration.showNotification(title, options);
     else new Notification(title, options);
-  } catch {}
+    return true;
+  } catch { return false; }
+}
+
+window.addEventListener("aurelia:signal", event => {
+  void showSignalNotification(event.detail || {});
+});
+
+navigator.serviceWorker?.addEventListener("message", event => {
+  if (event.data?.type !== "AURELIA_PUSH") return;
+  void showSignalNotification(event.data.payload || {}).then(handled => {
+    event.ports?.[0]?.postMessage({ handled });
+  });
 });
 
 signalModeSelect?.addEventListener("change", () => {

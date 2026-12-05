@@ -1,11 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay,
+  advanceTrailingStop, DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay,
   replayPaperSignals, trendConfirmationMinimum, validModel, wilsonInterval,
 } from "./adaptive-learner.mjs";
 
 const start = Date.UTC(2026, 0, 1);
+
+test("staged trailing stops keep initial risk and never loosen for long or short positions", () => {
+  const long = { side: "long", entry: 100, stop: 97, initialStop: 97, risk: 3, atrAtEntry: 2, bestPrice: 100 };
+  const longBreakEven = advanceTrailingStop(long, 103);
+  assert.equal(longBreakEven.stop, 100.1);
+  assert.equal(longBreakEven.stopStage, "BREAK EVEN");
+  const longTrail = advanceTrailingStop({ ...long, ...longBreakEven }, 105);
+  assert.equal(longTrail.stop, 102);
+  assert.equal(longTrail.stopStage, "TRAILING");
+  const longPullback = advanceTrailingStop({ ...long, ...longTrail }, 104);
+  assert.equal(longPullback.stop, longTrail.stop);
+  assert.equal(longPullback.initialRisk, 3);
+  assert.equal(longPullback.bestPrice, 105);
+
+  const short = { side: "short", entry: 100, stop: 103, initialStop: 103, risk: 3, atrAtEntry: 2, bestPrice: 100 };
+  const shortBreakEven = advanceTrailingStop(short, 97);
+  assert.equal(shortBreakEven.stop, 99.9);
+  const shortTrail = advanceTrailingStop({ ...short, ...shortBreakEven }, 95.5);
+  assert.equal(shortTrail.stop, 98.5);
+  const shortPullback = advanceTrailingStop({ ...short, ...shortTrail }, 96);
+  assert.equal(shortPullback.stop, shortTrail.stop);
+  assert.equal(shortPullback.initialRisk, 3);
+  assert.equal(shortPullback.bestPrice, 95.5);
+});
 
 function bars(count, intervalMs, phase = 0) {
   let previous = 100;

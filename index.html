@@ -212,6 +212,8 @@
     @media(max-width:480px){.market-chart-head{align-items:flex-start;gap:8px}.market-chart-head>div:last-child{text-align:right}.live-price strong{font-size:17px}.market-chart-wrap{min-height:245px}.market-chart{height:270px;min-height:250px}.chart-legend{flex-wrap:wrap;row-gap:6px}.chart-credit{margin-left:auto}}
     @media(min-width:700px){.shell{width:min(100%,760px)}.shell main{max-width:760px}}
     @media(min-width:900px){.shell{width:min(100%,1000px)}.shell main{max-width:1000px;padding-inline:32px}.topbar{padding-inline:32px}.rail{width:min(100%,760px);height:72px;padding-bottom:0}.rail-nav{height:71px}.rail-nav a{gap:5px}.rail-nav svg{width:19px;height:19px}.rail-label{font-size:9px}.page-heading h1{font-size:52px}.page-heading p{font-size:14px}.market-chart{height:420px}.market-chart-wrap{min-height:360px}#timeframe-scan{grid-template-columns:repeat(2,minmax(0,1fr))}#home-page{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-content:start}#home-page>.home-top{grid-column:1/-1}#home-page>.live-home-card{grid-column:1;grid-row:2/4;min-height:100%}#home-page>.home-tiles{grid-column:2;grid-row:2}#home-page>.home-card:nth-child(4){grid-column:2;grid-row:3}#home-page>.home-card:nth-child(5){grid-column:1;grid-row:4}#home-page>section.home-card{grid-column:2;grid-row:4}}
+    .market-foot{display:grid;gap:5px}.market-history-range{color:#b7c5bf;font-size:9px;line-height:1.5}
+    @media(min-width:700px){.market-history-range{font-size:10px}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
@@ -269,7 +271,7 @@
             <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Current quote · signal waits for candle close</span><span id="current-signal-legend" hidden></span><a class="chart-credit" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charting by TradingView</a></div>
           </article>
         </div>
-        <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span></div>
+        <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span><span class="market-history-range" id="market-history-range">Waiting for candle history range</span></div>
       </section>
         <a class="history-results-link" href="#signals" data-page="signals">Review current signal ›</a>
       </section>

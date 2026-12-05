@@ -4,12 +4,47 @@ const FAST_PERIODS = [5, 8, 13];
 const SLOW_PERIODS = [21, 34, 55];
 const STOP_MULTIPLES = [1, 1.5, 2, 2.5];
 const REWARD_RISKS = [2, 2.5];
-const ROUND_TRIP_COST_PCT = 0.1;
+export const ROUND_TRIP_COST_PCT = 0.1;
+const BREAK_EVEN_TRIGGER_R = 1;
+const TRAIL_TRIGGER_R = 1.5;
+const TRAIL_ATR_MULTIPLE = 1.5;
 
 export const DEFAULT_MODEL = Object.freeze({
   fast: 8, slow: 34, stopAtrMultiple: 1.5, rewardRisk: 2,
   useMacd: true, useRsi: false, useHigherTimeframe: true, useBollinger: false,
 });
+
+export function advanceTrailingStop(position, favorablePrice, roundTripCostPct = ROUND_TRIP_COST_PCT) {
+  const side = String(position?.side || "").toLowerCase();
+  const direction = side === "long" ? 1 : side === "short" ? -1 : 0;
+  const entry = Number(position?.entry), stop = Number(position?.stop), price = Number(favorablePrice);
+  const initialStop = Number(position?.initialStop ?? stop);
+  const initialRisk = Number(position?.initialRisk ?? position?.risk) || Math.abs(entry - initialStop);
+  const stopAtrMultiple = Number(position?.stopAtrMultiple);
+  const savedAtr = Number(position?.atrAtEntry);
+  const atrAtEntry = Number.isFinite(savedAtr) && savedAtr > 0 ? savedAtr
+    : initialRisk / (Number.isFinite(stopAtrMultiple) && stopAtrMultiple > 0 ? stopAtrMultiple : DEFAULT_MODEL.stopAtrMultiple);
+  if (!direction || ![entry, stop, initialRisk, atrAtEntry, price].every(Number.isFinite)
+    || entry <= 0 || stop <= 0 || initialRisk <= 0 || atrAtEntry <= 0 || price <= 0) return null;
+
+  const savedBest = Number(position?.bestPrice);
+  const baseBest = Number.isFinite(savedBest) && savedBest > 0 ? savedBest : entry;
+  const bestPrice = direction > 0 ? Math.max(entry, baseBest, price) : Math.min(entry, baseBest, price);
+  const favorableR = direction * (bestPrice - entry) / initialRisk;
+  const costPct = Math.max(0, Number(roundTripCostPct) || 0);
+  let nextStop = stop, stopStage = "INITIAL";
+  if (favorableR >= BREAK_EVEN_TRIGGER_R) {
+    const breakEven = entry + direction * entry * costPct / 100;
+    nextStop = direction > 0 ? Math.max(nextStop, breakEven) : Math.min(nextStop, breakEven);
+    stopStage = "BREAK EVEN";
+  }
+  if (favorableR >= TRAIL_TRIGGER_R) {
+    const trailing = bestPrice - direction * TRAIL_ATR_MULTIPLE * atrAtEntry;
+    nextStop = direction > 0 ? Math.max(nextStop, trailing) : Math.min(nextStop, trailing);
+    stopStage = "TRAILING";
+  }
+  return { initialStop, initialRisk, atrAtEntry, stopAtrMultiple: atrAtEntry ? initialRisk / atrAtEntry : stopAtrMultiple, bestPrice, stop: nextStop, stopStage };
+}
 
 export function validModel(model) {
   return Boolean(model && Number.isInteger(model.fast) && Number.isInteger(model.slow)
@@ -262,6 +297,11 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
     && Number(row.entry) > 0 && Number(row.risk) > 0).map(row => ({
       side: row.side, signalAt: Number(row.signalAt), openedAt: Number(row.openedAt),
       entry: Number(row.entry), stop: Number(row.stop), target: Number(row.target), risk: Number(row.risk),
+      initialStop: Number(row.initialStop) || Number(row.stop),
+      initialRisk: Number(row.initialRisk) || Number(row.risk),
+      atrAtEntry: Number(row.atrAtEntry) || Number(row.risk) / (Number(row.stopAtrMultiple) || model.stopAtrMultiple),
+      stopAtrMultiple: Number(row.stopAtrMultiple) || model.stopAtrMultiple,
+      bestPrice: Number(row.bestPrice) || Number(row.entry), stopStage: row.stopStage || "INITIAL",
       source: row.source === "browser" ? "browser" : "worker", sourceId: String(row.sourceId || ""),
       exit: null, closedAt: null, pnlPct: null, pnlR: null, exitReason: null, status: "OPEN", result: "OPEN",
     }));
@@ -314,6 +354,8 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
         const trade = {
           side: pending.side, signalAt: signalTime, openedAt: bar.time,
           entry, stop, target, risk, exit: null, closedAt: null, pnlPct: null, pnlR: null,
+          initialStop: stop, initialRisk: risk, atrAtEntry: risk / model.stopAtrMultiple,
+          stopAtrMultiple: model.stopAtrMultiple, bestPrice: entry, stopStage: "INITIAL",
           exitReason: null, status: "OPEN", result: "OPEN", source: "worker", sourceId: "",
         };
         trades.push(trade);
@@ -325,7 +367,11 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
       const trade = open[i], direction = trade.side === "long" ? 1 : -1;
       const stopHit = direction > 0 ? bar.low <= trade.stop : bar.high >= trade.stop;
       const targetHit = direction > 0 ? bar.high >= trade.target : bar.low <= trade.target;
-      if (!stopHit && !targetHit) continue;
+      if (!stopHit && !targetHit) {
+        const updated = advanceTrailingStop(trade, direction > 0 ? bar.high : bar.low, costPct);
+        if (updated) Object.assign(trade, updated);
+        continue;
+      }
       const exit = stopHit
         ? direction > 0 ? Math.min(bar.open, trade.stop) : Math.max(bar.open, trade.stop)
         : direction > 0 ? Math.max(bar.open, trade.target) : Math.min(bar.open, trade.target);
@@ -365,8 +411,9 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
   return {
     status: "ready", mode, bars: bars.length, higherBars: higher.length, cooldownBars, cooldownUntil,
     startAt: bars[0].time, endAt: bars.at(-1).closeTime, costPct, trades, signals,
-    openPositions: open.map(({ side, signalAt, openedAt, entry, stop, target, risk, source, sourceId }) => ({
-      side, signalAt, openedAt, entry, stop, target, risk, source, sourceId,
+    openPositions: open.map(({ side, signalAt, openedAt, entry, stop, target, risk, initialStop, initialRisk, atrAtEntry, stopAtrMultiple, bestPrice, stopStage, source, sourceId }) => ({
+      side, signalAt, openedAt, entry, stop, target, risk, initialStop, initialRisk,
+      atrAtEntry, stopAtrMultiple, bestPrice, stopStage, source, sourceId,
     })),
     pending: pending ? {
       side: pending.side,
@@ -403,6 +450,8 @@ function simulate(bars, features, model, start, end) {
       if (stopHit) closePosition(position.side === "long" ? Math.min(bar.open, position.stop) : Math.max(bar.open, position.stop), "stop");
       else if (targetHit) closePosition(position.side === "long" ? Math.max(bar.open, position.target) : Math.min(bar.open, position.target), "target");
       else {
+        const updated = advanceTrailingStop(position, position.side === "long" ? bar.high : bar.low);
+        if (updated) Object.assign(position, updated);
         const nextSignal = signalAt(features, i, model);
         if (nextSignal && nextSignal !== position.side) closePosition(bar.close, "reverse");
       }
@@ -412,7 +461,11 @@ function simulate(bars, features, model, start, end) {
       if (!side || !Number.isFinite(risk) || risk <= 0) continue;
       const entry = bars[i + 1].open, direction = side === "long" ? 1 : -1;
       const stop = entry - direction * risk, target = entry + direction * risk * model.rewardRisk;
-      if (stop > 0 && target > 0) position = { side, entry, risk, stop, target };
+      if (stop > 0 && target > 0) position = {
+        side, entry, risk, stop, target, initialStop: stop, initialRisk: risk,
+        atrAtEntry: risk / model.stopAtrMultiple, stopAtrMultiple: model.stopAtrMultiple,
+        bestPrice: entry, stopStage: "INITIAL",
+      };
     }
   }
   if (position && end > start) closePosition(bars[end - 1].close, "window_end");
