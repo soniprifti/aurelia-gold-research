@@ -23,13 +23,21 @@ function bars(count, intervalMs, phase = 0) {
 test("model validation and paper identity include all selected indicators", () => {
   assert.equal(validModel(DEFAULT_MODEL), true);
   assert.equal(validModel({ ...DEFAULT_MODEL, slow: 2 }), false);
+  assert.equal(validModel({ ...DEFAULT_MODEL, rewardRisk: 1.5 }), false);
   assert.notEqual(
     modelKey("BTCUSD", "15m", DEFAULT_MODEL),
     modelKey("BTCUSD", "15m", { ...DEFAULT_MODEL, useRsi: true }),
   );
-  const timeframeKeys = ["1m", "5m", "15m", "1h", "4h"]
-    .map(interval => modelKey("BTCUSD", interval, DEFAULT_MODEL));
-  assert.equal(new Set(timeframeKeys).size, timeframeKeys.length);
+});
+
+test("choppy conditions do not qualify as a directional watch", () => {
+  const flat = (count, interval) => Array.from({ length: count }, (_, i) => {
+    const close = 100 + 0.01 * Math.sin(i * 1.7), prior = 100 + 0.01 * Math.sin((i - 1) * 1.7);
+    return { openTime: new Date(start + i * interval).toISOString(), open: prior, high: 100.2, low: 99.8, close };
+  });
+  const result = inspectLatestSetup(flat(120, 15 * 60_000), flat(60, 60 * 60_000), DEFAULT_MODEL, "15m", "1h");
+  assert.equal(result.watchSide, "none");
+  assert.match(result.filterReason, /choppy|compressed|higher-timeframe/);
 });
 
 test("self-healing backoff grows and caps at two minutes", () => {
@@ -76,27 +84,6 @@ test("adaptive learner supports 1m candles with closed 5m confirmations", () => 
   assert.ok(result.baseline.validation);
 });
 
-test("adaptive learner fits each supported timeframe against its own higher candles", () => {
-  const frames = [
-    ["1m", 60_000, "5m", 300_000],
-    ["5m", 300_000, "15m", 900_000],
-    ["15m", 900_000, "1h", 3_600_000],
-    ["1h", 3_600_000, "4h", 14_400_000],
-    ["4h", 14_400_000, "1d", 86_400_000],
-  ];
-  for (const [interval, step, higherInterval, higherStep] of frames) {
-    const result = learnStrategy(bars(240, step), bars(60, higherStep, 2), {
-      symbol: "BTCUSD", interval, higherInterval,
-      indicators: { useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
-    });
-    assert.equal(result.status === "insufficient", false, `${interval} should have enough history`);
-    assert.equal(result.bars, 240, `${interval} base candles are analyzed independently`);
-    assert.equal(result.higherBars, 60, `${interval} higher candles are analyzed independently`);
-    assert.equal(result.splits.train[1], 144);
-    assert.equal(validModel(result.params), true);
-  }
-});
-
 test("live inspection ignores an unfinished candle and reports indicator context", () => {
   const base = bars(120, 15 * 60_000), higher = bars(40, 60 * 60_000);
   const closed = base.at(-1);
@@ -124,7 +111,7 @@ test("historical replay enters only on the candle after a closed-candle signal",
   base.push({ ...base.at(-1), openTime: new Date(start + base.length * interval).toISOString(), isOpen: true });
   const result = replayPaperSignals(base, higher, {
     interval: "15m", higherInterval: "1h", signalMode: "trend",
-    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 1.5,
+    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 2,
       useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
   });
   assert.equal(result.status, "ready");
@@ -135,6 +122,23 @@ test("historical replay enters only on the candle after a closed-candle signal",
     assert.ok(["OPEN", "WIN", "LOSS", "FLAT"].includes(trade.result));
   }
   assert.equal(result.bars, 240);
+  const closed = result.trades.filter(trade => trade.status === "CLOSED");
+  assert.ok(closed.length > 0);
+  assert.equal(result.cooldownUntil, Math.max(...closed.map(trade => trade.closedAt)) + 3 * interval);
+});
+
+test("replay resumes a saved cooldown and suppresses entries and signals until it expires", () => {
+  const interval = 15 * 60_000;
+  const base = bars(240, interval), higher = bars(80, 4 * interval, 2);
+  const result = replayPaperSignals(base, higher, {
+    interval: "15m", higherInterval: "1h", signalMode: "trend", cooldownUntil: start + 300 * interval,
+    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 2,
+      useMacd: false, useRsi: false, useHigherTimeframe: false, useBollinger: false },
+  });
+  assert.equal(result.cooldownUntil, start + 300 * interval);
+  assert.deepEqual(result.trades, []);
+  assert.deepEqual(result.signals, []);
+  assert.equal(result.pending, null);
 });
 
 test("incremental replay resumes saved positions after the last processed candle", () => {

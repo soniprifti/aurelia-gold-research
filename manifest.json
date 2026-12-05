@@ -4,9 +4,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070a0e",
-  "theme_color": "#070a0e",
-  "description": "Read-only market scenarios and paper-trade practice.",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "description": "Live market signals, closed-candle analysis, historical replay, and paper-trade practice.",
   "icons": [
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070a0e">
-  <meta name="description" content="Aurelia Lab combines historical gold research with live crypto and forex analysis and a local paper-trade journal.">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="description" content="Aurelia provides live crypto and forex signals, closed-candle analysis, historical replay, and a local paper journal.">
   <link rel="manifest" href="./manifest.json" type="application/manifest+json">
   <link rel="apple-touch-icon" href="./icon-512.png">
   <title>Aurelia | Crypto Manager</title>
@@ -32,7 +32,7 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   </style>
   <style>
-    @media(max-width:680px){.market-chart .chart-axis,.market-chart .level-label{font-size:17px}#market-desk,#paper-journal,#performance,#method{scroll-margin-top:68px}}
+    @media(max-width:680px){.market-chart .chart-axis,.market-chart .level-label{font-size:17px}#market-desk,#paper-journal{scroll-margin-top:68px}}
     .btc-action{max-width:320px;text-align:right}.btc-run-note{margin:0 0 9px;color:#8d9b96;font-size:10px}.btc-refresh{min-height:36px;padding:7px 11px;border:1px solid #3c715f;border-radius:6px;background:#11221d;color:#a9edc9;font-size:10px;cursor:pointer}.btc-refresh:disabled{opacity:.55;cursor:wait}
     @media(max-width:680px){.btc-action{max-width:none;text-align:left}.btc-refresh{width:100%}}
   </style>
@@ -54,41 +54,6 @@
     @media(max-width:680px){.topbar{padding-top:7px;padding-bottom:7px}.top-meta{margin-top:2px}.hero{min-height:0;padding:24px 0 14px}.hero h1{max-width:570px;font-size:clamp(38px,10vw,54px)}.hero-card{justify-self:stretch;width:100%;padding:10px 12px}.hero-card-top{font-size:8px}.hero-card-title{margin:8px 0 3px;font-size:14px}.hero-card-copy{font-size:10px}.hero-card-stats{display:none}.hero-tags{margin-top:12px}.hero-tags span{font-size:8px}.market-actions{align-items:flex-end;flex-direction:column-reverse;gap:6px}.signal-alerts{width:100%;min-height:30px}.market-feed-status{max-width:170px}.tool-drawer>summary{padding:13px}.tool-drawer-content{padding:0 8px 8px}.tool-drawer-content>.section-kicker{margin:16px 2px 9px}.plan-advanced>summary,.learning-disclosure>summary{padding:12px 11px}}
   </style>
   <style>
-    .timeframe-overview{margin:0 0 14px;padding:13px;border:1px solid #253b38;border-radius:10px;background:linear-gradient(145deg,#0e1919,#0a1115)}
-    .timeframe-overview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-    .timeframe-overview-head h2{margin:0;color:#e3eee8;font-size:12px;font-weight:500}
-    .timeframe-overview-head p{margin:3px 0 0;color:#81918c;font-size:9px}
-    .timeframe-scan-status{flex:none;color:#8ce8be;font:8px var(--mono);letter-spacing:.1em}
-    .timeframe-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-    .timeframe-card{display:flex;min-width:0;min-height:110px;flex-direction:column;align-items:stretch;gap:7px;padding:10px;border:1px solid #263b38;border-radius:8px;background:#0a1214;color:#dce9e2;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
-    .timeframe-card:hover{border-color:#4d806d;background:#0e1918}
-    .timeframe-card:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-    .timeframe-card[aria-pressed="true"]{border-color:#5b9e81;background:linear-gradient(145deg,#12241e,#0b1415);box-shadow:inset 0 0 0 1px #72f2c118}
-    .timeframe-card[data-state="choppy"]{border-color:#8a6634;background:linear-gradient(145deg,#211b11,#121514)}
-    .timeframe-card[data-state="long"]{border-color:#376b56}.timeframe-card[data-state="short"]{border-color:#69413d}
-    .timeframe-card[data-state="unavailable"]{opacity:.68}
-    .timeframe-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
-    .timeframe-card-top strong{color:#f0f6f2;font:600 13px var(--mono)}
-    .timeframe-card-top small{color:#758982;font:7px var(--mono);text-align:right}
-    .timeframe-card-status{display:block;color:#b5c7bd;font:600 13px/1.2 var(--sans);letter-spacing:.01em}
-    .timeframe-card[data-state="choppy"] .timeframe-card-status{color:#f0ca82}
-    .timeframe-card[data-state="long"] .timeframe-card-status{color:#8ce8be}
-    .timeframe-card[data-state="short"] .timeframe-card-status{color:#ffaaa0}
-    .timeframe-card-detail,.timeframe-card-meta{display:block;color:#a0b0a8;font:8px/1.45 var(--mono);overflow-wrap:anywhere}
-    .timeframe-card-meta{margin-top:auto;color:#74847e}
-    .choppy-alert{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:13px;margin:0 0 12px;padding:14px 17px;border:1px solid #8a6634;border-left:5px solid #e8bb70;border-radius:9px;background:linear-gradient(105deg,#241c10,#161712 68%,#101718);box-shadow:0 8px 26px #0002}
-    .choppy-alert[hidden]{display:none}
-    .choppy-alert-icon{display:grid;width:38px;height:38px;place-items:center;border:1px solid #8a6634;border-radius:10px;background:#332613;color:#f0ca82;font:700 21px var(--mono)}
-    .choppy-alert-title{display:block;color:#f3d394;font:700 clamp(15px,2vw,21px)/1.15 var(--sans);letter-spacing:.015em}
-    .choppy-alert-copy{margin:4px 0 0;color:#c2b797;font-size:11px;line-height:1.45}
-    .quorum-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:13px 15px;border:1px solid #29453f;border-radius:9px;background:linear-gradient(120deg,#0c1716,#0c1216)}
-    .quorum-copy h2{margin:4px 0;color:#e3eee8;font-size:12px;font-weight:500}.quorum-copy p{max-width:690px;margin:0;color:#83938e;font-size:9px;line-height:1.5}
-    .quorum-result{flex:none;min-width:150px;text-align:right}.quorum-result span,.quorum-result small{display:block;color:#82928f;font:8px var(--mono);letter-spacing:.08em}.quorum-result strong{display:block;margin:3px 0;color:#e7f0ec;font:500 18px var(--sans)}.quorum-result[data-side="long"] strong{color:#8ce8be}.quorum-result[data-side="short"] strong{color:#ffaaa0}
-    @media(max-width:680px){.quorum-panel{align-items:flex-start;padding:11px}.quorum-result{min-width:110px}.quorum-result strong{font-size:15px}.quorum-copy p{font-size:8px}}
-    @media(max-width:1000px){.timeframe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:680px){.timeframe-overview{padding:10px}.timeframe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.timeframe-card{min-height:112px;padding:9px}.timeframe-card-top small{font-size:6px}.timeframe-card-status{font-size:12px}.timeframe-card-detail,.timeframe-card-meta{font-size:7px}.choppy-alert{grid-template-columns:34px minmax(0,1fr);gap:9px;padding:12px}.choppy-alert-icon{width:32px;height:32px;font-size:18px}.choppy-alert-copy{font-size:10px}}
-  </style>
-  <style>
     .top-actions #settings-open{border-color:#3c715f;background:#11221d;color:#a9edc9}
     .top-actions #settings-open:hover{background:#183027}
     .signal-mode-field{display:grid;gap:6px;margin:12px 0;color:#82928f;font:8px var(--mono);letter-spacing:.09em;text-transform:uppercase}
@@ -101,36 +66,9 @@
     .settings-help p{margin:8px 0 0}
     .notification-state{padding:10px 12px;border-left:2px solid var(--gold);background:#141713;color:#d9d6c5}
     .settings-note{font-size:10px!important;color:#82928f!important}
-    .quiet-setting{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:10px;margin:12px 0;padding:12px;border:1px solid #315047;border-radius:8px;background:linear-gradient(110deg,#11201b,#0d1517)}
-    .quiet-setting input{width:15px;height:15px;margin:2px 0 0;accent-color:#72f2c1}
-    .quiet-setting strong{display:block;color:#dce9e2;font-size:11px;font-weight:500}
-    .quiet-setting small{display:block;margin-top:4px;color:#91a19a;font-size:10px;line-height:1.5}
-    .signal-toast-stack{position:fixed;z-index:120;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:grid;gap:10px;width:min(390px,calc(100vw - 28px));pointer-events:none}
-    .signal-toast-stack:empty{display:none}
-    .signal-toast{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) 26px;align-items:center;gap:11px;overflow:hidden;padding:13px 12px 15px;border:1px solid #356354;border-radius:11px;background:linear-gradient(125deg,#12211fef,#101719f5 65%,#111617f7);box-shadow:0 18px 55px #0009,0 0 28px #72f2c111;backdrop-filter:blur(14px);pointer-events:auto;animation:toast-in .42s cubic-bezier(.2,.8,.2,1) both}
-    .signal-toast[data-kind="risk"]{border-color:#8c563f;box-shadow:0 18px 55px #0009,0 0 28px #ff967711}
-    .signal-toast[data-kind="result"]{border-color:#8c7443}
-    .signal-toast-mark{display:grid;width:36px;height:36px;place-items:center;border:1px solid #4d8a72;border-radius:11px;background:radial-gradient(circle at 35% 25%,#285345,#10201c 72%);color:#a7f2cb;font:600 16px var(--mono);box-shadow:inset 0 0 15px #72f2c11b,0 0 18px #72f2c110}
-    .signal-toast[data-kind="risk"] .signal-toast-mark{border-color:#a26349;background:radial-gradient(circle at 35% 25%,#542c20,#211714 72%);color:#ffc0a4}
-    .signal-toast[data-kind="result"] .signal-toast-mark{border-color:#937744;color:#f0d18f}
-    .signal-toast-content{display:grid;gap:4px;min-width:0}
-    .signal-toast-eyebrow{color:#79dcb3;font:8px var(--mono);letter-spacing:.15em}
-    .signal-toast[data-kind="risk"] .signal-toast-eyebrow{color:#ffae8f}
-    .signal-toast[data-kind="result"] .signal-toast-eyebrow{color:#edc87d}
-    .signal-toast-title{overflow:hidden;color:#f0f4ef;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-    .signal-toast-body{display:-webkit-box;overflow:hidden;color:#aabbb2;font-size:10px;line-height:1.45;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-    .signal-toast-close{align-self:start;width:25px;height:25px;padding:0;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;color:#a8b8b1;font:14px var(--mono);cursor:pointer}
-    .signal-toast-close:hover,.signal-toast-close:focus-visible{border-color:#72f2c177;color:#e6fff1;outline:none}
-    .signal-toast-timer{position:absolute;right:0;bottom:0;left:0;height:2px;background:#72f2c1;transform-origin:left;animation:toast-timer 8s linear both}
-    .signal-toast[data-kind="risk"] .signal-toast-timer{background:#ff9c7a}
-    .signal-toast[data-kind="result"] .signal-toast-timer{background:#e7c578}
-    .signal-toast.is-leaving{animation:toast-out .22s ease-in both}
-    @keyframes toast-in{0%{opacity:0;transform:translate3d(18px,-8px,0) scale(.96);filter:blur(5px)}65%{opacity:1;transform:translate3d(-2px,0,0) scale(1.01);filter:blur(0)}100%{opacity:1;transform:none}}
-    @keyframes toast-out{to{opacity:0;transform:translate3d(12px,-5px,0) scale(.97);filter:blur(3px)}}
-    @keyframes toast-timer{to{transform:scaleX(0)}}
     .btc-feed li[data-side="buy"] span,.btc-feed li[data-result="win"] span{color:#8ce8be}.btc-feed li[data-side="sell"] span,.btc-feed li[data-result="loss"] span{color:#ffaaa0}.btc-feed li[data-result="open"] span{color:#e8bb70}
     .auto-paper-summary{margin:8px 0 0;padding:8px 9px;border-left:2px solid var(--mint);background:#0d1916;color:#b6c9c1;font-size:9px}
-    .history-results-link{display:inline-block;margin-top:7px;padding:0;border:0;background:none;color:#9de8c1;font:9px var(--sans);text-decoration:none;cursor:pointer}.history-results-link:hover,.history-results-link:focus-visible{text-decoration:underline}
+    .goldsky-results-link,.history-results-link{display:inline-block;margin-top:7px;padding:0;border:0;background:none;color:#9de8c1;font:9px var(--sans);text-decoration:none;cursor:pointer}.goldsky-results-link:hover,.goldsky-results-link:focus-visible,.history-results-link:hover,.history-results-link:focus-visible{text-decoration:underline}
     .history-replay{margin:12px 10px;padding:12px;border:1px solid #665437;border-radius:8px;background:#151713}
     .history-replay-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
     .history-replay-head h3{margin:0;color:#e1d2ad;font-size:11px;font-weight:500}
@@ -142,395 +80,273 @@
     .history-trade[data-result="win"]{border-left:2px solid #72f2c1}.history-trade[data-result="loss"]{border-left:2px solid #ff867c}.history-trade[data-result="open"]{border-left:2px solid #e8bb70}
     .history-trade>div{min-width:0;overflow-wrap:anywhere}.history-trade strong,.history-trade small{display:block;line-height:1.45;overflow-wrap:anywhere}.history-trade small{margin-top:3px;color:#97a39d;font-size:8px}
     .history-trade .journal-result strong{font-size:10px}
+    .goldsky-performance{margin:11px 10px 14px;padding:12px;border:1px solid #29453f;border-radius:8px;background:#0b1514}
+    .goldsky-performance-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
+    .goldsky-performance-head h3{margin:0;color:#dce9e2;font-size:11px;font-weight:500}.goldsky-performance-head span{color:#879992;font:8px var(--mono);text-align:right}
+    .goldsky-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.goldsky-note{margin:8px 2px 0;color:#82928f;font-size:9px;line-height:1.55}
+    .goldsky-results-title{margin:13px 2px 7px;color:#82928f;font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+    .goldsky-results-list{display:grid;gap:6px}.goldsky-result-row{display:grid;gap:4px;padding:9px 10px;border:1px solid #223532;border-left:2px solid #8d9a94;border-radius:6px;background:#0a1214}
+    .goldsky-result-row[data-result="win"]{border-left-color:#72f2c1}.goldsky-result-row[data-result="loss"]{border-left-color:#ff867c}.goldsky-result-row[data-result="open"]{border-left-color:#e8bb70}
+    .goldsky-result-row strong{color:#dce9e2;font-size:10px;font-weight:500}.goldsky-result-row[data-result="win"] strong{color:#8ce8be}.goldsky-result-row[data-result="loss"] strong{color:#ffaaa0}
+    .goldsky-result-row small,.goldsky-results-empty{color:#879992;font-size:9px;line-height:1.5;overflow-wrap:anywhere}.goldsky-results-empty{padding:10px 2px}
     .robot-performance{margin:11px 10px 14px;padding:12px;border:1px solid #29453f;border-radius:8px;background:#0b1514}.robot-performance-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
     .robot-performance-head h3{margin:0;color:#dce9e2;font-size:11px;font-weight:500}.robot-performance-head span{color:#879992;font:8px var(--mono);text-align:right}.robot-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.robot-note{margin:8px 2px 0;color:#82928f;font-size:9px;line-height:1.55}
-    @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}.history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade>div:first-child{grid-column:1/-1}}
-    @media(max-width:680px){.signal-toast-stack{top:auto;right:10px;bottom:max(12px,env(safe-area-inset-bottom));left:10px;width:auto}.signal-toast{grid-template-columns:34px minmax(0,1fr) 25px;gap:9px;padding:11px 10px 13px}.signal-toast-mark{width:32px;height:32px;border-radius:9px}}
+    @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}.goldsky-stats,.history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade>div:first-child{grid-column:1/-1}}
   </style>
   <style>
-    :root{--rail-width:76px}
-    .rail{width:var(--rail-width);padding-top:20px;background:linear-gradient(180deg,#0a1115,#080c10 58%)}
-    .rail-brand{width:42px;height:42px;border-radius:14px}
-    .rail-nav{gap:8px;margin-top:38px}
-    .rail-nav a{position:relative;width:42px;height:42px;border-radius:13px}
-    .rail-nav a.active{color:#a2f5d0;border-color:#376c59;background:linear-gradient(145deg,#173128,#10201c);box-shadow:inset 0 0 18px #72f2c10c,0 6px 20px #0003}
-    .rail-nav a.active:before{content:"";position:absolute;left:-19px;width:3px;height:20px;border-radius:0 4px 4px 0;background:var(--mint);box-shadow:0 0 12px #72f2c166}
-    .rail-nav a:focus-visible,.rail-end:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-    .rail-tooltip{position:absolute;z-index:30;left:calc(100% + 10px);top:50%;width:276px;padding:13px 14px;transform:translate(5px,-50%);border:1px solid #315147;border-radius:10px;background:linear-gradient(145deg,#111d1d,#0d1518);box-shadow:0 16px 44px #0009;opacity:0;visibility:hidden;pointer-events:auto;transition:opacity .16s ease,transform .16s ease,visibility .16s}
-    .rail-tooltip:before{content:"";position:absolute;top:0;bottom:0;left:-12px;width:12px}
-    .rail-tooltip strong,.rail-tooltip small{display:block;text-align:left}
-    .rail-tooltip strong{color:#eaf4ef;font-size:12px;font-weight:600}
-    .rail-tooltip small{margin-top:4px;color:#91a29b;font-size:9px;line-height:1.45}
-    .peek-kicker{display:block;margin-bottom:5px;color:#72cba9;font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-    .peek-value{display:flex;align-items:baseline;gap:8px;margin-top:8px}.peek-value b{color:#eaf4ef;font:500 20px var(--sans);letter-spacing:-.04em}.peek-value span{color:#8ea199;font:8px var(--mono);text-transform:uppercase}
-    .peek-hint{display:block;margin-top:9px;color:#61766e;font:7px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-    .rail-nav a:hover .rail-tooltip,.rail-nav a:focus-visible .rail-tooltip{opacity:1;visibility:visible;transform:translate(0,-50%)}
-    .shell{margin-left:var(--rail-width);min-height:100vh;display:flex;flex-direction:column}
-    .topbar{width:100%;max-width:1680px}
-    .top-meta{flex-wrap:wrap}
-    main{width:min(100%,1580px);flex:1}
-    .app-view[hidden]{display:none!important}
-    .app-view:not([hidden]){animation:view-arrive .24s ease both}
-    @keyframes view-arrive{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-    .view-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:30px 0 19px;padding-bottom:18px;border-bottom:1px solid #1b292d}
-    .view-heading h1{max-width:760px;margin:6px 0 6px;font-size:clamp(30px,4vw,48px);font-weight:500;line-height:1;letter-spacing:-.065em}
-    .view-heading p{max-width:690px;margin:0;color:#9aa9a7;font-size:12px;line-height:1.55}
-    .view-stamp{flex:none;padding:9px 12px;border:1px solid #365449;border-radius:7px;background:#0e1917;color:#96e8c2;font:8px/1.6 var(--mono);letter-spacing:.12em;text-align:right}
-    .view-heading.compact{align-items:center;margin-top:28px}
-    .view-heading.compact h1{font-size:clamp(26px,3vw,36px)}
-    .market-context{margin-top:0}
-    .market-desk{margin-top:0}
-    #view-market{display:flex;flex-direction:column}
-    #view-market>.view-heading{order:0}#view-market>.choppy-alert{order:1}#view-market>.market-context{order:2}
-    #view-market>.market-desk{order:3}#view-market>.timeframe-overview{order:4}#view-market>.quorum-panel{order:5}
-    .quorum-panel,.journal-panel,.history-replay{scroll-margin-top:22px}
-    .app-view .footer{max-width:1580px}
+    .hero{min-height:0;padding:24px 0 18px}.hero h1{font-size:clamp(38px,5vw,60px)}.hero-tags{margin-top:13px}
+    .market-controls{grid-template-columns:auto minmax(170px,1fr) minmax(120px,.55fr) auto;gap:9px}
+    .market-filters{grid-column:1/-1;padding-top:8px;border-top:1px solid #1b2b2e}
+    .market-filters>summary,.paper-details>summary,.plan-results>summary,.monitor-disclosure>summary{color:#a9bbb3;font-size:9px;cursor:pointer;list-style:none}
+    .market-filters>summary::-webkit-details-marker,.paper-details>summary::-webkit-details-marker,.plan-results>summary::-webkit-details-marker,.monitor-disclosure>summary::-webkit-details-marker{display:none}
+    .market-filters>summary:after,.paper-details>summary:after,.plan-results>summary:after,.monitor-disclosure>summary:after{content:"+";margin-left:7px;color:var(--mint);font:12px var(--mono)}
+    .market-filters[open]>summary:after,.paper-details[open]>summary:after,.plan-results[open]>summary:after,.monitor-disclosure[open]>summary:after{content:"−"}
+    .market-filter-fields{display:grid;grid-template-columns:minmax(150px,.65fr) minmax(200px,1fr);gap:9px;padding-top:9px}
+    .market-filter-fields .market-search{grid-column:auto}
+    .paper-details,.plan-results{margin-top:10px;padding-top:9px;border-top:1px solid #1b2b2e}
+    .paper-details .paper-note{margin:8px 0 0}
+    .plan-results .auto-paper-summary{margin-top:8px}
+    .monitor-disclosure{margin:12px 10px 14px;padding:11px;border:1px solid #223532;border-radius:8px;background:#0a1214}
+    .monitor-disclosure .btc-panel{margin:10px 0 0}
+    .market-head .panel-sub{letter-spacing:.04em}
+    .chart-legend{flex-wrap:wrap;row-gap:7px}
+    @media(max-width:1000px){.market-controls{grid-template-columns:auto minmax(150px,1fr) minmax(120px,.65fr) auto}}
     @media(max-width:680px){
-      :root{--rail-width:0px}
-      .rail{position:sticky;inset:0 0 auto;width:100%;height:58px;min-height:58px;justify-content:flex-start;padding:0 12px;overflow:visible}
-      .rail-brand{width:34px;height:34px;flex:none;border-radius:11px}
-      .rail-brand svg{width:19px}
-      .rail-nav{flex:1;min-width:0;flex-direction:row;justify-content:flex-start;gap:2px;margin:0 0 0 9px;overflow-x:auto;scrollbar-width:none}
-      .rail-nav::-webkit-scrollbar{display:none}
-      .rail-nav a,.rail-end{width:34px;height:34px;min-width:34px}
-      .rail-nav a.active:before{top:auto;left:50%;bottom:-11px;width:15px;height:2px;transform:translateX(-50%);border-radius:3px 3px 0 0}
-      .rail-end{margin:0 0 0 4px;flex:none}
-      .rail-tooltip{position:fixed;top:64px;left:12px;width:min(276px,calc(100vw - 24px));transform:translateY(-3px)}
-      .rail-nav a:hover .rail-tooltip,.rail-nav a:focus-visible .rail-tooltip{transform:translateY(0)}
-      .shell{margin-left:0}
-      .topbar{gap:8px}
-      .top-meta{gap:7px}
-      main{padding-bottom:24px}
-      .view-heading{align-items:flex-start;margin:23px 0 14px;padding-bottom:14px}
-      .view-heading h1{font-size:clamp(30px,9vw,42px)}
-      .view-heading p{font-size:11px}
-      .view-stamp{padding:7px 8px;font-size:7px}
-      .view-heading.compact{align-items:flex-start}
-      .view-heading.compact h1{font-size:30px}
-      .app-view .footer{padding-bottom:16px}
+      .hero{grid-template-columns:1fr;padding:15px 0 10px}.hero h1{margin:8px 0;font-size:clamp(34px,9vw,43px)}.hero-copy>p{font-size:12px}.hero-tags,.hero-card{display:none}
+      .market-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
+      .market-controls>.asset-tabs{grid-column:1/-1}
+      .market-controls>.market-refresh{width:100%;grid-column:1}
+      .market-controls>.market-filters{grid-column:2;align-self:center;padding:9px 0 0;border-top:0;text-align:center}
+      .market-controls>.market-filters[open]{grid-column:1/-1;text-align:left}
+      .market-filter-fields{grid-template-columns:1fr 1fr}
+      .market-layout{padding:9px;gap:9px}
+      .market-chart-panel{order:1}.plan-panel{order:0}
+      .plan-results{font-size:9px}
+      .monitor-disclosure{margin:10px 2px;padding:9px}
     }
-    @media(prefers-reduced-motion:reduce){.app-view:not([hidden]){animation:none}}
+    @media(max-width:390px){
+      .wordmark{font-size:9px;letter-spacing:.14em}.top-actions button{padding-inline:6px}
+      .market-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      .market-controls label{font-size:7px}
+      .market-controls select,.market-controls input{padding-inline:6px;font-size:9px}
+      .market-filter-fields{grid-template-columns:1fr}
+      .market-controls>.market-refresh{font-size:9px;padding-inline:5px}
+    }
   </style>
   <style>
-    .rail-tooltip{width:260px;padding:13px 14px;transition-delay:160ms}
-    .rail-tooltip .peek-kicker{margin:0 0 5px;color:#72cba9;font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-    .rail-tooltip .peek-title{display:block;color:#eaf4ef;font-size:12px;font-weight:600;text-align:left}
-    .peek-value{display:flex;align-items:baseline;gap:8px;margin-top:9px;min-width:0}
-    .peek-value b{min-width:0;overflow:hidden;color:#eaf4ef;font:500 19px var(--sans);letter-spacing:-.04em;text-overflow:ellipsis;white-space:nowrap}
-    .peek-value span{flex:none;color:#8ea199;font:8px var(--mono);text-transform:uppercase}
-    .peek-meta{display:block;margin-top:5px;color:#91a29b;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
-    .peek-hint{display:block;margin-top:9px;color:#61766e;font:7px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-    .app-view[hidden]{display:none!important}
-    .app-view:not([hidden]){animation:none}
-    #view-market>.view-heading{order:0}
-    #view-market>.choppy-alert{order:1}
-    #view-market>.manager-pulse{order:2}
-    #view-market>.market-context{order:3}
-    #view-market>.market-desk{order:4}
-    #view-market>.timeframe-overview{order:5}
-    #view-market>.quorum-panel{order:6}
-    .tool-section{margin:10px 0}
-    .tool-section>.tool-drawer{margin:0}
-    .tool-drawer>summary{gap:15px;min-height:66px}
-    .tool-drawer>summary .drawer-title{display:block;flex:1;min-width:0}
-    .tool-drawer>summary .drawer-title strong{display:block;color:#e4eee9;font-size:13px;font-weight:500}
-    .tool-drawer>summary .drawer-title small{display:block;max-width:760px;margin-top:4px;color:#83938e;font-size:9px;line-height:1.45;white-space:normal}
-    .tool-drawer[open]>summary{border-bottom:1px solid #1b2b2e}
-    .tool-drawer-content{padding:0 12px 14px}
-    .compact-detail{margin:8px 0;border:1px solid #233532;border-radius:8px;background:#0a1214;overflow:hidden}
-    .compact-detail>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:#c7d5cf;font-size:10px;cursor:pointer;list-style:none}
-    .compact-detail>summary::-webkit-details-marker{display:none}
-    .compact-detail>summary:after{content:"+";flex:none;color:var(--mint);font:15px var(--mono)}
-    .compact-detail[open]>summary{border-bottom:1px solid #1b2b2e}
-    .compact-detail[open]>summary:after{content:"−"}
-    .compact-detail>summary small{margin-left:auto;color:#82928f;font-size:8px;line-height:1.4;text-align:right}
-    .compact-detail>section,.compact-detail>.journal-list,.compact-detail>.journal-footnote,.compact-detail>.history-replay-context,.compact-detail>.history-stats,.compact-detail>.history-replay-status,.compact-detail>.history-replay-list{margin:10px}
-    .research-workspace,.app-view[data-view="research"] .workspace{grid-template-columns:minmax(0,1fr)}
-    .research-method,.research-notes{margin:10px 0}
-    .research-method>.method-panel{margin:0;border:0;border-radius:0}
-    .research-notes>.notes{margin:10px}
-    .tool-drawer-content>.view-heading{margin-top:18px}
-    .tool-drawer-content>.market-desk,.tool-drawer-content>.journal-panel{margin-top:14px}
-    .tool-drawer-content>.history-summary{margin:14px 0 10px}
-    .tool-drawer-content>.signal-bar{margin-top:14px}
-    .manager-pulse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 14px}
-    .pulse-card{min-width:0;padding:10px 12px;border:1px solid #233532;border-radius:8px;background:linear-gradient(145deg,#101a19,#0b1215)}
-    .pulse-card span{display:block;color:#82928f;font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-    .pulse-card strong{display:block;margin-top:5px;color:#e4eee9;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pulse-card small{display:block;margin-top:3px;color:#7f9088;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pulse-card[data-tone="up"] strong{color:#8ce8be}.pulse-card[data-tone="down"] strong{color:#ffaaa0}.pulse-card[data-tone="watch"] strong{color:#e8bb70}
-    .tool-compact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-    .tool-compact-grid article{min-width:0;padding:10px;border:1px solid #20302f;border-radius:7px;background:#0a1214}
-    .tool-compact-grid span{display:block;color:#82928f;font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase}
-    .tool-compact-grid strong{display:block;margin-top:5px;color:#e4eee9;font-size:14px;font-weight:500;overflow-wrap:anywhere}
-    @keyframes value-tick{0%{opacity:.62;transform:translateY(3px)}45%{color:var(--mint)}100%{opacity:1;transform:translateY(0)}}
-    @keyframes signal-arrival{0%{box-shadow:0 0 0 0 #72f2c100}45%{box-shadow:0 0 0 2px #72f2c144}100%{box-shadow:0 0 0 0 #72f2c100}}
-    @keyframes chart-arrival{0%{opacity:.76;filter:drop-shadow(0 0 7px #72f2c155)}100%{opacity:1;filter:none}}
-    @keyframes drawer-arrival{0%{opacity:.45;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
-    @keyframes task-busy{0%,100%{box-shadow:0 0 0 0 #72f2c100}50%{box-shadow:0 0 0 3px #72f2c122}}
-    @keyframes status-glow{0%,100%{opacity:.7}50%{opacity:1;color:#adffd8}}
-    .live-update{animation:value-tick .52s ease-out}
-    #market-chart.chart-updating{animation:chart-arrival .48s ease-out}
-    .pulse-card.signal-updating{animation:signal-arrival .52s ease-out}
-    .tool-drawer[open]>.tool-drawer-content{animation:drawer-arrival .28s ease-out both}
-    .compact-detail[open]>:not(summary){animation:drawer-arrival .22s ease-out both}
-    #market-refresh:disabled,#refresh-backtest:disabled,#refresh-live.is-working{animation:task-busy 1.05s ease-in-out infinite}
-    .market-feed-status[data-state="loading"],#quorum-status.is-working,#timeframe-scan-status.is-working,#learning-status[data-state="working"]{animation:status-glow 1.2s ease-in-out infinite}
-    button:not(:disabled){transition:transform .15s ease,filter .15s ease,border-color .2s ease,color .2s ease,background-color .2s ease}
-    button:not(:disabled):active{transform:scale(.98);filter:brightness(1.12)}
-    @media(max-width:900px){.manager-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .favorites-row{display:flex;align-items:center;gap:8px;min-height:49px;padding:7px 14px;border-bottom:1px solid #1b2b2e;color:#849590;font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+    #market-favorites{display:flex;flex:1;flex-wrap:wrap;gap:6px;min-width:0}
+    .favorites-row button{min-height:30px;padding:5px 9px;border:1px solid #263b39;border-radius:99px;background:#0b1416;color:#b9c9c2;font:9px var(--mono);cursor:pointer}
+    #market-favorites button[aria-pressed="true"]{border-color:#4c826e;color:#9de8c1;background:#11211d}
+    .favorites-row>#market-favorite-toggle{border-color:#3c715f;color:#a9edc9;white-space:nowrap}
+    .favorites-row button:disabled{opacity:.5;cursor:not-allowed}
+    .market-chart-wrap{position:relative;min-height:280px}
+    .market-chart{display:block;width:100%;height:370px;min-height:280px;overflow:hidden}
+    .market-chart-empty{position:absolute;inset:0;display:grid;place-items:center;padding:22px;background:#0a1115;color:#849399;text-align:center;font-size:12px}
+    .market-chart-empty[hidden]{display:none}
+    .chart-credit{margin-left:auto;color:#8c9d96;font:8px var(--mono);text-decoration:none}
+    .chart-credit:hover{color:#9de8c1}
+    .sample-caveat{margin:10px 0;padding:10px 12px;border-left:2px solid #b29a67;background:#101713;color:#aab9b3;font-size:9px;line-height:1.6}
+    .sample-caveat strong{color:#e8bb70;font-weight:600}
+    .plan-bias[data-state="open"]{color:#8ce8be;border-color:#295847;background:#11211d}
+    .plan-bias[data-state="watching"]{color:#e8bb70;border-color:#59482b;background:#171711}
+    .plan-bias[data-state="closed"]{color:#c0c9c3;border-color:#3c4742;background:#121a18}
+    .plan-bias[data-state="waiting"]{color:#9aa8a2;border-color:#293a3a;background:#101719}
+    .advanced-controls{padding:13px;border:1px solid #1e3033;border-radius:9px;background:#0a1115}
+    .advanced-heading{margin:0 0 10px;color:#dce9e2;font-size:12px;font-weight:500}
+    .advanced-controls .market-filters{margin:0;padding:10px 0;border-top:1px solid #1b2b2e}
+    .advanced-controls .plan-advanced{border-top:1px solid #1b2b2e}
+    .advanced-controls .plan-advanced-content{padding-inline:0}
+    .risk-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0;padding:10px;border:1px solid #1c3030;border-radius:7px}
+    .risk-settings legend{padding:0 5px;color:#839590;font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+    .risk-settings label{display:grid;gap:5px;color:#aab9b3;font:8px var(--mono);text-transform:uppercase}
+    .risk-settings input{min-width:0;width:100%;height:34px;padding:7px 8px;border:1px solid #2b3d40;border-radius:6px;background:#091114;color:#e2ece7;font:10px var(--mono)}
+    .risk-settings input:focus{outline:2px solid #4d967d;outline-offset:1px}
+    .risk-settings input:invalid{border-color:#ff867c}
+    .paper-risk-summary,.daily-loss-status{margin:6px 0;color:#aab9b3;font-size:9px;line-height:1.5}
+    .daily-loss-status[data-state="paused"]{color:#ffaaa0}
+    .advanced-controls .paper-automation{margin-top:13px}
+    .advanced-controls>.paper-open{width:100%}
+    .learning-panel{margin-top:12px;border:1px solid #1e3033;border-radius:9px;background:#0a1115}
+    .history-results-link,.goldsky-results-link{margin:7px 12px;color:#9de8c1}
+    .tool-drawer-content>.journal-panel{margin:12px 0}
+    .tool-drawer-content>.history-replay{margin:12px 0}
     @media(max-width:680px){
-      .rail-tooltip{width:min(286px,calc(100vw - 24px))}
-      .tool-drawer>summary{min-height:60px;padding:12px}
-      .tool-drawer>summary .drawer-title small{max-width:calc(100vw - 105px)}
-      .tool-drawer-content{padding:0 8px 10px}
-      .manager-pulse{gap:6px;margin:8px 0 11px}
-      .pulse-card{padding:8px 9px}
-      .pulse-card strong{font-size:12px}
-      .tool-compact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-      .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "meta meta";gap:5px 8px;padding:6px 12px}
-      .wordmark{grid-area:brand;max-width:155px;overflow:hidden;font-size:8px;letter-spacing:.1em;text-overflow:ellipsis;white-space:nowrap}
-      .top-actions{grid-area:actions;gap:4px;margin:0}
-      .top-actions button,.top-actions a{min-height:28px;padding:4px 5px;font-size:8px}
-      .top-meta{grid-area:meta;order:unset;width:100%;margin:0;gap:7px;font-size:7px}
-      .view-heading{margin:14px 0 10px;padding-bottom:10px}
-      .view-heading p{font-size:10px;line-height:1.35}
-      .choppy-alert{grid-template-columns:28px minmax(0,1fr);gap:8px;margin-bottom:8px;padding:9px}
-      .choppy-alert-icon{width:28px;height:28px;font-size:16px}
-      .choppy-alert-title{font-size:14px}
-      .choppy-alert-copy{display:-webkit-box;overflow:hidden;font-size:9px;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-      .manager-pulse{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:156px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-      .manager-pulse::-webkit-scrollbar{display:none}
-      #view-market>.market-desk{display:flex;flex-direction:column}
-      #view-market>.market-desk>.market-head{order:0}
-      #view-market>.market-desk>.market-layout{order:1;display:flex;flex-direction:column}
-      #view-market>.market-desk>.market-controls{order:2}
-      #view-market>.market-desk>.market-foot{order:3}
-      #view-market .market-chart-panel{order:0}
-      #view-market .plan-panel{order:1}
-      .tool-section{scroll-margin-top:66px}
+      .favorites-row{align-items:flex-start;flex-wrap:wrap;padding:8px 10px}
+      #market-favorites{flex-basis:100%;order:3}
+      .favorites-row>#market-favorite-toggle{margin-left:auto}
+      .market-chart{height:300px;min-height:250px}
+      .risk-settings{grid-template-columns:1fr}
     }
   </style>
+  <style>
+    .rail{width:186px;align-items:stretch;padding:18px 12px 14px}.rail-brand{margin-left:2px}.rail-nav{width:100%;align-items:stretch;gap:7px;margin-top:36px}.rail-nav a{width:100%;height:40px;justify-content:flex-start;gap:11px;padding:0 10px}.rail-nav svg{flex:none}.rail-label{font-size:11px;white-space:nowrap}.rail-end{width:100%;justify-content:flex-start;gap:10px;padding:0 10px}.shell{margin-left:186px}
+    .app-page{min-height:calc(100vh - 145px)}.app-page[hidden]{display:none!important}.app-page.is-active{display:block;animation:page-enter .32s cubic-bezier(.2,.7,.25,1) both}@keyframes page-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:27px 0 15px;border-bottom:1px solid var(--line)}.page-heading h1{margin:7px 0 5px;font-size:clamp(27px,3.5vw,43px);line-height:1.05;letter-spacing:-.055em}.page-heading p{max-width:690px;margin:0;color:#9eadaa;font-size:12px}.page-kicker{color:var(--mint);font:9px var(--mono);letter-spacing:.15em;text-transform:uppercase}
+    .overview-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1120px;padding:22px 0}.workspace-card{position:relative;display:grid;gap:7px;min-height:112px;padding:17px 18px;border:1px solid #263a38;border-radius:10px;background:linear-gradient(145deg,#101a1b,#0b1115);text-decoration:none;transition:border-color .18s,transform .18s}.workspace-card:hover{transform:translateY(-2px);border-color:#4d806d}.workspace-card>span:first-child{color:var(--mint);font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}.workspace-card strong{font-size:14px;font-weight:500}.workspace-card>span:last-of-type{max-width:500px;color:#8e9d98;font-size:10px}.workspace-card i{position:absolute;top:15px;right:16px;color:var(--mint);font:normal 16px var(--mono)}
+    .analysis-method{margin:14px 0;padding:16px;border:1px solid #263a38;border-radius:10px;background:linear-gradient(145deg,#101a1b,#0b1115)}.analysis-method h2{margin:0 0 7px;font-size:14px;font-weight:500}.analysis-method>p{margin:0;color:#91a09b;font-size:10px}.analysis-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:13px}.analysis-steps article{padding:10px;border:1px solid #20312f;border-radius:7px;background:#0a1214}.analysis-steps b{display:block;color:var(--mint);font:8px var(--mono);letter-spacing:.1em}.analysis-steps strong{display:block;margin:6px 0 3px;font-size:10px;font-weight:500}.analysis-steps span{display:block;color:#82928f;font-size:9px;line-height:1.5}.analysis-controls{margin-top:14px}.analysis-controls .scenario-map{margin:12px 0 0}.engine-state{display:none!important}
+    @media(max-width:1000px){.overview-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:680px){.rail{position:sticky;inset:0 0 auto;z-index:10;display:grid;grid-template-columns:32px minmax(0,1fr) 28px;align-items:center;gap:8px;width:auto;height:58px;padding:0 10px;border-right:0;border-bottom:1px solid var(--line)}.rail-brand{width:32px;height:32px;margin:0}.rail-nav{display:flex;flex-direction:row;align-items:center;width:100%;gap:4px;margin:0;overflow-x:auto;scrollbar-width:none}.rail-nav::-webkit-scrollbar{display:none}.rail-nav a{flex:none;width:auto;min-width:max-content;height:34px;justify-content:flex-start;gap:5px;padding:0 8px}.rail-nav svg{width:14px;height:14px}.rail-label{font-size:9px}.rail-end{width:28px;height:30px;justify-content:center;margin:0;padding:0;justify-self:end}.shell{margin-left:0}.app-page{min-height:calc(100vh - 160px)}.page-heading{align-items:flex-start;padding:19px 0 12px}.page-heading h1{font-size:30px}.page-heading p{font-size:11px}.overview-shortcuts{grid-template-columns:1fr;gap:8px;padding:15px 0}.workspace-card{min-height:91px;padding:13px}.market-automation{align-items:flex-start;flex-direction:column;gap:7px;padding:10px}.market-automation .paper-automation{width:100%}.market-automation .auto-paper-note{margin:0}.paper-page-controls{padding:11px}.analysis-method{padding:12px}.analysis-steps{grid-template-columns:1fr 1fr;gap:6px}.analysis-steps article{padding:8px}.footer{margin-top:15px}}
+    @media(prefers-reduced-motion:reduce){.app-page.is-active{animation:none}}
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#090a0f;--panel:#0f1a1c;--panel2:#0c1417;--line:#243332;--ink:#d3f9ec;--muted:#7d8783;--soft:#aab8b1;--mint:#72f6ce;--rose:#feafb2;--amber:#f3cc87;--khaki:#bec09b;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Inter Tight",Inter,ui-sans-serif,system-ui,sans-serif}
+    html,body{min-height:100%;background:radial-gradient(circle at 90% 0,#0e2a28 0,transparent 30%),var(--bg);color:var(--ink);font-family:var(--sans)}body{font-size:14px;line-height:1.45}button,input,select{font:inherit}.shell{width:min(100%,560px);margin:0 auto}.topbar{position:sticky;top:0;z-index:8;width:100%;height:54px;min-height:54px;padding:0 17px;border-bottom:1px solid #1d2b2b;background:#090d0feF;backdrop-filter:blur(16px)}.wordmark{font:500 11px var(--mono);letter-spacing:.16em;color:var(--ink)}.wordmark span{color:var(--mint)}.top-meta{margin-left:auto}.mode{padding:6px 9px;border:1px solid #29423c;border-radius:99px;background:#0d1717;color:#a8c8bc;font:9px var(--mono);letter-spacing:.06em}.mode-dot{background:var(--mint)}.top-actions{display:none}.shell main{max-width:560px;margin:auto;padding:0 16px calc(90px + env(safe-area-inset-bottom))}.app-page{min-height:calc(100dvh - 145px);padding-bottom:14px}.app-page[hidden]{display:none!important}.app-page.is-active{animation:page-enter .22s ease-out both}@keyframes page-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    .rail{position:fixed;inset:auto auto 0 50%;z-index:20;display:block;width:min(100%,560px);height:calc(64px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);transform:translateX(-50%);border:0;border-top:1px solid #233331;background:#091012ed;backdrop-filter:blur(18px)}.rail-brand,.rail-end{display:none}.rail-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;width:100%;height:63px;margin:0}.rail-nav a{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;width:auto;height:100%;padding:4px 1px;border:0;border-radius:0;color:#75817c;text-decoration:none}.rail-nav a.active{color:var(--mint);background:transparent}.rail-nav a.active:before{position:absolute;top:0;left:27%;right:27%;height:2px;border-radius:0 0 3px 3px;background:var(--mint);box-shadow:0 0 11px #72f6ceaa;content:""}.rail-nav svg{width:17px;height:17px}.rail-label{font:8px var(--mono);letter-spacing:.03em}
+    .page-heading{align-items:flex-start;padding:25px 0 14px;border-bottom:0}.page-kicker,.eyebrow,.micro-label{color:var(--muted);font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase}.page-heading h1,.hero h1{margin:5px 0;font-size:clamp(34px,10vw,40px);font-weight:300;line-height:1.02;letter-spacing:-.055em;color:var(--ink)}.page-heading p,.hero-copy>p{margin:4px 0 0;color:var(--muted);font-size:13px}.panel,.market-desk,.journal-panel,.analysis-method,.advanced-controls,.paper-page-controls,.hero-card,.workspace-card,.home-card,.live-home-card,.home-tile,.scan-row,.watch-row,.signal-row,.research-card{border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#0f1a1c,#0c1417)}.panel-head{padding:15px 16px 12px;border-color:#1e2d2c}.panel-title,.analysis-method h2{font-size:14px}.panel-sub{font:8px var(--mono);color:var(--muted)}.section-kicker{margin:18px 0 9px;color:var(--muted);font:9px var(--mono);letter-spacing:.15em;text-transform:uppercase}.footer{display:grid;gap:6px;padding:15px 3px 4px;margin:17px 0 0;border-color:#1c2b29;color:#87918d;font:9px/1.55 var(--mono);letter-spacing:0}.footer span:first-child,.footer span:last-child{display:none}.footer span:nth-child(2){text-align:center}
+    .home-top{padding:22px 0 12px}.home-top h1{margin:7px 0 0;font-size:38px}.home-status{display:flex;align-items:center;gap:6px;color:var(--mint);font:9px var(--mono);text-transform:uppercase;letter-spacing:.08em}.home-status:before{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;content:""}.live-home-card{position:relative;display:block;min-height:205px;padding:16px;text-decoration:none;transition:transform .16s,border-color .16s}.live-home-card:active,.home-card:active,.workspace-card:active{transform:scale(.99);border-color:var(--mint)}.live-home-card:before,.live-home-card:after{position:absolute;width:12px;height:12px;border-color:var(--mint);content:""}.live-home-card:before{top:0;left:0;border-top:1px solid;border-left:1px solid;border-radius:20px 0 0}.live-home-card:after{right:0;bottom:0;border-right:1px solid;border-bottom:1px solid;border-radius:0 0 20px}.home-card-top,.home-card-foot{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:8px var(--mono);letter-spacing:.09em;text-transform:uppercase}.home-card-top strong{color:var(--mint);font-weight:400}.home-price{display:block;margin:11px 0 1px;color:var(--mint);font:500 clamp(30px,8vw,38px) var(--mono);letter-spacing:-.06em}.home-sparkline{display:block;width:100%;height:73px;margin:3px 0 4px}.home-sparkline path{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.home-sparkline circle{fill:var(--amber)}.home-card-foot{font-size:8px}.home-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.home-tile{display:block;min-height:96px;padding:12px 10px;text-decoration:none}.home-tile-label{display:block;color:var(--muted);font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase}.home-tile-value{display:block;margin:8px 0 3px;color:var(--amber);font:500 15px/1.2 var(--mono);overflow-wrap:anywhere}.home-tile-value[data-side="long"],.home-tile-value[data-side="short"]{color:var(--mint)}.home-tile-hint{display:block;color:var(--muted);font:8px var(--mono)}.home-card{display:block;padding:13px 15px;margin:9px 0;text-decoration:none}.home-card-head{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:8px var(--mono);letter-spacing:.11em;text-transform:uppercase}.home-card-head strong{color:var(--mint);font-weight:400}.home-latest{margin-top:9px;color:var(--soft);font-size:12px}.home-latest small{display:block;margin-top:3px;color:var(--muted);font:9px var(--mono)}.timeframe-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.timeframe-chip{padding:5px 7px;border:1px solid var(--line);border-radius:99px;color:var(--amber);font:8px var(--mono);text-transform:uppercase}.timeframe-chip[data-side="long"],.timeframe-chip[data-side="short"]{color:var(--mint)}.watchlist{display:grid;gap:6px;margin-top:10px}.watch-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;width:100%;padding:9px 10px;color:var(--ink);text-align:left;cursor:pointer}.watch-row span:first-child{font:10px var(--mono)}.watch-row span:last-child{color:var(--mint);font:10px var(--mono)}
+    .bottom-nav-spacer{height:calc(70px + env(safe-area-inset-bottom))}.market-desk{overflow:hidden}.market-controls{grid-template-columns:1fr 1fr;gap:8px;padding:10px}.market-controls .asset-tabs{grid-column:1/-1}.asset-tab{flex:1;min-height:34px;border-color:var(--line);border-radius:99px;background:#0b1315;color:var(--muted);font:9px var(--mono)}.asset-tab.active{border-color:var(--mint);background:var(--mint);color:#07120f}.market-controls label{font:8px var(--mono);color:var(--muted)}.market-controls select,.market-controls input{height:36px;border-color:#29403c;border-radius:9px;background:#091012;color:var(--ink);font:10px var(--mono)}.market-refresh,.paper-open,.journal-clear,.learn-now,.btc-refresh{min-height:35px;border:1px solid #35554c;border-radius:99px;background:#11211e;color:var(--mint);font:9px var(--mono)}.market-refresh{grid-column:1/-1}.favorites-row{display:block;padding:9px 10px;color:var(--muted);font:8px var(--mono)}#market-favorites{margin:7px 0}.favorites-row button{border-radius:99px;border-color:var(--line);color:var(--soft);font:8px var(--mono)}.market-layout{grid-template-columns:1fr;padding:10px}.market-chart-panel,.plan-panel{border-color:var(--line);border-radius:17px;background:#0b1315}.market-chart-head{padding:12px 14px}.market-chart-head h3{color:var(--ink);font-weight:400}.live-price strong{font:500 20px var(--mono);color:var(--mint)}.market-chart{height:350px;min-height:290px}.market-chart-wrap{min-height:280px}.market-foot{display:grid;gap:4px;padding:9px 11px;color:var(--muted);font:8px var(--mono)}.chart-legend{gap:10px;padding:4px 12px 13px;color:var(--muted);font:8px var(--mono)}.legend-dot.gold{background:var(--khaki)}.legend-dot.live{background:var(--amber)}.plan-panel{padding:14px;margin:0 10px 10px}.plan-top h3{font-size:19px;font-weight:400}.plan-bias{border-radius:99px;font:8px var(--mono)}.plan-levels{gap:7px}.plan-levels>div{padding:9px;border:1px solid #1c2d2b;border-radius:11px;background:#0a1214}.plan-levels span{font:8px var(--mono);color:var(--muted)}.plan-levels strong{font:10px var(--mono);color:var(--ink)}.plan-explanation{color:#a3b0aa;font-size:11px}.market-automation{margin:0 10px 12px;padding:11px;border:1px solid var(--line);border-radius:13px}.auto-paper-toggle,.healing-toggle{font:9px var(--mono);color:var(--soft)}.auto-paper-status,.learning-status,.self-heal-status{border-radius:99px;font:8px var(--mono)}
+    .signal-summary{margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#101b1c,#0b1315)}.scenario-map{padding:0;border:0;background:transparent}.scenario-map header{align-items:center;color:var(--ink);font-size:11px}.scenario-map header span{font:9px var(--mono)}.indicator-readout{grid-template-columns:1fr;gap:6px}.indicator-readout span{padding:9px 10px;border-radius:11px;font:9px var(--mono)}.scenario-map p{font-size:10px}.analysis-method{padding:15px;border-radius:17px}.analysis-method>p{font-size:10px}.analysis-steps{grid-template-columns:1fr 1fr;gap:7px}.analysis-steps article{border-color:var(--line);border-radius:11px;background:#0b1315}.analysis-controls{padding:11px;border-radius:17px}.analysis-controls .market-filters,.analysis-controls .plan-advanced{border-color:var(--line)}.plan-advanced>summary,.market-filters>summary{padding:12px 4px;color:var(--soft);font:9px var(--mono)}.plan-advanced-content{padding:0}.plan-settings{grid-template-columns:1fr 1fr 1fr}.plan-settings label{font:8px var(--mono)}.indicator-picker label{font:8px var(--mono)}.paper-automation{margin:12px 0}.signal-feed{display:grid;gap:6px;margin-top:10px}.signal-row{padding:10px 12px;border-radius:12px}.signal-row strong{font:10px var(--mono)}.signal-row small{display:block;margin-top:4px;color:var(--muted);font:8px var(--mono)}
+    .scan-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:17px 0 8px;color:var(--muted);font:8px var(--mono);letter-spacing:.13em;text-transform:uppercase}.scan-head strong{color:var(--mint);font-weight:400}.scan-list{display:grid;gap:6px}.scan-row{display:grid;grid-template-columns:45px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:10px;border-radius:13px;color:var(--ink);text-align:left;cursor:pointer}.scan-row:active{border-color:var(--mint)}.scan-interval{font:500 10px var(--mono)}.scan-detail{display:grid;gap:4px;color:var(--muted);font:8px var(--mono)}.scan-bar{display:flex;gap:3px}.scan-bar i{display:block;width:13px;height:5px;border-radius:2px;background:#1d2928}.scan-bar i.on{background:var(--amber)}.scan-row[data-side="long"] .scan-bar i.on{background:var(--mint)}.scan-row[data-side="short"] .scan-bar i.on{background:var(--rose)}.scan-state{color:var(--amber);font:8px var(--mono);text-align:right}.scan-row[data-side="long"] .scan-state{color:var(--mint)}.scan-row[data-side="short"] .scan-state{color:var(--rose)}.scan-note,.feed-note{margin:8px 0;color:var(--muted);font:9px/1.5 var(--mono)}.feed-note{padding:12px;border:1px solid var(--line);border-radius:13px;background:#0b1315}.feed-note strong{display:block;margin:4px 0;color:var(--amber);font:10px var(--mono)}.analyzer-tools{margin-top:18px}.research-card{padding:13px;border-radius:16px}.learning-panel{padding:12px;border:1px solid var(--line);border-radius:15px;background:#0b1315}.learning-head h3{font:12px var(--sans)}.learning-head p,.learning-note{font:9px var(--sans);color:var(--muted)}.learning-metrics{gap:7px}.learning-metrics article{border-color:var(--line);border-radius:10px;background:#0a1113}.learning-metrics span,.learning-metrics strong{font-family:var(--mono)}.history-replay{margin:10px 0;padding:11px;border-radius:14px;border-color:#594d35;background:#131510}.history-replay summary{color:var(--amber);font:9px var(--mono)}.history-stats article{border-color:var(--line);border-radius:8px}
+    .paper-page-controls,.journal-panel{padding:12px;border-radius:17px}.paper-page-controls h2{font-size:12px;font-weight:500}.risk-settings{grid-template-columns:1fr;gap:8px;border-color:var(--line);border-radius:12px}.risk-settings label{font:8px var(--mono)}.risk-settings input{height:35px;border-radius:8px}.paper-open{width:100%}.journal-panel{padding:0;overflow:hidden}.journal-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}.journal-stats article{padding:9px;border:1px solid #1c2d2b;border-radius:10px;background:#0a1214}.journal-stats article span{color:var(--muted);font:8px var(--mono)}.journal-stats article strong{font:13px var(--mono);color:var(--ink)}.robot-performance{margin:10px;padding:10px;border-radius:12px}.robot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.equity-wrap{padding:10px;border:1px solid var(--line);border-radius:13px;background:#0a1214}.equity-wrap svg{display:block;width:100%;height:82px}.equity-wrap path{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.journal-list{display:grid;gap:6px;padding:8px}.journal-row{padding:10px;border:1px solid var(--line);border-radius:12px;background:#0a1214}.journal-row strong{font:9px var(--mono)}.journal-footnote{color:var(--muted);font-size:9px}.journal-clear{padding:6px 9px}.engine-state[hidden]{display:block!important}.engine-state{display:block!important;position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important}.app-dialog{border-color:var(--line);border-radius:18px;background:#101a1c}.app-dialog h2{font-weight:400}.app-dialog p{font-size:11px}.app-dialog button,.signal-mode-field select{border-radius:9px}
+    @media(min-width:700px){.topbar{margin-top:12px;border:1px solid #1d2b2b;border-radius:16px}.shell main{padding-top:8px}.rail{bottom:14px;border:1px solid #2a3a37;border-radius:18px;height:68px;padding-bottom:0}.rail-nav{height:67px}.bottom-nav-spacer{height:76px}.page-heading{padding-top:32px}.market-chart{height:390px}}
+    @media(max-width:390px){.shell main{padding-left:12px;padding-right:12px}.home-tiles{gap:6px}.home-tile{padding:10px 8px}.home-tile-value{font-size:13px}.plan-settings{grid-template-columns:1fr 1fr}.plan-settings label:last-child{grid-column:1/-1}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+  </style>
+  <style>
+    .top-actions{display:flex;gap:5px}.top-actions button{min-height:29px;padding:5px 7px;border-color:#29403c;border-radius:8px;background:#0d1717;color:var(--soft);font:8px var(--mono)}
+    .home-status{color:var(--amber)}
+    @media(max-width:480px){.market-chart-head{align-items:flex-start;gap:8px}.market-chart-head>div:last-child{text-align:right}.live-price strong{font-size:17px}.market-chart-wrap{min-height:245px}.market-chart{height:270px;min-height:250px}.chart-legend{flex-wrap:wrap;row-gap:6px}.chart-credit{margin-left:auto}}
+    @media(min-width:700px){.shell{width:min(100%,760px)}.shell main{max-width:760px}}
+    @media(min-width:900px){.shell{width:min(100%,1000px)}.shell main{max-width:1000px;padding-inline:32px}.topbar{padding-inline:32px}.rail{width:min(100%,760px);height:72px;padding-bottom:0}.rail-nav{height:71px}.rail-nav a{gap:5px}.rail-nav svg{width:19px;height:19px}.rail-label{font-size:9px}.page-heading h1{font-size:52px}.page-heading p{font-size:14px}.market-chart{height:420px}.market-chart-wrap{min-height:360px}#timeframe-scan{grid-template-columns:repeat(2,minmax(0,1fr))}#home-page{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-content:start}#home-page>.home-top{grid-column:1/-1}#home-page>.live-home-card{grid-column:1;grid-row:2/4;min-height:100%}#home-page>.home-tiles{grid-column:2;grid-row:2}#home-page>.home-card:nth-child(4){grid-column:2;grid-row:3}#home-page>.home-card:nth-child(5){grid-column:1;grid-row:4}#home-page>section.home-card{grid-column:2;grid-row:4}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <aside class="rail" aria-label="Page navigation">
-    <a class="rail-brand" href="#view-market" data-view-link="market" aria-label="Aurelia Lab · Market Desk" title="Aurelia Market Desk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 12 4l8 14M7 13h10M9.5 18h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <nav class="rail-nav" aria-label="Tools">
-      <a class="active" href="#view-market" data-view-link="market" aria-label="Market Desk. Live crypto and forex quotes, signals, and paper scenarios." aria-current="page" title="Market Desk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="1"/></svg><span class="rail-tooltip"><span class="peek-kicker">LIVE MARKETS</span><strong class="peek-title">Market Desk</strong><span class="peek-value"><b data-peek-value="market">—</b><span data-peek-unit="market">BTCUSD</span></span><small class="peek-meta" data-peek-meta="market">Waiting for live quote and signal</small><span class="peek-hint">Open market desk</span></span></a>
-      <a href="#view-journal" data-view-link="journal" aria-label="Paper Journal. Saved practice trades and automatic-paper results." title="Paper Journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h13v16H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/><path d="M7 4v16m4-11h5m-5 4h5"/></svg><span class="rail-tooltip"><span class="peek-kicker">LOCAL PRACTICE</span><strong class="peek-title">Paper Journal</strong><span class="peek-value"><b data-peek-value="journal">0</b><span data-peek-unit="journal">open</span></span><small class="peek-meta" data-peek-meta="journal">Saved trades · win rate —</small><span class="peek-hint">Open paper journal</span></span></a>
-      <a href="#view-strategy" data-view-link="strategy" aria-label="Strategy Lab. Advanced signal controls and adaptive historical checks." title="Strategy Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h9m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg><span class="rail-tooltip"><span class="peek-kicker">SIGNAL SETTINGS</span><strong class="peek-title">Strategy Lab</strong><span class="peek-value"><b data-peek-value="strategy">BASELINE</b><span data-peek-unit="strategy">model</span></span><small class="peek-meta" data-peek-meta="strategy">EMA and confirmation settings</small><span class="peek-hint">Open strategy lab</span></span></a>
-      <a href="#view-replay" data-view-link="replay" aria-label="EMA and ATR Replay. Historical candle replay for the selected market." title="EMA / ATR Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><span class="rail-tooltip"><span class="peek-kicker">HISTORICAL SIMULATION</span><strong class="peek-title">EMA / ATR Replay</strong><span class="peek-value"><b data-peek-value="replay">—</b><span data-peek-unit="replay">closed</span></span><small class="peek-meta" data-peek-meta="replay">Win rate — · average —</small><span class="peek-hint">Open replay results</span></span></a>
-      <a href="#view-research" data-view-link="research" aria-label="Gold Research. Historical gold backtest, capital curve, and method." title="Gold Research"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7"/><path d="m5 7 4-3 4 5 6-4"/></svg><span class="rail-tooltip"><span class="peek-kicker">GOLD · HOLDOUT</span><strong class="peek-title">Gold Research</strong><span class="peek-value"><b data-peek-value="research">—</b><span data-peek-unit="research">return</span></span><small class="peek-meta" data-peek-meta="research">Relative edge — · drawdown —</small><span class="peek-hint">Open gold research</span></span></a>
-    </nav>
-    <a class="rail-end" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer" aria-label="Open project source" title="Project source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.2-.4-4 1.5a13.7 13.7 0 0 0-7.3 0C4.6 1.1 3.4 1.5 3.4 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 2 8.7c0 5.2 3.1 6.4 6.1 6.7a3.4 3.4 0 0 0-.9 2.7V22"/></svg></a>
-  </aside>
+  <nav class="rail" aria-label="Page navigation">
+    <div class="rail-nav">
+      <a class="active" href="#home" data-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="rail-label">Home</span></a>
+      <a href="#chart" data-page="chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="1"/></svg><span class="rail-label">Chart</span></a>
+      <a href="#signals" data-page="signals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l3-4 3 2 4-7"/><circle cx="17" cy="6" r="2"/></svg><span class="rail-label">Signals</span></a>
+      <a href="#analyzer" data-page="analyzer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h3"/></svg><span class="rail-label">Analyzer</span></a>
+      <a href="#journal" data-page="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3zm1 0v6h8V3M8 14h8M8 18h5"/></svg><span class="rail-label">Journal</span></a>
+    </div>
+  </nav>
   <div class="shell">
     <header class="topbar">
-      <div class="wordmark">Aurelia <span>/</span> Crypto Manager</div>
-      <div class="top-meta"><span class="mode"><i class="mode-dot"></i> Research mode</span><span id="updated">LOADING SNAPSHOT</span></div>
-      <div class="top-actions"><button id="install-app" type="button">Install</button><button id="settings-open" type="button" aria-haspopup="dialog" aria-controls="notification-settings">Settings</button><button id="refresh-live" type="button">Refresh</button></div>
+      <a class="wordmark" href="#home" data-page="home">AURELIA</a>
+      <div class="top-meta"><span class="mode"><i class="mode-dot"></i> Paper analysis only</span></div>
+      <div class="top-actions"><button id="install-app" type="button">Install app</button><button id="settings-open" type="button" aria-haspopup="dialog" aria-controls="notification-settings">Settings</button></div>
     </header>
-    <main id="workspace">
-      <section class="app-view" id="view-market" data-view="market" aria-labelledby="market-view-title">
-        <header class="view-heading">
-          <div><div class="eyebrow">AURELIA / LIVE MARKETS</div><h1 id="market-view-title">Crypto Manager</h1><p>Live market context, closed-candle signals, and a paper-only position pulse in one workspace. No real orders are placed.</p></div>
-          <div class="view-stamp">READ ONLY<br>NO LIVE ORDERS</div>
-        </header>
-        <div class="choppy-alert" id="choppy-alert" role="status" aria-live="polite" aria-atomic="true" hidden>
-          <span class="choppy-alert-icon" aria-hidden="true">!</span>
-          <div><strong class="choppy-alert-title" id="choppy-alert-title">CHOPPY CONDITIONS</strong><p class="choppy-alert-copy" id="choppy-alert-copy"></p></div>
+    <main>
+      <section class="app-page is-active" id="home-page" data-page="home" aria-labelledby="home-title">
+        <header class="home-top"><div class="home-status">Paper only · no broker connection</div><h1 id="home-title">Crypto Manager</h1></header>
+        <a class="live-home-card" href="#chart" data-page="chart" aria-label="Open live chart">
+          <div class="home-card-top"><span id="home-market-label">Loading selected market</span><strong>Live chart ›</strong></div>
+          <strong class="home-price" id="home-price">—</strong>
+          <svg class="home-sparkline" id="home-sparkline" viewBox="0 0 320 72" role="img" aria-label="Recent closed candle prices"><path id="home-sparkline-path" d=""></path><circle id="home-sparkline-dot" cx="0" cy="0" r="3"></circle></svg>
+          <div class="home-card-foot"><span>BiQuote · <span id="home-age">Waiting for quote</span></span><span id="home-signal-lean">WAIT</span></div>
+        </a>
+        <div class="home-tiles" aria-label="Current signal and paper results">
+          <a class="home-tile" href="#signals" data-page="signals"><span class="home-tile-label">Signal posture</span><strong class="home-tile-value" id="home-posture">WAIT</strong><span class="home-tile-hint" id="home-mode-hint">Current mode</span></a>
+          <a class="home-tile" href="#signals" data-page="signals"><span class="home-tile-label">Confirmations</span><strong class="home-tile-value" id="home-confirmations">—</strong><span class="home-tile-hint">Selected checks</span></a>
+          <a class="home-tile" href="#journal" data-page="journal"><span class="home-tile-label">Paper net R</span><strong class="home-tile-value" id="home-net-r">0.00R</strong><span class="home-tile-hint" id="home-open-count">0 open</span></a>
         </div>
-        <section class="manager-pulse" aria-label="Crypto manager pulse">
-          <article class="pulse-card"><span>Selected market</span><strong id="manager-symbol">BTCUSD</strong><small id="manager-feed">Connecting to live feed</small></article>
-          <article class="pulse-card" id="manager-signal-card" data-tone="watch"><span>Signal posture</span><strong id="manager-signal">WAIT</strong><small id="manager-signal-note">Closed-candle analysis</small></article>
-          <article class="pulse-card" id="manager-quorum-card" data-tone="watch"><span>BTC · 5m quorum</span><strong id="manager-quorum">BUILDING</strong><small id="manager-quorum-note">Weighted agreement</small></article>
-          <article class="pulse-card"><span>Paper book</span><strong id="manager-paper-open">0 open</strong><small id="manager-paper-note">Local practice only</small></article>
-        </section>
-        <section class="timeframe-overview" aria-labelledby="timeframe-overview-title">
-          <header class="timeframe-overview-head"><div><h2 id="timeframe-overview-title">All-timeframe scan</h2><p>Independent closed-candle analysis · select a card to focus the chart</p></div><span class="timeframe-scan-status" id="timeframe-scan-status">SCANNING ALL TIMEFRAMES</span></header>
-          <div class="timeframe-grid" id="timeframe-grid" aria-label="Independent analysis for each timeframe"></div>
-        </section>
-        <section class="quorum-panel" aria-labelledby="quorum-title" aria-live="polite">
-          <div class="quorum-copy"><div class="eyebrow">BTCUSD / 5-MINUTE CLOSED CANDLES</div><h2 id="quorum-title">Market quorum</h2><p id="quorum-note">A single direction appears only when weighted model agreement clears 50%. This is paper analysis, not a probability or an order.</p></div>
-          <div class="quorum-result" id="quorum-result" data-side="none"><span id="quorum-status">STARTING</span><strong id="quorum-direction">WAIT</strong><small id="quorum-support">Waiting for closed candles</small></div>
-        </section>
-        <div class="section-kicker market-context" id="market-desk"><span>Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
+        <a class="home-card" href="#signals" data-page="signals"><div class="home-card-head"><span>Current signal</span><strong>Signals ›</strong></div><div class="home-latest"><span id="home-latest">Waiting for closed-candle analysis.</span><small id="home-latest-meta">—</small></div></a>
+        <a class="home-card" href="#analyzer" data-page="analyzer"><div class="home-card-head"><span>Market analyzer</span><strong>Analyzer ›</strong></div><div class="timeframe-chips" id="home-timeframe-chips"><span class="timeframe-chip">Scan loading</span></div></a>
+        <section class="home-card" aria-labelledby="watchlist-title"><div class="home-card-head"><span id="watchlist-title">Saved crypto watchlist</span><a href="#chart" data-page="chart">Open chart</a></div><div class="watchlist" id="home-watchlist"><div class="scan-note">Loading saved crypto favorites.</div></div></section>
+      </section>
+      <section class="app-page" id="chart-page" data-page="chart" aria-labelledby="market-page-title" hidden>
+        <header class="page-heading"><div><div class="page-kicker">Live market</div><h1 id="market-page-title">Chart</h1><p>Live quotes and closed-candle history from the selected market feed.</p></div></header>
+      <div class="section-kicker" id="market-desk"><span>Live markets</span><span id="market-universe">Loading active instruments</span></div>
       <section class="market-desk" aria-labelledby="market-title">
-        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Selected instrument</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
+        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Market desk</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
         <div class="market-controls">
           <div class="asset-tabs" role="tablist" aria-label="Asset class"><button class="asset-tab active" type="button" data-asset="Crypto" role="tab" aria-selected="true">Crypto <b id="crypto-count">—</b></button><button class="asset-tab" type="button" data-asset="Forex" role="tab" aria-selected="false">Forex <b id="forex-count">—</b></button></div>
-          <label>Subcategory<select id="asset-category"></select></label>
-          <label class="market-search">Search<input id="asset-search" type="search" placeholder="Name or symbol" autocomplete="off"></label>
           <label>Instrument<select id="asset-symbol" aria-label="Choose instrument"></select></label>
-          <label>Interval<select id="market-interval"><option value="1m">1 minute · live</option><option value="5m" selected>5 minutes · live</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
-          <button class="market-refresh" id="market-refresh" type="button">Refresh analysis</button>
+          <label>Interval<select id="market-interval"><option value="1m">1 minute</option><option value="5m" selected>5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
+          <button class="market-refresh" id="market-refresh" type="button">Refresh</button>
         </div>
-        <div class="market-layout">
+        <div class="favorites-row"><span>Favorites</span><div id="market-favorites" role="group" aria-label="Favorite markets"></div><button id="market-favorite-toggle" type="button" aria-pressed="false">☆ Add current</button></div>
+        <details class="market-filters"><summary>Filter and search instruments</summary><div class="market-filter-fields"><label>Subcategory<select id="asset-category"></select></label><label class="market-search">Search<input id="asset-search" type="search" placeholder="Name or symbol" autocomplete="off"></label></div></details>
+          <div class="market-layout">
           <article class="market-chart-panel" aria-labelledby="instrument-title">
             <header class="market-chart-head"><div><h3 id="instrument-title">BTCUSD</h3><p id="instrument-meta">Waiting for live candles</p></div><div class="live-price"><span>LIVE MID</span><strong id="market-price">—</strong><small id="market-price-meta">No quote yet</small></div></header>
-            <div class="market-chart-wrap"><svg id="market-chart" class="market-chart" viewBox="0 0 960 390" role="img" aria-label="Recent candles with live quote and risk levels"></svg><div class="market-chart-empty" id="market-chart-empty">Select an active instrument to load market data.</div></div>
-            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Live forming candle · signal waits for close</span></div>
+            <div class="market-chart-wrap"><div id="market-chart" class="market-chart" role="img" aria-label="Recent closed candles and the current market price"></div><div class="market-chart-empty" id="market-chart-empty">Select an active instrument to load market data.</div></div>
+            <div class="chart-legend"><span><i class="legend-dot"></i>Up candle</span><span><i class="legend-dot gold"></i>Down candle</span><span><i class="legend-dot live"></i>Current quote · signal waits for candle close</span><span id="current-signal-legend" hidden></span><a class="chart-credit" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charting by TradingView</a></div>
           </article>
-          <aside class="plan-panel" aria-labelledby="plan-title" aria-live="polite">
-            <div class="plan-top"><div><span class="micro-label">Current signal · updates automatically</span><h3 id="plan-title">Reading trend alignment</h3></div><span id="plan-bias" class="plan-bias" data-side="none">WAIT</span></div>
-            <p class="plan-explanation" id="plan-explanation">Analysis uses closed candles. No setup is shown until the feed and indicators are ready.</p>
-            <div class="plan-levels"><div><span>Reference price</span><strong id="plan-entry">—</strong></div><div><span>Stop level</span><strong id="plan-stop">—</strong></div><div><span>Target level</span><strong id="plan-target">—</strong></div><div><span>Risk / reward</span><strong id="plan-rr">—</strong></div></div>
-            <div class="paper-automation"><label class="auto-paper-toggle"><input id="auto-paper-toggle" type="checkbox">Auto paper entries</label><span class="auto-paper-status" id="auto-paper-status" data-state="off">AUTO PAPER OFF</span></div>
-            <button class="paper-open" id="paper-open" type="button" disabled>Log paper trade</button>
-            <p class="paper-note auto-paper-note">Trend mode needs at least two-thirds of selected confirmations and paper-enters after a breakout closes beyond the prior candle high/low. Strict mode needs every selected confirmation and a fresh EMA crossover. Each entry is recorded once; no real orders are sent.</p>
-          </aside>
         </div>
         <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span></div>
       </section>
+        <a class="history-results-link" href="#signals" data-page="signals">Review current signal ›</a>
       </section>
-      <section class="app-view tool-section" id="view-strategy" data-view="strategy" aria-labelledby="strategy-view-title">
-        <details class="tool-drawer" id="strategy-drawer"><summary><span class="drawer-title"><strong>Strategy Lab</strong><small id="drawer-strategy-summary">Controls, signal context, and adaptive tests · paper analysis only</small></span></summary><div class="tool-drawer-content">
-        <header class="view-heading compact"><div><div class="eyebrow">OPTIONAL MARKET RESEARCH</div><h1 id="strategy-view-title">Strategy Lab</h1><p>Advanced signal controls, indicator context, and adaptive historical checks. Settings affect paper analysis only.</p></div><span class="view-stamp">CLOSED-CANDLE TESTS<br>NO LIVE ORDERS</span></header>
-        <section class="market-desk" aria-label="Advanced signal controls and adaptive learning">
-          <details class="plan-advanced"><summary>Setup controls and scenario details</summary><div class="plan-advanced-content"><div class="plan-settings"><label>Analyze<select id="analysis-direction"><option value="auto">Follow signal</option><option value="long">Long scenario</option><option value="short">Short scenario</option></select></label><label>Stop distance<input id="risk-atr" type="number" min="0.5" max="5" step="0.1" value="1.5"><small>× ATR(14)</small></label><label>Target distance<input id="risk-reward" type="number" min="1" max="5" step="0.25" value="2"><small>× risk (R)</small></label></div>
-            <fieldset class="indicator-picker"><legend>Trend needs 2/3 confirmations · Strict needs all + EMA cross</legend><label><input id="indicator-macd" type="checkbox" checked>MACD</label><label><input id="indicator-rsi" type="checkbox">RSI 14</label><label><input id="indicator-higher" type="checkbox" checked>Higher timeframe</label><label><input id="indicator-bollinger" type="checkbox">Bollinger</label></fieldset>
-            <section class="scenario-map" aria-label="Step-by-step market scenarios"><header><strong>Scenario map</strong><span id="scenario-confluence">Waiting for closed candles</span></header><div class="indicator-readout"><span id="indicator-read-ema">Waiting for closed candles</span><span id="indicator-read-macd">Waiting for closed candles</span><span id="indicator-read-rsi">Waiting for closed candles</span><span id="indicator-read-higher">Waiting for closed candles</span><span id="indicator-read-bollinger">Waiting for closed candles</span></div><p id="scenario-trigger">Waiting for the latest closed candle.</p><p id="scenario-candle">A future candle path is not knowable; this panel shows trigger-based scenarios.</p><p id="scenario-levels">Entry, stop, and target levels appear when the quote and analysis are ready.</p></section></div></details>
-          <details class="learning-disclosure"><summary>Adaptive learning lab <small>Optional historical checks; never an assurance of future results</small></summary><section class="learning-panel" aria-labelledby="learning-title"><header class="learning-head"><div><h3 id="learning-title">Adaptive learning lab</h3><p>Tests entry filters, stop distance, and target distance on closed history.</p></div><button class="learn-now" id="learn-now" type="button" disabled>Learn / refresh model</button></header><div class="learning-toolbar"><label class="healing-toggle"><input id="self-heal-toggle" type="checkbox" checked>Self-healing recovery</label><span class="self-heal-status" id="self-heal-status" data-state="on">SELF-HEAL ON · MONITORING</span><span class="learning-status" id="learning-status" data-state="fallback">BASELINE ACTIVE</span></div><p class="learning-message" id="learning-message">Load a market to test entry, stop, and target settings on historical candles.</p><p class="learning-params" id="learning-params">EMA 8/34 cross · stop 1.5× ATR(14) · target 2R</p><div class="learning-metrics"><article><span>Validation window</span><strong id="learning-validation">Waiting for candles</strong></article><article><span>Final unseen test</span><strong id="learning-test">Waiting for candles</strong></article><article><span>Paper feedback</span><strong id="learning-feedback">No paper feedback for this candidate yet</strong></article></div><p class="learning-note" id="learning-window">Waiting for historical candles</p><p class="learning-note">Learning stays in this browser. It recalibrates when a new closed candle arrives, keeps the final test out of parameter selection, and never places real orders. Historical results do not guarantee future results.</p></section></details>
+      <section class="app-page" id="signals-page" data-page="signals" aria-labelledby="analysis-page-title" hidden>
+        <header class="page-heading"><div><div class="page-kicker">Closed-candle readout</div><h1 id="analysis-page-title">Signals</h1><p>Trend watch and Strict modes use Aurelia’s existing rules. No model-vote score is shown.</p></div></header>
+        <aside class="plan-panel" aria-labelledby="plan-title" aria-live="polite">
+          <div class="plan-top"><div><span class="micro-label">Paper signal · closed candles only</span><h3 id="plan-title">Reading trend alignment</h3></div><span id="plan-bias" class="plan-bias" data-side="none" data-state="waiting">WAITING</span></div>
+          <p class="plan-explanation" id="plan-explanation">Analysis uses closed candles. No setup is shown until the feed and indicators are ready.</p>
+          <div class="plan-levels"><div><span id="plan-entry-label">Reference price</span><strong id="plan-entry">—</strong></div><div><span id="plan-stop-label">Stop level</span><strong id="plan-stop">—</strong></div><div><span id="plan-target-label">Target level</span><strong id="plan-target">—</strong></div><div><span id="plan-rr-label">Risk / reward</span><strong id="plan-rr">—</strong></div></div>
+        </aside>
+        <div class="market-automation"><div class="paper-automation"><label class="auto-paper-toggle"><input id="auto-paper-toggle" type="checkbox">Auto paper entries</label><span class="auto-paper-status" id="auto-paper-status" data-state="off">AUTO PAPER OFF</span></div><span class="auto-paper-note">At most one open paper position per market. No broker connection.</span></div>
+        <section class="analysis-method" aria-labelledby="analysis-method-title">
+          <h2 id="analysis-method-title">How the current modes work</h2>
+          <p id="signal-mode-explanation">Trend watch shows aligned direction; Strict waits for a fresh EMA crossover. Both use closed candles and required higher-timeframe alignment.</p>
+          <div class="analysis-steps">
+              <article><b>01 / DATA</b><strong>Closed candles only</strong><span>The forming candle is display-only and cannot trigger analysis.</span></article>
+              <article><b>02 / TREND</b><strong>Two modes</strong><span>Trend uses a two-thirds quorum of selected checks; Strict needs a fresh cross.</span></article>
+              <article><b>03 / FILTER</b><strong>Higher timeframe</strong><span>Higher-timeframe direction and market-quality filters remain part of the engine.</span></article>
+              <article><b>04 / RISK</b><strong>ATR levels</strong><span>Default stop is 1.5× ATR(14), with a 2R target.</span></article>
+          </div>
         </section>
-        </div></details>
+        <section class="advanced-controls analysis-controls" aria-labelledby="advanced-controls-title">
+          <h2 class="advanced-heading" id="advanced-controls-title">Current confirmations and levels</h2>
+          <section class="scenario-map signal-summary" aria-label="Live market analysis details"><header><strong>Selected market readout</strong><span id="scenario-confluence">Waiting for closed candles</span></header><div class="indicator-readout"><span id="indicator-read-ema">Waiting for closed candles</span><span id="indicator-read-macd">Waiting for closed candles</span><span id="indicator-read-rsi">Waiting for closed candles</span><span id="indicator-read-higher">Waiting for closed candles</span><span id="indicator-read-bollinger">Waiting for closed candles</span></div><p id="scenario-trigger">Waiting for the latest closed candle.</p><p id="scenario-candle">Future price paths are unknown; triggers use closed candles only.</p><p id="scenario-levels">Entry, stop, and target levels appear when the quote and analysis are ready.</p></section>
+          <div class="home-card-head"><span>Recent saved paper entries</span><span>From this browser</span></div><div class="signal-feed" id="signal-feed"><div class="scan-note">No saved paper entries yet.</div></div>
+          <details class="plan-advanced"><summary>Signal and risk settings</summary><div class="plan-advanced-content"><div class="plan-settings"><label>Analyze<select id="analysis-direction"><option value="auto">Follow signal</option><option value="long">Long scenario</option><option value="short">Short scenario</option></select></label><label>Stop distance<input id="risk-atr" type="number" min="0.5" max="5" step="0.1" value="1.5"><small>× ATR(14)</small></label><label>Target distance<input id="risk-reward" type="number" min="2" max="5" step="0.25" value="2"><small>× risk (R)</small></label></div><fieldset class="indicator-picker"><legend>Trend uses a confirmation quorum · Strict needs all + EMA cross</legend><label><input id="indicator-macd" type="checkbox" checked>MACD</label><label><input id="indicator-rsi" type="checkbox">RSI 14</label><label><input id="indicator-higher" type="checkbox" checked disabled>Higher timeframe required</label><label><input id="indicator-bollinger" type="checkbox">Bollinger</label></fieldset></div></details>
+        </section>
       </section>
-      <section class="app-view tool-section" id="view-journal" data-view="journal" aria-labelledby="journal-view-title">
-        <details class="tool-drawer" id="journal-drawer"><summary><span class="drawer-title"><strong>Paper Journal</strong><small id="drawer-journal-summary">Saved practice positions and automatic-paper outcomes · local to this browser</small></span></summary><div class="tool-drawer-content">
-        <header class="view-heading compact"><div><div class="eyebrow">LOCAL PAPER ACTIVITY</div><h1 id="journal-view-title">Paper Journal</h1><p>Practice history and automatic-paper outcomes saved in this browser. No real orders are sent.</p></div></header>
+      <section class="app-page" id="journal-page" data-page="journal" aria-labelledby="paper-page-title" hidden>
+        <header class="page-heading"><div><div class="page-kicker">Local paper history</div><h1 id="paper-page-title">Journal</h1><p>Positions and results saved in this browser. No real orders are placed.</p></div></header>
+        <section class="paper-page-controls" aria-labelledby="paper-controls-title">
+          <h2 id="paper-controls-title">Practice controls</h2>
+          <fieldset class="risk-settings"><legend>Paper risk guardrails · no orders</legend><label>Practice balance ($)<input id="paper-account-size" type="number" min="100" max="10000000" step="100" value="10000"></label><label>Risk per position (%)<input id="paper-risk-percent" type="number" min="0.1" max="2" step="0.1" value="0.5"></label><label>Daily loss pause (%)<input id="paper-daily-loss-limit" type="number" min="0.5" max="10" step="0.5" value="2"></label></fieldset>
+          <p class="paper-risk-summary" id="paper-risk-summary">Each paper position risks $50.00 at the default 0.5% of a $10,000 practice balance.</p><p class="daily-loss-status" id="daily-loss-status" aria-live="polite">Daily loss guard is ready.</p>
+          <button class="paper-open" id="paper-open" type="button" disabled>Log paper trade</button>
+          <details class="paper-details"><summary>How paper entries work</summary><p class="paper-note auto-paper-note">Trend mode needs aligned confirmations and a breakout close beyond the prior candle high/low. Strict mode needs a fresh confirmed EMA crossover. Every saved entry is a local practice record; no real orders are sent.</p></details>
+        </section>
       <section class="journal-panel" id="paper-journal" aria-labelledby="journal-title">
-        <header class="panel-head journal-head"><div><h2 class="panel-title" id="journal-title">Paper-trade history</h2><span class="panel-sub">Saved in this browser · practice simulation only</span></div><button class="journal-clear" id="journal-clear" type="button">Clear history</button></header>
+        <header class="panel-head journal-head"><div><h2 class="panel-title" id="journal-title">Paper-trade history</h2><span class="panel-sub">Saved in this browser · separate from market signals</span></div><button class="journal-clear" id="journal-clear" type="button">Clear history</button></header>
         <div class="journal-stats" aria-label="Saved paper-trade results"><article><span>Saved closed trades</span><strong id="journal-closed">0</strong></article><article><span>Saved wins</span><strong id="journal-wins">0</strong></article><article><span>Saved losses</span><strong id="journal-losses">0</strong></article><article><span>Saved win rate</span><strong id="journal-rate">—</strong></article><article><span>Simple return sum</span><strong id="journal-pnl">0.00%</strong></article></div>
-        <details class="compact-detail" id="robot-performance"><summary>Automatic paper results <small id="drawer-robot-summary">No automatic exits yet</small></summary><section class="robot-performance" aria-labelledby="robot-performance-title"><header class="robot-performance-head"><h3 id="robot-performance-title">Automatic paper results</h3><span>Manual entries and manual exits excluded</span></header><div class="journal-stats robot-stats" aria-label="Automatic paper-trade performance"><article><span>System exits</span><strong id="robot-closed">0</strong></article><article><span>Robot open</span><strong id="robot-open">0</strong></article><article><span>Manual closes</span><strong id="robot-manual-closed">0</strong></article><article><span>Wins</span><strong id="robot-wins">0</strong></article><article><span>Losses</span><strong id="robot-losses">0</strong></article><article><span>Win rate</span><strong id="robot-rate">—</strong></article><article><span>Average result</span><strong id="robot-average-r">—</strong></article><article><span>Profit factor</span><strong id="robot-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="robot-drawdown">0.00R</strong></article></div><p class="robot-note" id="robot-note">Only automatic stop/target exits count toward the robot win rate. Manual closes are tracked separately.</p></section></details>
-        <details class="compact-detail" id="journal-trades-detail"><summary>Saved paper trades <small id="journal-open-count">0 open positions</small></summary><div class="journal-list-head"><span>Most recent activity</span></div>
+        <div class="equity-wrap" aria-label="Cumulative saved paper results in R"><div class="micro-label">Saved paper equity · R</div><svg id="journal-equity" viewBox="0 0 320 82" role="img" aria-label="Cumulative closed paper results"><path id="journal-equity-path" d=""></path></svg><p class="scan-note" id="journal-equity-note">No closed paper results yet.</p></div>
+        <section class="robot-performance" id="robot-performance" aria-labelledby="robot-performance-title"><header class="robot-performance-head"><h3 id="robot-performance-title">Automatic paper results</h3><span>Manual entries and manual exits excluded</span></header><div class="journal-stats robot-stats" aria-label="Automatic paper-trade performance"><article><span>System exits</span><strong id="robot-closed">0</strong></article><article><span>Robot open</span><strong id="robot-open">0</strong></article><article><span>Manual closes</span><strong id="robot-manual-closed">0</strong></article><article><span>Wins</span><strong id="robot-wins">0</strong></article><article><span>Losses</span><strong id="robot-losses">0</strong></article><article><span>Win rate</span><strong id="robot-rate">—</strong></article><article><span>Average result</span><strong id="robot-average-r">—</strong></article><article><span>Profit factor</span><strong id="robot-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="robot-drawdown">0.00R</strong></article></div><p class="robot-note" id="robot-note">Only automatic stop/target exits count toward the robot win rate. Manual closes are tracked separately.</p></section>
+        <div class="journal-list-head"><span>Saved paper trades</span><span id="journal-open-count">0 open positions</span></div>
         <div class="journal-list" id="journal-list"><div class="journal-empty">No paper trades yet. Analyze an instrument, then choose “Log paper trade” to start a local practice record.</div></div>
-        <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p></details>
-        </section>
-        </div></details>
+        <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p>
       </section>
-      <section class="app-view tool-section" id="view-replay" data-view="replay" aria-labelledby="replay-view-title">
-        <details class="tool-drawer" id="replay-drawer"><summary><span class="drawer-title"><strong>EMA / ATR Replay</strong><small id="drawer-replay-summary">Historical candles · selected market and interval · independent of saved journal</small></span></summary><div class="tool-drawer-content">
-        <header class="view-heading compact"><div><div class="eyebrow">SELECTED MARKET / CLOSED CANDLES</div><h1 id="replay-view-title">EMA / ATR Replay</h1><p>Historical candle simulation using the selected market, interval, confirmations, and signal mode.</p></div></header>
-        <p class="auto-paper-summary history-summary" id="historical-replay-summary">Historical replay: loading available candle history.</p>
-        <div class="tool-compact-grid" aria-label="Historical replay summary"><article><span>Closed trades</span><strong id="history-closed">—</strong></article><article><span>Win rate</span><strong id="history-win-rate">—</strong></article><article><span>Average result</span><strong id="history-average-r">—</strong></article><article><span>Max drawdown</span><strong id="history-drawdown">—</strong></article></div>
-        <details class="history-replay compact-detail" id="historical-replay"><summary class="history-replay-head"><h3>Open replay details</h3><span>Paper simulation</span></summary>
-          <p class="history-replay-context" id="history-replay-context">This replay uses closed candles and the selected signal settings. It does not add trades to your saved journal.</p>
-          <div class="journal-stats history-stats" aria-label="Additional replay outcomes"><article><span>Open trades</span><strong id="history-open">—</strong></article><article><span>Wins</span><strong id="history-wins">—</strong></article><article><span>Losses</span><strong id="history-losses">—</strong></article><article><span>Approx. 95% sample range</span><strong id="history-win-range">—</strong></article><article><span>Profit factor</span><strong id="history-profit-factor">—</strong></article></div>
-          <p class="history-replay-status" id="history-replay-status">Waiting for closed candles.</p><div class="history-replay-list" id="history-replay-list"></div>
-        </details>
       </section>
-        </div></details>
+      <section class="app-page analyzer-page" id="analyzer-page" data-page="analyzer" aria-labelledby="analyzer-title" hidden>
+        <header class="page-heading"><div><div class="page-kicker">Live data · existing rules</div><h1 id="analyzer-title">Analyzer</h1><p>Closed-candle signals and historical replay for the selected market.</p></div></header>
+        <div class="scan-head"><span>All-timeframe scan · <span id="analyzer-symbol">BTCUSD</span></span><strong id="timeframe-scan-status">Waiting for feed</strong></div>
+        <div class="scan-list" id="timeframe-scan"><div class="scan-note">Loading closed candles from BiQuote.</div></div>
+        <p class="scan-note" id="timeframe-scan-note">Each row uses Aurelia’s existing analyzer with that interval’s higher-timeframe candles. Tap a row to open its chart.</p>
+        <aside class="feed-note"><span class="micro-label">External signal feed</span><strong>Goldsky · Not connected</strong><span>Aurelia’s live analysis below uses BiQuote quotes and candles directly.</span></aside>
+        <div class="analyzer-tools">
+        <section class="learning-panel" aria-labelledby="learning-title"><header class="learning-head"><div><h3 id="learning-title">Adaptive learning lab</h3><p>Optional checks on closed history; not evidence of future performance.</p></div><button class="learn-now" id="learn-now" type="button" disabled>Learn / refresh model</button></header><div class="learning-toolbar"><label class="healing-toggle"><input id="self-heal-toggle" type="checkbox" checked>Self-healing recovery</label><span class="self-heal-status" id="self-heal-status" data-state="on">SELF-HEAL ON · MONITORING</span><span class="learning-status" id="learning-status" data-state="fallback">BASELINE ACTIVE</span></div><p class="learning-message" id="learning-message">Load a market to test entry, stop, and target settings on historical candles.</p><p class="learning-params" id="learning-params">EMA 8/34 cross · stop 1.5× ATR(14) · target 2R</p><div class="learning-metrics"><article><span>Validation window</span><strong id="learning-validation">Waiting for candles</strong></article><article><span>Final unseen test</span><strong id="learning-test">Waiting for candles</strong></article><article><span>Paper feedback</span><strong id="learning-feedback">No paper feedback for this candidate yet</strong></article></div><p class="learning-note" id="learning-window">Waiting for historical candles</p></section>
+        <p class="scan-note" id="historical-replay-summary"></p><details id="historical-replay"><summary>Historical candle replay</summary><p id="history-replay-context"></p><div class="journal-stats history-stats"><article><span>Closed</span><strong id="history-closed"></strong></article><article><span>Open</span><strong id="history-open"></strong></article><article><span>Wins / losses</span><strong><span id="history-wins"></span> / <span id="history-losses"></span></strong></article><article><span>Win rate</span><strong id="history-win-rate"></strong></article><article><span>Approx. 95% range</span><strong id="history-win-range"></strong></article><article><span>Average R</span><strong id="history-average-r"></strong></article><article><span>Profit factor</span><strong id="history-profit-factor"></strong></article><article><span>Max drawdown</span><strong id="history-drawdown"></strong></article></div><p id="history-replay-status"></p><div id="history-replay-list"></div></details>
+        </div>
       </section>
-      <section class="app-view tool-section" id="view-research" data-view="research" aria-labelledby="research-view-title">
-        <details class="tool-drawer" id="research-drawer"><summary><span class="drawer-title"><strong>Gold Research</strong><small id="drawer-research-summary">Historical holdout performance and capital path · not a live market signal</small></span></summary><div class="tool-drawer-content">
-        <header class="view-heading compact"><div><div class="eyebrow">GC=F / HISTORICAL STUDY</div><h1 id="research-view-title">Gold Research</h1><p>Out-of-sample results, a normalized capital curve, and the assumptions behind the historical study.</p></div></header>
-      <section class="signal-bar" aria-live="polite">
-        <div class="signal-main"><span class="signal-icon" aria-hidden="true">◎</span><div class="signal-copy"><strong id="verdict">Awaiting the latest backtest snapshot</strong><span id="verdict-note">Historical gold research is shown separately from live market scenarios.</span></div></div>
-        <span class="signal-tag">GOLD HOLDOUT<br>HISTORICAL ONLY</span>
-      </section>
-      <div class="section-kicker" id="performance"><span>02 / Out-of-sample performance</span><span>HOLDOUT WINDOW · <b id="test-period-short">—</b></span></div>
-      <section class="metrics" aria-label="Backtest summary">
-        <article class="metric accent"><div class="metric-label">Strategy / test return</div><div class="metric-value" id="test-return">—</div><div class="metric-meta" id="rule-meta">Rule — / — · — searches</div></article>
-        <article class="metric" id="edge-card"><div class="metric-label">Relative to buy &amp; hold</div><div class="metric-value" id="edge">—</div><div class="metric-meta" id="hold-meta">Benchmark —</div></article>
-        <article class="metric"><div class="metric-label">Risk-adjusted / Sharpe</div><div class="metric-value" id="sharpe">—</div><div class="metric-meta" id="trade-count">— completed test trades</div></article>
-        <article class="metric warn"><div class="metric-label">Maximum drawdown</div><div class="metric-value" id="drawdown">—</div><div class="metric-meta">Peak-to-trough · test window</div></article>
-      </section>
-      <div class="section-kicker"><span>03 / Capital curve</span><span id="period">TRAIN — · TEST —</span></div>
-      <section class="workspace">
-        <article class="panel" aria-labelledby="chart-title">
-          <header class="panel-head"><div><h2 class="panel-title" id="chart-title">Equity path / normalized capital</h2><span class="panel-sub">Starting balance $10,000 · daily close</span></div><span class="panel-code">AURELIA / Q-ENGINE · <b id="hero-rule">— / —</b></span><button class="market-refresh" id="refresh-backtest" type="button">Refresh gold study</button></header>
-          <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 900 320" role="img" aria-label="Historical strategy and buy-and-hold equity curves"></svg><div class="chart-empty" id="chart-empty" hidden><div><strong>Curve data is not in this snapshot.</strong>It will appear after a successful automated refresh. No sample prices are fabricated.</div></div></div>
-          <div class="chart-legend"><span><i class="legend-dot"></i>Moving-average rule</span><span><i class="legend-dot gold"></i>Buy &amp; hold</span><span>Vertical line = start of test</span></div>
-        </article>
-        <details class="compact-detail research-method"><summary>Model method and guardrails</summary><article class="panel method-panel" id="method" aria-labelledby="method-title">
-          <header class="panel-head"><div><h2 class="panel-title" id="method-title">Model protocol</h2><span class="panel-sub">Guardrails before conclusions</span></div><span class="panel-code">METHOD / 01</span></header>
-          <dl class="method-list">
-            <div class="method-row"><dt>Instrument</dt><dd><strong id="market">Gold futures · GC=F</strong></dd></div>
-            <div class="method-row"><dt>Rule</dt><dd><strong id="method-rule">Moving-average crossover</strong></dd></div>
-            <div class="method-row"><dt>Selection</dt><dd>Best Sharpe from <strong id="pair-count">—</strong> pairs, training data only.</dd></div>
-            <div class="method-row"><dt>Validation</dt><dd>Chronological <strong>70 / 30</strong> split; final segment held out.</dd></div>
-            <div class="method-row"><dt>Friction</dt><dd><strong id="costs">0.05% fee + 0.05% slippage</strong> per trade.</dd></div>
-            <div class="method-row"><dt>Refresh</dt><dd>Weekdays via automated workflow. Provider delays can defer a run.</dd></div>
-          </dl>
-          <div class="validation"><div class="micro-label">Interpretation guardrail</div><p>One holdout is not proof of an edge. No margin, roll, tax, or real-fill modeling.</p></div>
-          <p class="footnote"><strong>Research, not execution.</strong> GC=F is a continuous futures series, not an investable contract. This educational simulation is not financial advice or a forecast. Keep the holdout untouched and paper-test before any real-money decision.</p>
-        </article></details>
-      </section>
-      <details class="compact-detail research-notes"><summary>Data provenance and system notes</summary><section class="notes" id="notes" aria-label="System notes">
-        <article class="note"><div class="micro-label">Data provenance</div><p id="data-period">Yahoo Finance daily history · awaiting snapshot.</p></article>
-        <article class="note"><div class="micro-label">Pipeline status</div><p>Scheduled weekday refresh; this display keeps the last successful result if a run fails.</p></article>
-        <article class="note"><div class="micro-label">Connectivity</div><p>BiQuote supplies live market data to the analysis desk. No brokerage account or real-order connection is used. Paper history stays in this browser.</p></article>
-      </section></details>
-        </div></details>
-      </section>
-      <footer class="footer"><span>Paper analysis for education, not financial advice. No real orders are placed. Results are never guaranteed.</span><span>BiQuote market data · Yahoo Finance gold history · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled source</a></span></footer>
+      <footer class="footer"><span>Paper analysis for education, not financial advice. No real orders are placed. Results are never guaranteed.</span></footer>
     </main>
   </div>
   <dialog class="app-dialog" id="install-help" aria-labelledby="install-title"><form method="dialog"><button aria-label="Close install instructions">Close</button></form><h2 id="install-title">Install Aurelia on your phone</h2><p><strong>Android:</strong> use your browser menu and choose Install app or Add to Home screen.</p><p><strong>iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen. iPhone push alerts require iOS 16.4 or later and opening the installed app.</p><p class="dialog-action">Once enabled, background alerts can arrive while Aurelia is closed. Delivery depends on your device's notification settings and network connection.</p></dialog>
-  <div class="signal-toast-stack" id="signal-toast-stack" aria-live="polite" aria-relevant="additions" aria-atomic="false"></div>
-  <dialog class="app-dialog" id="notification-settings" aria-labelledby="settings-title"><form method="dialog"><button aria-label="Close settings">Close</button></form><h2 id="settings-title">Signal settings</h2><p>Trend watch shows current direction, while Strict waits for a fresh EMA crossover. When enabled, notifications cover fresh signals, eligible automatic paper entries, and stop/target exits, including while the app is closed. Trend-watch changes and manual closes are not alerts.</p><label class="signal-mode-field">Signal style<select id="signal-mode"><option value="trend">Trend watch · show current aligned direction</option><option value="strict">Strict · fresh EMA crossover only</option></select><small>Trend watch is not an entry instruction. It also gives a price-confirmation level to wait for.</small></label><label class="quiet-setting"><input id="quiet-while-working" type="checkbox"><span><strong>Quiet while I'm working</strong><small>When alerts are enabled and Aurelia is visible and focused, use animated on-screen popups instead of system alerts. Background alerts still work when the app is closed.</small></span></label><p class="notification-state" id="notification-state" aria-live="polite">Checking notification permission…</p><div class="settings-controls"><button class="dialog-action" id="notification-toggle" type="button">Turn on notifications</button></div><details class="settings-help" id="notification-help"><summary>Can’t turn notifications on?</summary><p id="notification-instructions">Android Chrome: open the three-dot menu, then Site settings → Notifications → this site → Allow. iPhone: add Aurelia to the Home Screen in Safari, then open the app and allow notifications when asked. iOS 16.4 or later is required for iPhone push.</p></details><p class="settings-note">The background Worker checks the selected market's closed candles about once a minute and resumes its paper-position state to watch stops and targets. Open positions from this browser are shared while alerts are on; background entries and exits sync into this browser's journal while it is open or the next time Aurelia opens. Delivery still depends on internet, browser permission, and device settings. Paper analysis only; no real orders.</p></dialog>
-  <script>
+  <dialog class="app-dialog" id="notification-settings" aria-labelledby="settings-title"><form method="dialog"><button aria-label="Close settings">Close</button></form><h2 id="settings-title">Signal settings</h2><p>Trend watch shows current direction, while Strict waits for a fresh EMA crossover. When enabled, notifications cover fresh signals, eligible automatic paper entries, and stop/target exits, including while the app is closed. Trend-watch changes and manual closes are not alerts.</p><label class="signal-mode-field">Signal style<select id="signal-mode"><option value="trend">Trend watch · show current aligned direction</option><option value="strict">Strict · fresh EMA crossover only</option></select><small>Trend watch is not an entry instruction. It also gives a price-confirmation level to wait for.</small></label><p class="notification-state" id="notification-state" aria-live="polite">Checking notification permission…</p><div class="settings-controls"><button class="dialog-action" id="notification-toggle" type="button">Turn on notifications</button></div><details class="settings-help" id="notification-help"><summary>Can’t turn notifications on?</summary><p id="notification-instructions">Android Chrome: open the three-dot menu, then Site settings → Notifications → this site → Allow. iPhone: add Aurelia to the Home Screen in Safari, then open the app and allow notifications when asked. iOS 16.4 or later is required for iPhone push.</p></details><p class="settings-note">The background Worker checks the selected market's closed candles about once a minute and resumes its paper-position state to watch stops and targets. Open positions from this browser are shared while alerts are on; background entries and exits sync into this browser's journal while it is open or the next time Aurelia opens. Delivery still depends on internet, browser permission, and device settings. Paper analysis only; no real orders.</p></dialog>
+  <script type="application/x-disabled">
     const byId = (id) => document.getElementById(id);
-    const pct = (n) => n!==null&&n!==undefined&&Number.isFinite(Number(n)) ? `${Number(n).toFixed(2)}%` : "—";
-    const prettyDate = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"}) : "—";
-    const shortDate = (s) => s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined,{year:"2-digit",month:"short",timeZone:"UTC"}) : "—";
-    const svgEl = (name,attrs={},text="") => { const e=document.createElementNS("http://www.w3.org/2000/svg",name); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); if(text) e.textContent=text; return e; };
-    function drawChart(data) {
-      const svg=byId("chart"), empty=byId("chart-empty"), curve=Array.isArray(data.curve)?data.curve:[];
-      svg.replaceChildren();
-      const valid=curve.flatMap(p=>[p.strategy,p.buy_hold]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
-      if(curve.length<2||valid.length<2){svg.hidden=true;empty.hidden=false;return;}
-      svg.hidden=false;empty.hidden=true;
-      const left=68,right=878,top=22,bottom=266,height=bottom-top,min=Math.min(...valid),max=Math.max(...valid),range=max-min||1;
-      const split=curve.findIndex(p=>p.date>=data.test_start), splitX=split<0?null:left+split*(right-left)/Math.max(curve.length-1,1);
-      const defs=svgEl("defs"),grad=svgEl("linearGradient",{id:"strategyStroke",x1:"0",x2:"1",y1:"0",y2:"0"});
-      grad.append(svgEl("stop",{offset:"0%","stop-color":"#4bbda1"}),svgEl("stop",{offset:"100%","stop-color":"#93ffd6"}));defs.append(grad);svg.append(defs);
-      if(splitX!==null) svg.append(svgEl("rect",{x:splitX,y:top,width:right-splitX,height,fill:"#72f2c107"}));
-      for(let i=0;i<=4;i++){const y=top+i*height/4,val=max-(max-min)*i/4;svg.append(svgEl("line",{x1:left,y1:y,x2:right,y2:y,class:"gridline"}),svgEl("text",{x:left-10,y:y+4,"text-anchor":"end"},`$${Math.round(val/1000)}k`));}
-      svg.append(svgEl("line",{x1:left,y1:bottom,x2:right,y2:bottom,class:"axisline"}));
-      const pathFor=(key)=>curve.map((p,i)=>({x:left+i*(right-left)/Math.max(curve.length-1,1),v:p[key]})).filter(p=>p.v!==null&&p.v!==undefined&&Number.isFinite(Number(p.v))).map((p,i)=>`${i?"L":"M"}${p.x.toFixed(2)},${(bottom-(Number(p.v)-min)/range*height).toFixed(2)}`).join(" ");
-      svg.append(svgEl("path",{d:pathFor("buy_hold"),class:"hold-line"}),svgEl("path",{d:pathFor("strategy"),class:"strategy-line"}));
-      if(splitX!==null){svg.append(svgEl("line",{x1:splitX,y1:top,x2:splitX,y2:bottom,class:"split-line"}),svgEl("text",{x:Math.min(splitX+8,right-104),y:15},"UNSEEN TEST"));}
-      const start=curve.find(p=>p.date),end=[...curve].reverse().find(p=>p.date);
-      svg.append(svgEl("text",{x:left,y:296},shortDate(start?.date)),svgEl("text",{x:right,y:296,"text-anchor":"end"},shortDate(end?.date)));
-      const last=[...curve].reverse().find(p=>p.strategy!==null&&p.strategy!==undefined&&Number.isFinite(Number(p.strategy)));
-      if(last){const i=curve.indexOf(last),cx=left+i*(right-left)/Math.max(curve.length-1,1),cy=bottom-(Number(last.strategy)-min)/range*height;svg.append(svgEl("circle",{cx,cy,r:4,fill:"#a4ffdb",stroke:"#0b1515","stroke-width":2}));}
-      const title=svgEl("title",{},"Historical equity, strategy compared with buy and hold. A vertical marker indicates the unseen test window.");svg.prepend(title);
-    }
-    async function loadData() {
-      const button=byId("refresh-backtest");button.disabled=true;button.textContent="Refreshing...";
-      try {
-        const response=await fetch(`./results.json?v=${Date.now()}`,{cache:"no-store"});if(!response.ok)throw new Error("Snapshot unavailable");
-        const d=await response.json(),t=d.test,train=d.train;if(!t||!train||!d.best_pair)throw new Error("Snapshot is incomplete");
-        const gap=Number(t.strategy_return_pct)-Number(t.buy_and_hold_pct),edgeCard=byId("edge-card");
-        byId("market").textContent=`Gold futures · ${d.ticker||"GC=F"}`;
-        byId("test-return").textContent=pct(t.strategy_return_pct);byId("edge").textContent=`${gap>0?"+":""}${gap.toFixed(2)} pp`;
-        edgeCard.classList.toggle("accent",gap>0);edgeCard.classList.toggle("negative",gap<0);
-        byId("hold-meta").textContent=`Buy & hold ${pct(t.buy_and_hold_pct)} · same dates`;
-        byId("sharpe").textContent=Number.isFinite(Number(t.sharpe))?Number(t.sharpe).toFixed(2):"—";
-        byId("trade-count").textContent=`${Number(t.trades)||0} completed test trades`;
-        byId("drawdown").textContent=pct(t.max_drawdown_pct);
-        byId("rule-meta").textContent=`Rule ${d.best_pair.fast} / ${d.best_pair.slow} · ${d.pairs_tested} pairs searched`;
-        byId("hero-rule").textContent=`${d.best_pair.fast} / ${d.best_pair.slow}`;byId("method-rule").textContent=`MA ${d.best_pair.fast} / ${d.best_pair.slow} crossover`;
-        byId("pair-count").textContent=d.pairs_tested;
-        byId("test-period-short").textContent=`${shortDate(d.test_start)} — ${shortDate(d.data_end)}`;
-        byId("period").textContent=`TRAIN ${prettyDate(d.train_start)} → ${prettyDate(d.train_end)} · TEST ${prettyDate(d.test_start)} → ${prettyDate(d.data_end)}`;
-        byId("data-period").textContent=`Yahoo Finance via yfinance · ${prettyDate(d.data_start)} to ${prettyDate(d.data_end)} · ${Number(d.data_points||0).toLocaleString()} daily bars.`;
-        byId("costs").textContent=`${Number(d.assumptions?.fees_pct??0.05).toFixed(2)}% fee + ${Number(d.assumptions?.slippage_pct??0.05).toFixed(2)}% slippage`;
-        byId("verdict").textContent=gap<0?`The test lagged buy-and-hold by ${Math.abs(gap).toFixed(2)} percentage points.`:`The test beat buy-and-hold by ${gap.toFixed(2)} percentage points.`;
-        byId("verdict-note").textContent=`Training: ${pct(train.strategy_return_pct)} strategy vs ${pct(train.buy_and_hold_pct)} buy-and-hold. One holdout is not proof of an edge.`;
-        byId("updated").textContent=d.updated_utc?`UPDATED ${new Date(d.updated_utc).toLocaleString()}`:"INITIAL SNAPSHOT · AUTOMATION PENDING";
-        drawChart(d);
-      } catch(error) {
-        byId("updated").textContent="SNAPSHOT UNAVAILABLE";byId("verdict").textContent="Could not load the latest research snapshot.";
-        byId("verdict-note").textContent="The page will keep its verified labels; try again after the data file is available.";
-        byId("chart").hidden=true;byId("chart-empty").hidden=false;
-      } finally {button.disabled=false;button.textContent="Refresh gold study";}
-    }
-    byId("refresh-backtest").addEventListener("click",loadData);
-    byId("refresh-live").addEventListener("click",()=>window.dispatchEvent(new Event("aurelia:refresh-live")));
-    loadData();setInterval(loadData,60*60*1000);
+    const btcEndpoint=byId("btc-endpoint"),btcPill=byId("btc-status");
+    const money=(n)=>n!==null&&n!==undefined&&Number.isFinite(Number(n))?new Intl.NumberFormat(undefined,{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(n)):"—";
+    function setBtcState(state,label,message){btcPill.dataset.state=state;btcPill.textContent=label;byId("btc-summary").textContent=message;}
+    function serviceRoot(value){const url=new URL(value);if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||!/^\/?(?:status)?\/?$/.test(url.pathname))throw new Error("Enter the HTTPS service root URL (or its /status URL).");return url.origin;}
+    function renderSignals(rows){const list=byId("btc-feed");list.replaceChildren();if(!Array.isArray(rows)||!rows.length){const item=document.createElement("li");item.textContent="No signal events recorded yet.";list.append(item);return;}for(const event of rows.slice(0,6)){const item=document.createElement("li"),time=document.createElement("time");time.textContent=event.at?new Date(event.at).toLocaleString():"—";const detail=document.createElement("span");detail.textContent=`${event.side||"EVENT"} ${money(event.price)} · ${(event.trigger||"signal").replaceAll("_"," ")}`;item.append(time,detail);list.append(item);}}
+    async function loadBtcStatus(root=null){if(!root){try{root=localStorage.getItem("aurelia.goldsky.endpoint");}catch{root=null;}}if(!root){setBtcState("off","NOT CONNECTED","No live signal feed is connected. No BTC values or signals are being shown.");return;}try{root=serviceRoot(root);const response=await fetch(`${root}/status?v=${Date.now()}`,{cache:"no-store",mode:"cors",credentials:"omit"});if(!response.ok)throw new Error(`Status endpoint returned ${response.status}.`);const data=await response.json();if(!data||!data.service_status)throw new Error("The status response is not a Goldsky feed.");const state=data.service_status==="online"?"online":data.service_status==="degraded"?"degraded":"error",label=data.service_status.toUpperCase();btcPill.dataset.state=state;btcPill.textContent=label;byId("btc-price").textContent=money(data.current_price);byId("btc-bar-time").textContent=data.latest_closed_bar_utc?`Closed ${new Date(data.latest_closed_bar_utc).toLocaleString()}`:"Latest candle unavailable";byId("btc-position").textContent=data.in_position?"SIGNAL OPEN":"FLAT";byId("btc-unrealized").textContent=data.position?.unrealized_pct!==null&&data.position?.unrealized_pct!==undefined?`Model P/L ${Number(data.position.unrealized_pct).toFixed(2)}% · entry ${money(data.position.entry_price)}`:"No open model signal";byId("btc-stop").textContent=money(data.position?.stop_loss_price);byId("btc-target").textContent=money(data.position?.take_profit_price);const risk=data.risk_settings||{};byId("btc-target-note").textContent=Number.isFinite(Number(risk.take_profit_pct))?`+${Number(risk.take_profit_pct).toFixed(2)}% scenario target`:"No target loaded";byId("btc-risk-note").replaceChildren();const caution=document.createElement("strong");caution.textContent="Risk labels are informational only. ";byId("btc-risk-note").append(caution,document.createTextNode(`Stop ${Number(risk.stop_atr_multiple)||1.5} × ATR(${Number(risk.stop_atr_length)||14}); target +${Number(risk.take_profit_pct)||20}% from a +${Number(risk.expected_upside_scenario_pct)||25}% user scenario, not a forecast. Neither level is an exchange order.`));setBtcState(state,label,`${data.in_position?"A model signal is open":"No model signal is currently open"}. Orders enabled: ${data.orders_enabled===true?"yes":"no"}.${data.last_error?` Service note: ${data.last_error}.`:""}`);const signals=await fetch(`${root}/signals?limit=6`,{cache:"no-store",mode:"cors",credentials:"omit"});renderSignals(signals.ok?await signals.json():[]);}catch(error){byId("btc-price").textContent="—";byId("btc-bar-time").textContent="No market data";byId("btc-position").textContent="—";byId("btc-unrealized").textContent="No open model signal";byId("btc-stop").textContent="—";byId("btc-target").textContent="—";byId("btc-target-note").textContent="No target loaded";renderSignals([]);setBtcState("error","UNAVAILABLE",error instanceof TypeError?"Could not reach this feed. Check the URL and make sure the Worker allows this dashboard origin.":error.message);}}
+    byId("btc-connect").addEventListener("submit",async(event)=>{event.preventDefault();try{const root=serviceRoot(btcEndpoint.value.trim());btcEndpoint.value=root;localStorage.setItem("aurelia.goldsky.endpoint",root);await loadBtcStatus(root);}catch(error){setBtcState("error","CHECK URL",error.message);}});
+    byId("btc-forget").addEventListener("click",()=>{try{localStorage.removeItem("aurelia.goldsky.endpoint");}catch{}btcEndpoint.value="";byId("btc-price").textContent="—";byId("btc-position").textContent="—";byId("btc-stop").textContent="—";byId("btc-target").textContent="—";byId("btc-bar-time").textContent="No market data";byId("btc-unrealized").textContent="No open model signal";byId("btc-target-note").textContent="No target loaded";renderSignals([]);setBtcState("off","NOT CONNECTED","No live signal feed is connected. No BTC values or signals are being shown.");});
+    try{btcEndpoint.value=localStorage.getItem("aurelia.goldsky.endpoint")||"";}catch{}
+    window.loadBtcStatus=async()=>{};
   </script>
-  <script type="module" src="./app-shell.mjs?v=crypto-manager-notifications-v1"></script>
-  <script type="module" src="./market-desk.mjs?v=all-timeframe-scan-v1"></script>
+  <script type="module" src="./app-shell.mjs?v=signals-ui-1"></script>
+  <script type="module" src="./market-desk.mjs?v=multi-timeframe-ui-1"></script>
 </body>
 </html>

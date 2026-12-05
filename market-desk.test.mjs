@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ANALYSIS_INTERVALS, analyzeMarket, analyzeTimeframes, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, marketRegime, paperExit, quoteIsFresh,
-  freezeSignalPlan, reconcileBackgroundPaperTrades, signalPlanKey, summarizeJournal,
+  analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
+  autoPaperSignalSide, filterAssets, higherTimeframeFor, liveCandleBars, paperExit, quoteIsFresh,
+  dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
+  reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -15,18 +16,6 @@ function risingBars(count, higher = false) {
       isOpen: false,
     };
   }).reverse();
-}
-
-function cycleBars(step = 900_000) {
-  const closes = [
-    ...Array.from({ length: 48 }, (_, i) => 100 + i),
-    ...Array.from({ length: 48 }, (_, i) => 148 - i),
-    ...Array.from({ length: 48 }, (_, i) => 100 + i),
-  ];
-  return closes.map((close, i) => ({
-    openTime: new Date(Date.UTC(2026, 0, 1) + i * step).toISOString(),
-    open: close - 0.2, high: close + 1, low: close - 1, close, isOpen: false,
-  }));
 }
 
 test("active symbols are grouped into usable crypto and forex subcategories", () => {
@@ -81,33 +70,6 @@ test("automatic Trend mode enters only after the aligned breakout closes", () =>
   assert.equal(autoPaperSignalSide({ ...analysis, signalSide: "short" }, "strict"), "short");
 });
 
-test("all timeframe scans use their own candles and higher-timeframe confirmation", () => {
-  const steps = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
-  const candles = Object.fromEntries(Object.entries(steps).map(([interval, step]) => [interval, { bars: cycleBars(step) }]));
-  const quote = { bid: 100, ask: 100.1, mid: 100.05, quoteAgeSeconds: 1, marketState: "open" };
-  const results = analyzeTimeframes(candles, quote, { signalMode: "trend" });
-  assert.deepEqual(results.map(row => row.interval), [...ANALYSIS_INTERVALS]);
-  assert.deepEqual(results.map(row => row.higherInterval), ["5m", "15m", "1h", "4h", "1d"]);
-  assert.ok(results.every(row => row.status === "ready"));
-  assert.equal(results[0].analysis.lastClosedBar.time, Date.parse(candles["1m"].bars.at(-1).openTime));
-  assert.equal(results[4].analysis.lastClosedBar.time, Date.parse(candles["4h"].bars.at(-1).openTime));
-  const partial = analyzeTimeframes(candles, quote, { symbol: "BTCUSD", errors: { "1d": new Error("feed unavailable") } });
-  assert.ok(partial.slice(0, 4).every(row => row.status === "ready"));
-  assert.equal(partial[4].status, "unavailable");
-});
-
-test("rolling directional efficiency flags choppy closes without treating a clean trend as choppy", () => {
-  const makeBars = closes => closes.map((close, index) => ({
-    openTime: new Date(Date.UTC(2026, 0, 1) + index * 60_000).toISOString(),
-    open: close, high: close + 0.2, low: close - 0.2, close, isOpen: false,
-  }));
-  const choppy = makeBars(Array.from({ length: 25 }, (_, index) => 100 + (index % 2 ? 0.2 : -0.2)));
-  const trending = makeBars(Array.from({ length: 25 }, (_, index) => 100 + index));
-  assert.equal(marketRegime(choppy).state, "choppy");
-  assert.equal(marketRegime(trending).state, "trending");
-  assert.equal(marketRegime(trending.slice(0, 10)).state, "unknown");
-});
-
 test("selected indicators are validated before they can trigger an entry", () => {
   const quote = { bid: 361, ask: 362, mid: 361.5, quoteAgeSeconds: 2, marketState: "open", stale: false };
   const base = risingBars(120), higher = risingBars(60, true);
@@ -119,7 +81,7 @@ test("selected indicators are validated before they can trigger an entry", () =>
   assert.equal(result.plan.side, "long");
 });
 
-test("long and short plans use ATR stops and configurable reward/risk", () => {
+test("paper plans require at least a 2R reward target", () => {
   const quote = { bid: 99.9, ask: 100.1, mid: 100, quoteAgeSeconds: 1, marketState: "open" };
   const long = buildPlan("long", quote, 2, 1.5, 2);
   const short = buildPlan("short", quote, 2, 1.5, 2);
@@ -129,39 +91,14 @@ test("long and short plans use ATR stops and configurable reward/risk", () => {
   assert.equal(short.entry, 99.9);
   assert.equal(short.stop, 102.9);
   assert.equal(short.target, 93.9);
+  assert.equal(buildPlan("long", quote, 2, 1.5, 1.5), null);
   assert.equal(buildPlan("long", { ...quote, quoteAgeSeconds: 180 }, 2), null);
 });
 
-test("every chart interval uses its own next supported higher timeframe", () => {
-  assert.deepEqual(
-    ["1m", "5m", "15m", "1h", "4h"].map(higherTimeframeFor),
-    ["5m", "15m", "1h", "4h", "1d"],
-  );
-  assert.equal(higherTimeframeFor("1d"), null);
-});
-
-test("an active signal keeps its displayed plan and trigger fixed across quote refreshes", () => {
-  const options = { interval: "4h", signalMode: "trend", direction: "auto" };
-  const first = { watchSide: "short", signalSide: "none", lastClosedBar: { time: 100, high: 110, low: 90 } };
-  const key = signalPlanKey("BTCUSD", options, first);
-  const firstPlan = { side: "short", entry: 99, stop: 105, target: 87 };
-  const snapshot = freezeSignalPlan(null, key, firstPlan, first.lastClosedBar);
-  const refreshed = { ...first, lastClosedBar: { time: 200, high: 120, low: 95 } };
-  const refreshedKey = signalPlanKey("BTCUSD", options, refreshed);
-  const locked = freezeSignalPlan(snapshot, refreshedKey, { side: "short", entry: 97, stop: 103, target: 85 }, refreshed.lastClosedBar);
-
-  assert.equal(refreshedKey, key);
-  assert.equal(locked.plan, firstPlan);
-  assert.equal(locked.triggerBar, first.lastClosedBar);
-  assert.equal(freezeSignalPlan(locked, "", null, null), null);
-});
-
-test("fresh strict signals get a new fixed plan for each signal candle", () => {
-  const options = { interval: "4h", signalMode: "strict", direction: "auto" };
-  const first = { signalSide: "short", lastClosedBar: { time: 100 } };
-  const next = { signalSide: "short", lastClosedBar: { time: 200 } };
-  assert.notEqual(signalPlanKey("BTCUSD", options, first), signalPlanKey("BTCUSD", options, next));
-  assert.equal(signalPlanKey("BTCUSD", options, { ...next, signalSide: "none" }), "");
+test("1m and 5m charts use the next supported higher timeframe", () => {
+  assert.equal(higherTimeframeFor("1m"), "5m");
+  assert.equal(higherTimeframeFor("5m"), "15m");
+  assert.equal(higherTimeframeFor("15m"), "1h");
 });
 
 test("live chart candle follows the quote without changing closed candle inputs", () => {
@@ -182,7 +119,7 @@ test("live chart candle follows the quote without changing closed candle inputs"
   assert.equal(liveCandleBars(closed, [...closed, forming], quote, "1m", time + 180_000).length, 1);
 });
 
-test("automatic paper entries take every unique signal, even with other open positions", () => {
+test("automatic paper entries require no open position, a fresh signal, and no safety pause", () => {
   const quote = { bid: 99.9, ask: 100.1, mid: 100, quoteAgeSeconds: 1, marketState: "open" };
   const analysis = { signalSide: "long", atr: 2, plan: null };
   const plan = automaticPaperPlan(analysis, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 });
@@ -190,13 +127,32 @@ test("automatic paper entries take every unique signal, even with other open pos
   assert.equal(automaticPaperPlan({ ...analysis, signalSide: "none", paperEntrySide: "short" }, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 }).side, "short");
   assert.equal(automaticPaperPlan({ ...analysis, signalSide: "none", plan: { side: "long" } }, quote, { stopAtrMultiple: 1.5, rewardRisk: 2 }), null);
   assert.equal(automaticPaperPlan(analysis, quote, { stopAtrMultiple: 0, rewardRisk: 2 }), null);
-  const entry = { enabled: true, direction: "auto", signalSide: "long", barTime: 200, quote, openPositions: 2 };
+  const entry = { enabled: true, direction: "auto", signalSide: "long", barTime: 200, quote, openPositions: 0 };
   assert.equal(canAutoPaperEnter(entry), true);
   assert.equal(canAutoPaperEnter({ ...entry, direction: "long" }), false);
   assert.equal(canAutoPaperEnter({ ...entry, signalSide: "none" }), false);
   assert.equal(canAutoPaperEnter({ ...entry, alreadyRecorded: true }), false);
-  assert.equal(canAutoPaperEnter({ ...entry, openPositions: 100 }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, openPositions: 1 }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, dailyLossPaused: true }), false);
+  assert.equal(canAutoPaperEnter({ ...entry, cooldownUntil: 201 }), false);
   assert.equal(canAutoPaperEnter({ ...entry, quote: { ...quote, quoteAgeSeconds: 120 } }), false);
+});
+
+test("paper risk sizing and UTC daily loss pause use saved R outcomes", () => {
+  const plan = { entry: 100, stop: 95 };
+  assert.deepEqual(paperRiskBudget(plan, { accountSize: 10_000, riskPercent: 0.5 }, { symbol: "BTCUSD", type: "Crypto" }), {
+    accountSize: 10_000, riskPercent: 0.5, riskAmount: 50, stopDistance: 5, sizeUnits: 10,
+  });
+  assert.equal(paperRiskBudget(plan, { accountSize: 10_000, riskPercent: 0.5 }, { symbol: "EURGBP", type: "Forex" }).sizeUnits, null);
+  const now = Date.UTC(2026, 0, 5, 12);
+  const trades = [
+    { status: "CLOSED", pnlR: -4, riskPercentAtEntry: 0.5, closedAt: new Date(now - 1_000).toISOString() },
+    { status: "CLOSED", pnlR: 1, riskPercentAtEntry: 0.5, closedAt: new Date(now - 500).toISOString() },
+    { status: "CLOSED", pnlR: -20, riskPercentAtEntry: 0.5, closedAt: new Date(now - 86_400_000).toISOString() },
+  ];
+  assert.deepEqual(dailyPaperLossGuard(trades, 2, now), { netPct: -1.5, lossPct: 1.5, paused: false, limit: 2 });
+  assert.equal(dailyPaperLossGuard(trades.slice(0, 1), 2, now).paused, true);
+  assert.equal(paperCooldownUntil([{ symbol: "BTCUSD", status: "CLOSED", closedAt: new Date(now).toISOString() }], "BTCUSD", "5m"), now + 900_000);
 });
 
 test("paper positions close at side-aware stop or target prices", () => {
@@ -209,6 +165,28 @@ test("paper positions close at side-aware stop or target prices", () => {
   assert.equal(won.reason, "TAKE PROFIT");
   assert.ok(won.pnlPct > 0);
   assert.equal(paperExit(long, { bid: 94, mid: 94, quoteAgeSeconds: 500, marketState: "open" }), null);
+});
+
+test("primary screen prefers open paper positions and calculates live P&L in R", () => {
+  const quote = { bid: 107.5, ask: 107.6, mid: 107.55, quoteAgeSeconds: 1, marketState: "open" };
+  const open = { id: "open", symbol: "BTCUSD", side: "LONG", entry: 100, stop: 95, target: 110, status: "OPEN", openedAt: "2026-01-03T00:00:00Z" };
+  const closed = { id: "closed", symbol: "BTCUSD", side: "SHORT", entry: 100, stop: 105, exit: 110, pnlR: -2, status: "CLOSED", closedAt: "2026-01-02T00:00:00Z" };
+  const analysis = { signalMode: "trend", watchSide: "short", signalSide: "short" };
+  const state = resolvePrimarySignalState({ analysis, trades: [closed, open], quote, symbol: "BTCUSD" });
+  assert.equal(state.type, "OPEN");
+  assert.equal(state.trade.id, "open");
+  assert.equal(state.pnlR, 1.5);
+  assert.ok(Math.abs(paperUnrealizedR({ ...open, side: "SHORT" }, quote) + 1.52) < 1e-9);
+  assert.equal(resolvePrimarySignalState({ analysis, trades: [open], quote: { ...quote, quoteAgeSeconds: 120 }, symbol: "BTCUSD" }).pnlR, null);
+});
+
+test("primary screen shows a current watch before the most recent closed result", () => {
+  const closed = { id: "closed", symbol: "BTCUSD", status: "CLOSED", pnlR: 2, closedAt: "2026-01-02T00:00:00Z" };
+  const analysis = { signalMode: "trend", watchSide: "long", signalSide: "none" };
+  assert.deepEqual(resolvePrimarySignalState({ analysis, trades: [closed], symbol: "BTCUSD" }), { type: "WATCHING", side: "long" });
+  const result = resolvePrimarySignalState({ analysis: { watchSide: "none" }, trades: [closed], symbol: "BTCUSD" });
+  assert.equal(result.type, "CLOSED");
+  assert.equal(result.pnlR, 2);
 });
 
 test("journal summary counts wins, losses, open trades, and combined return", () => {
