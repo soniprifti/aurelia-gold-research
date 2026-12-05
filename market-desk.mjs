@@ -1,5 +1,5 @@
 import { advanceTrailingStop, DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay, replayPaperSignals, ROUND_TRIP_COST_PCT, validModel } from "./adaptive-learner.mjs?v=trailing-stops-v1";
-import { fetchHistoryPage, findHistorySource, mergeHistoryBars } from "./market-history.mjs?v=public-history-v1";
+import { fetchHistoryPage, findHistorySource, mergeHistoryBars } from "./market-history.mjs?v=crypto-history-v2";
 
 const API = "https://biquote.io/api";
 const G10 = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]);
