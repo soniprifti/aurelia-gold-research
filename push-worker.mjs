@@ -1,7 +1,6 @@
-import { DEFAULT_MODEL, inspectLatestSetup, validModel } from "./adaptive-learner.mjs";
+import { AURELIA, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./aurelia.mjs";
 
 const ALLOWED_INTERVALS = new Set(["1m", "5m", "15m", "1h", "4h"]);
-const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
 const encoder = new TextEncoder();
 
 function bytesToBase64Url(bytes) {
@@ -92,16 +91,169 @@ async function encryptWebPushPayload(subscription, payload) {
 
 function normalizedConfig(value = {}) {
   const interval = ALLOWED_INTERVALS.has(value.interval) ? value.interval : "15m";
-  const model = validModel(value.model) ? value.model : DEFAULT_MODEL;
+  const model = AURELIA.modelFor(interval, validModel(value.model) ? value.model : {});
   const side = ["long", "short"].includes(value.currentSide) ? value.currentSide : "none";
   const lastBarTime = Number(value.lastBarTime);
+  const killSwitch = value.killSwitch === true;
   return {
     symbol: /^[A-Z0-9]{5,20}$/.test(String(value.symbol || "").toUpperCase()) ? String(value.symbol).toUpperCase() : "BTCUSD",
     interval,
     mode: value.mode === "strict" ? "strict" : "trend",
     model,
+    autoPaperEnabled: !killSwitch && value.autoPaperEnabled === true,
+    killSwitch,
+    direction: ["auto", "long", "short"].includes(value.direction) ? value.direction : "auto",
+    positions: normalizedPositions(value.positions),
+    riskPercent: Math.min(2, Math.max(0.1, Number(value.riskPercent) || 0.5)),
+    dailyLossLimitPct: Math.min(10, Math.max(0.5, Number(value.dailyLossLimitPct) || 2)),
     currentSide: side,
     lastBarTime: Number.isFinite(lastBarTime) && lastBarTime > 0 ? Math.trunc(lastBarTime) : null,
+    cooldownUntil: Number.isFinite(Number(value.cooldownUntil)) && Number(value.cooldownUntil) > 0
+      ? Math.trunc(Number(value.cooldownUntil)) : 0,
+  };
+}
+
+function normalizedPositions(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 100).map(row => {
+    const side = String(row?.side || "").toLowerCase();
+    const toTime = value => Number.isFinite(Number(value)) ? Number(value) : Date.parse(value);
+    const contextNumber = value => value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
+    const openedAt = toTime(row?.openedAt);
+    const signalAt = toTime(row?.signalAt);
+    const entry = Number(row?.entry), stop = Number(row?.stop), target = Number(row?.target);
+    const initialStop = Number(row?.initialStop) || stop;
+    const risk = Number(row?.initialRisk) || Number(row?.risk) || Math.abs(entry - initialStop);
+    const stopAtrMultiple = Number(row?.stopAtrMultiple) || DEFAULT_MODEL.stopAtrMultiple;
+    const atrAtEntry = Number(row?.atrAtEntry) || risk / stopAtrMultiple;
+    const bestPrice = Number(row?.bestPrice) || entry;
+    const riskPercentAtEntry = Math.min(2, Math.max(0.1, Number(row?.riskPercentAtEntry) || 0.5));
+    if (!["long", "short"].includes(side) || ![openedAt, entry, stop, target, risk].every(Number.isFinite)
+      || entry <= 0 || stop <= 0 || target <= 0 || risk <= 0) return null;
+    return {
+      side, signalAt: Number.isFinite(signalAt) ? signalAt : openedAt, openedAt,
+      entry, stop, target, risk, initialStop, initialRisk: risk, atrAtEntry, stopAtrMultiple, bestPrice,
+      riskPercentAtEntry,
+      marketContext: row?.marketContext && typeof row.marketContext === "object" ? {
+        interval: String(row.marketContext.interval || "").slice(0, 4),
+        volatilityAtrPct: contextNumber(row.marketContext.volatilityAtrPct),
+        trendStrength: contextNumber(row.marketContext.trendStrength),
+        bias: ["bullish", "bearish"].includes(row.marketContext.bias) ? row.marketContext.bias : "neutral",
+      } : null,
+      stopStage: ["INITIAL", "BREAK EVEN", "TRAILING"].includes(row?.stopStage) ? row.stopStage : "INITIAL",
+      source: "browser", automatic: row?.automatic === true, sourceId: String(row?.sourceId || "").slice(0, 120),
+    };
+  }).filter(Boolean);
+}
+
+function intervalMs(interval) {
+  const match = /^(\d+)(m|h|d)$/.exec(interval || "");
+  if (!match) return 0;
+  return Number(match[1]) * ({ m: 60_000, h: 3_600_000, d: 86_400_000 })[match[2]];
+}
+
+export function replayAlertEvents(replay, row, duration = intervalMs(row.interval), blockedSignalTimes = []) {
+  const cursor = row.last_bar_time === null || row.last_bar_time === undefined ? Number.NaN : Number(row.last_bar_time);
+  if (!replay || replay.status !== "ready" || !Number.isFinite(cursor) || duration <= 0) return [];
+  const events = [];
+  const blocked = new Set(blockedSignalTimes.map(Number));
+  for (const signal of replay.signals || []) {
+    if (signal.signalAt <= cursor || blocked.has(signal.signalAt)) continue;
+    events.push({
+      type: "SIGNAL", side: signal.side, cursorTime: signal.signalAt,
+      symbol: row.symbol, interval: row.interval,
+      time: signal.at, title: `${row.symbol} ${signal.side.toUpperCase()} fresh EMA signal`,
+      body: `${row.interval} closed candle confirmed a fresh EMA crossover. Paper only; no order placed.`,
+      tag: `aurelia-${row.symbol}-${row.interval}-signal-${signal.signalAt}`,
+    });
+  }
+  for (const trade of replay.trades || []) {
+    if (trade.source !== "browser" && trade.openedAt > cursor) events.push({
+      type: "ENTRY", side: trade.side, cursorTime: trade.openedAt, time: trade.openedAt,
+      symbol: row.symbol, interval: row.interval,
+      title: `${row.symbol} ${trade.side.toUpperCase()} paper entry`,
+      body: `${row.interval} paper entry at ${Number(trade.entry).toPrecision(8)}. No order placed.`,
+      tag: `aurelia-${row.symbol}-${row.interval}-entry-${trade.signalAt}`,
+      source: trade.source || "worker", sourceId: trade.sourceId || `worker:${row.symbol}:${row.interval}:${trade.signalAt}:${trade.side}`,
+      signalAt: trade.signalAt, openedAt: trade.openedAt, entry: trade.entry,
+      marketContext: trade.marketContext,
+      stop: trade.initialStop ?? trade.stop, initialStop: trade.initialStop ?? trade.stop,
+      initialRisk: trade.initialRisk ?? trade.risk, atrAtEntry: trade.atrAtEntry,
+      stopAtrMultiple: trade.stopAtrMultiple, bestPrice: trade.bestPrice, stopStage: trade.stopStage,
+    });
+    if (trade.closedAt && trade.closedAt - duration > cursor) {
+      const takeProfit = trade.exitReason === "TAKE PROFIT";
+      const type = takeProfit ? "TAKE_PROFIT" : trade.exitReason === "STOP LOSS" ? "STOP_LOSS" : null;
+      if (!type) continue;
+      const pnl = Number.isFinite(trade.pnlPct) ? ` · ${trade.pnlPct > 0 ? "+" : ""}${trade.pnlPct.toFixed(2)}%` : "";
+      events.push({
+        type, side: trade.side, cursorTime: trade.closedAt - duration, time: trade.closedAt,
+        symbol: row.symbol, interval: row.interval,
+        title: `${row.symbol} ${takeProfit ? "take profit" : "stop loss"}`,
+        body: `${row.interval} ${trade.exitReason.toLowerCase()} at ${Number(trade.exit).toPrecision(8)}${pnl}. Paper only; no order placed.`,
+        tag: `aurelia-${row.symbol}-${row.interval}-${type.toLowerCase()}-${trade.signalAt}`,
+        source: trade.source || "worker", sourceId: trade.sourceId || `worker:${row.symbol}:${row.interval}:${trade.signalAt}:${trade.side}`,
+        signalAt: trade.signalAt, openedAt: trade.openedAt, entry: trade.entry,
+        marketContext: trade.marketContext,
+        stop: trade.stop, initialStop: trade.initialStop ?? trade.stop, target: trade.target,
+        initialRisk: trade.initialRisk ?? trade.risk, atrAtEntry: trade.atrAtEntry,
+        stopAtrMultiple: trade.stopAtrMultiple, bestPrice: trade.bestPrice, stopStage: trade.stopStage,
+        exit: trade.exit, pnlPct: trade.pnlPct, pnlR: trade.pnlR,
+      });
+    }
+  }
+  const order = { SIGNAL: 0, ENTRY: 1, TAKE_PROFIT: 2, STOP_LOSS: 2 };
+  return events.sort((a, b) => a.time - b.time || order[a.type] - order[b.type]);
+}
+
+function parsePaperState(value) {
+  try {
+    const state = JSON.parse(value || "{}");
+    return {
+      positions: Array.isArray(state.positions) ? state.positions : [],
+      pending: state.pending && typeof state.pending === "object" ? state.pending : null,
+      cooldownUntil: Number.isFinite(Number(state.cooldownUntil)) ? Math.max(0, Number(state.cooldownUntil)) : 0,
+      events: Array.isArray(state.events) ? state.events : [],
+      killSwitch: state.killSwitch === true,
+      riskPercent: Math.min(2, Math.max(0.1, Number(state.riskPercent) || 0.5)),
+      dailyLossLimitPct: Math.min(10, Math.max(0.5, Number(state.dailyLossLimitPct) || 2)),
+    };
+  } catch { return { positions: [], pending: null, cooldownUntil: 0, events: [], killSwitch: false, riskPercent: 0.5, dailyLossLimitPct: 2 }; }
+}
+
+export function dailyPaperLossPaused(state, now = Date.now()) {
+  const trades = (Array.isArray(state?.events) ? state.events : [])
+    .filter(event => ["TAKE_PROFIT", "STOP_LOSS", "KILL_SWITCH"].includes(event?.type))
+    .map(event => ({
+      status: "CLOSED", closedAt: new Date(Number(event.time)).toISOString(), pnlR: Number(event.pnlR) || 0,
+      riskPercentAtEntry: Number(event.riskPercentAtEntry) || Number(state?.riskPercent) || 0.5,
+    }));
+  return AURELIA.dailyLossGuard(trades, Number(state?.dailyLossLimitPct) || 2, now).paused;
+}
+
+function positionSourceId(position, symbol, interval) {
+  return String(position.sourceId || `${position.source === "worker" ? "worker" : "browser"}:${symbol}:${interval}:${position.signalAt}:${position.side}`);
+}
+
+function flattenAtQuote(position, symbol, interval, quote, now = Date.now()) {
+  if (!quoteIsFresh(quote)) return null;
+  const side = position.side;
+  const entry = Number(position.entry), risk = Number(position.initialRisk || position.risk);
+  const exit = Number(side === "long" ? quote.bid || quote.mid : quote.ask || quote.mid);
+  if (![entry, risk, exit].every(Number.isFinite) || entry <= 0 || risk <= 0 || exit <= 0) return null;
+  const sourceId = positionSourceId(position, symbol, interval);
+  const result = AURELIA.paperPnl({ ...position, side, entry, initialRisk: risk }, exit);
+  return {
+    type: "KILL_SWITCH", side, cursorTime: now, time: now, symbol, interval,
+    title: `${symbol} paper position flattened`,
+    body: "Robot paper position flattened at the latest fresh quote. No real order was placed.",
+    tag: `aurelia-${symbol}-${interval}-kill_switch-${position.signalAt}`, source: "worker", sourceId,
+    signalAt: position.signalAt, openedAt: position.openedAt, entry, stop: position.stop,
+    initialStop: position.initialStop, target: position.target, initialRisk: risk,
+    atrAtEntry: position.atrAtEntry, stopAtrMultiple: position.stopAtrMultiple,
+    bestPrice: position.bestPrice, stopStage: position.stopStage, exit,
+    ...result,
+    riskPercentAtEntry: Number(position.riskPercentAtEntry) || 0.5,
   };
 }
 
@@ -154,15 +306,70 @@ async function persistSubscription(request, env) {
   if (!validSubscription(subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
   const config = normalizedConfig(value.config);
   const id = await hashId(subscription.endpoint);
+  const existing = await env.DB.prepare("SELECT symbol, interval, mode, model_json, auto_paper_enabled, direction, paper_state_json FROM push_subscriptions WHERE id = ?1")
+    .bind(id).first();
+  const oldState = parsePaperState(existing?.paper_state_json);
+  const marketChanged = existing && (existing.symbol !== config.symbol || existing.interval !== config.interval);
+  const strategyChanged = existing && (existing.mode !== config.mode || existing.model_json !== JSON.stringify(config.model)
+    || Number(existing.auto_paper_enabled) !== Number(config.autoPaperEnabled) || existing.direction !== config.direction);
+  const browserSignals = new Set(config.positions.map(position => position.signalAt));
+  let flattened = 0, remaining = 0;
+  const killEvents = [];
+  let positions;
+  if (config.killSwitch) {
+    const candidatesById = new Map();
+    for (const position of oldState.positions) {
+      if (position.source === "worker" || position.automatic === true) {
+        const sourceId = positionSourceId(position, existing?.symbol || config.symbol, existing?.interval || config.interval);
+        candidatesById.set(sourceId, { ...position, sourceId });
+      }
+    }
+    for (const position of config.positions) {
+      if (position.automatic) {
+        const sourceId = positionSourceId(position, config.symbol, config.interval);
+        candidatesById.set(sourceId, { ...position, sourceId });
+      }
+    }
+    const candidates = [...candidatesById.values()];
+    const quote = await fetchLatestQuote(config.symbol).catch(() => null);
+    positions = [];
+    for (const position of candidates) {
+      const event = flattenAtQuote(position, config.symbol, existing?.interval || config.interval, quote);
+      if (!event) { positions.push(position); remaining++; continue; }
+      killEvents.push(event);
+      flattened++;
+    }
+    const candidateIds = new Set(candidates.map(position => position.sourceId));
+    positions.push(...config.positions.filter(position => !position.automatic && !candidateIds.has(position.sourceId)));
+  } else {
+    positions = [
+      ...(!marketChanged ? oldState.positions.filter(position => position.source !== "browser"
+        && !(position.source === "worker" && browserSignals.has(position.signalAt))) : []),
+      ...config.positions,
+    ];
+  }
+  const paperState = JSON.stringify({
+    positions, pending: config.killSwitch || marketChanged || strategyChanged ? null : oldState.pending,
+    cooldownUntil: Math.max(marketChanged ? 0 : oldState.cooldownUntil, config.cooldownUntil),
+    events: [...oldState.events, ...killEvents].slice(-100), killSwitch: config.killSwitch,
+    riskPercent: config.riskPercent, dailyLossLimitPct: config.dailyLossLimitPct,
+  });
   await env.DB.prepare(
-    "INSERT INTO push_subscriptions (id, subscription_json, symbol, interval, mode, model_json, last_side, last_bar_time, updated_at) " +
-    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) " +
+    "INSERT INTO push_subscriptions (id, subscription_json, symbol, interval, mode, model_json, auto_paper_enabled, direction, " +
+    "last_side, last_bar_time, paper_state_json, updated_at) " +
+    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) " +
     "ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json, symbol=excluded.symbol, " +
     "interval=excluded.interval, mode=excluded.mode, model_json=excluded.model_json, last_side=excluded.last_side, " +
-    "last_bar_time=excluded.last_bar_time, updated_at=excluded.updated_at",
+    "auto_paper_enabled=excluded.auto_paper_enabled, direction=excluded.direction, " +
+    "last_bar_time=CASE WHEN push_subscriptions.symbol != excluded.symbol OR push_subscriptions.interval != excluded.interval " +
+    "OR push_subscriptions.mode != excluded.mode OR push_subscriptions.model_json != excluded.model_json " +
+    "OR push_subscriptions.auto_paper_enabled != excluded.auto_paper_enabled OR push_subscriptions.direction != excluded.direction " +
+    "THEN excluded.last_bar_time ELSE COALESCE(push_subscriptions.last_bar_time, excluded.last_bar_time) END, " +
+    "paper_state_json=excluded.paper_state_json, updated_at=excluded.updated_at",
   ).bind(id, JSON.stringify(subscription), config.symbol, config.interval, config.mode, JSON.stringify(config.model),
-    config.currentSide, config.lastBarTime, new Date().toISOString()).run();
-  return jsonResponse(request, env, { ok: true });
+    Number(config.autoPaperEnabled), config.direction, config.currentSide, config.lastBarTime,
+    paperState, new Date().toISOString()).run();
+  return jsonResponse(request, env, { ok: true, flattened, remaining });
 }
 
 async function removeSubscription(request, env) {
@@ -182,50 +389,218 @@ async function fetchBars(symbol, interval) {
   return data.bars;
 }
 
-async function updateSubscription(env, row, side, barTime) {
-  await env.DB.prepare("UPDATE push_subscriptions SET last_side = ?2, last_bar_time = ?3, updated_at = ?4 WHERE id = ?1")
-    .bind(row.id, side, barTime, new Date().toISOString()).run();
+async function fetchLatestQuote(symbol) {
+  const url = new URL("https://biquote.io/api/latest");
+  url.searchParams.append("symbols", symbol);
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) throw new Error(`market_quote_http_${response.status}`);
+  const data = await response.json();
+  return data[symbol] || null;
 }
 
-async function monitorGroup(env, rows) {
+function cachedBars(cache, symbol, interval) {
+  const key = `${symbol}:${interval}`;
+  if (!cache.has(key)) cache.set(key, fetchBars(symbol, interval));
+  return cache.get(key);
+}
+
+function quoteIsFresh(quote) {
+  return AURELIA.quoteIsFresh(quote);
+}
+
+export function unifiedSignalSide(rows, mode = "trend", selectedInterval = "5m") {
+  const selected = rows?.find(row => row.interval === selectedInterval);
+  return AURELIA.combineTimeframes(rows, {
+    mode, selectedInterval,
+    analysis: { signalSide: selected?.signalSide, watchSide: selected?.watchSide },
+    quoteFresh: true,
+  }).side;
+}
+
+export function canRunAutomaticEntry({ enabled, direction, killSwitch = false, dailyLossPaused = false, oneBar, quoteFresh, consensusSide, candidateSide, pendingSide }) {
+  const allowedSide = ["long", "short"].includes(consensusSide)
+    && (pendingSide ? pendingSide === consensusSide : candidateSide === consensusSide);
+  return allowedSide && AURELIA.canEnter({
+    enabled: enabled === true && killSwitch !== true, direction, signalSide: consensusSide,
+    barTime: oneBar === true ? Date.now() : Number.NaN, quoteFresh, dailyLossPaused,
+  });
+}
+
+function closedBarRows(rows, interval, now = Date.now()) {
+  const duration = intervalMs(interval);
+  return (Array.isArray(rows) ? rows : []).filter(row => row && row.isOpen !== true).map(row => {
+    const value = row.openTime ?? row.time;
+    const time = typeof value === "number" ? value : Date.parse(value);
+    return { time, high: Number(row.high), low: Number(row.low), close: Number(row.close), closeTime: time + duration };
+  }).filter(row => [row.time, row.high, row.low, row.close, row.closeTime].every(Number.isFinite)
+    && row.closeTime <= now && row.high >= row.low && row.close > 0)
+    .sort((a, b) => a.time - b.time);
+}
+
+async function unifiedSnapshot(symbol, mode, selectedInterval, model, barCache) {
+  const rows = await Promise.all(SCAN_INTERVALS.map(async interval => {
+    const higherInterval = HIGHER_INTERVAL[interval];
+    try {
+      const [base, higher] = await Promise.all([
+        cachedBars(barCache, symbol, interval), cachedBars(barCache, symbol, higherInterval),
+      ]);
+      const intervalModel = AURELIA.modelFor(interval, interval === selectedInterval ? model : TIMEFRAME_PROFILES[interval]);
+      const setup = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
+      const bars = closedBarRows(base, interval);
+      const last = bars.at(-1);
+      const fresh = Boolean(last && Date.now() - last.closeTime <= 2 * intervalMs(interval));
+      return {
+        interval, status: setup && fresh ? "ready" : "insufficient", setup, base,
+        watchSide: setup?.watchSide || "none", signalSide: setup?.signalSide || "none",
+        biasSide: setup?.bias === "bullish" ? "long" : setup?.bias === "bearish" ? "short" : "none",
+        qualityPassed: setup?.quality?.passed === true,
+      };
+    } catch {
+      return { interval, status: "error", setup: null, base: [], watchSide: "none", signalSide: "none", biasSide: "none", qualityPassed: false };
+    }
+  }));
+  const selected = rows.find(row => row.interval === selectedInterval);
+  const bars = closedBarRows(selected?.base, selectedInterval);
+  const last = bars.at(-1), previous = bars.at(-2);
+  const candidateSide = mode === "strict" ? selected?.setup?.signalSide
+    : selected?.setup?.watchSide === "long" && last?.close > previous?.high ? "long"
+      : selected?.setup?.watchSide === "short" && last?.close < previous?.low ? "short" : "none";
+  return {
+    side: unifiedSignalSide(rows, mode, selectedInterval), candidateSide,
+    lastBarTime: selected?.setup?.lastClosedBar?.time ?? null,
+  };
+}
+
+async function updateSubscription(env, row, side, barTime, paperState) {
+  await env.DB.prepare("UPDATE push_subscriptions SET last_side = ?2, last_bar_time = ?3, paper_state_json = ?4, updated_at = ?5 WHERE id = ?1")
+    .bind(row.id, side, barTime, JSON.stringify(paperState), new Date().toISOString()).run();
+}
+
+async function monitorGroup(env, rows, barCache, quoteCache) {
   const first = rows[0], interval = first.interval, higherInterval = HIGHER_INTERVAL[interval];
-  const [base, higher] = await Promise.all([fetchBars(first.symbol, interval), fetchBars(first.symbol, higherInterval)]);
+  const [base, higher] = await Promise.all([
+    cachedBars(barCache, first.symbol, interval), cachedBars(barCache, first.symbol, higherInterval),
+  ]);
   const model = JSON.parse(first.model_json);
-  const readout = inspectLatestSetup(base, higher, model, interval, higherInterval);
+   const intervalModel = AURELIA.modelFor(interval, model);
+   const readout = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
   if (!readout) return;
   const barTime = readout.lastClosedBar.time;
+  const autoRows = rows.filter(row => Number(row.auto_paper_enabled) === 1 && row.direction === "auto");
+  const snapshotPromise = autoRows.length
+    ? unifiedSnapshot(first.symbol, first.mode, interval, model, barCache) : null;
 
   for (const row of rows) {
     const config = JSON.parse(row.model_json);
-    const latest = inspectLatestSetup(base, higher, config, interval, higherInterval);
+     const latest = AURELIA.inspect(base, higher, config, interval, higherInterval);
     if (!latest) continue;
     const side = row.mode === "trend" ? latest.watchSide : latest.signalSide;
     const isNewBar = Number.isFinite(Number(barTime)) && Number(barTime) > Number(row.last_bar_time || 0);
     const isSignal = isNewBar && (row.mode === "strict"
       ? ["long", "short"].includes(side)
       : ["long", "short"].includes(side) && side !== row.last_side);
-    if (!isSignal) {
-      await updateSubscription(env, row, side, barTime);
-      continue;
+
+    const state = parsePaperState(row.paper_state_json);
+    const hasCursor = row.last_bar_time !== null && row.last_bar_time !== undefined && Number.isFinite(Number(row.last_bar_time));
+    const cursor = hasCursor ? Number(row.last_bar_time) : Number.NaN;
+    let nextState = { ...state, pending: hasCursor ? state.pending : null };
+    let alerts = [];
+    const quoteForSymbol = async () => {
+      let promise = quoteCache.get(row.symbol);
+      if (!promise) {
+        promise = fetchLatestQuote(row.symbol).catch(() => null);
+        quoteCache.set(row.symbol, promise);
+      }
+      return promise;
+    };
+    if (hasCursor && Number(barTime) > cursor) {
+      const snapshot = snapshotPromise ? await snapshotPromise : { side: "none", candidateSide: "none" };
+      const oneBar = Number(barTime) - cursor === intervalMs(interval);
+      const quote = await quoteForSymbol();
+      const allowEntries = canRunAutomaticEntry({
+        enabled: Number(row.auto_paper_enabled) === 1, direction: row.direction,
+        killSwitch: state.killSwitch, dailyLossPaused: dailyPaperLossPaused(state),
+        oneBar, quoteFresh: quoteIsFresh(quote),
+        consensusSide: snapshot.side, candidateSide: snapshot.candidateSide,
+        pendingSide: state.pending?.side,
+      });
+      const browserPositions = state.positions.filter(position => position.source === "browser");
+       const replay = AURELIA.replay(base, higher, {
+        interval, higherInterval, signalMode: row.mode, model: config,
+        fromTime: cursor,
+        initialPositions: state.positions,
+        initialPending: allowEntries ? state.pending : null,
+        cooldownUntil: state.cooldownUntil,
+        blockedSignalTimes: browserPositions.map(position => position.signalAt),
+        allowEntries, maxOpenPositions: 1,
+      });
+      if (replay.status === "ready") {
+        alerts = replayAlertEvents(replay, row, intervalMs(interval), browserPositions.map(position => position.signalAt));
+        const previousPosition = position => state.positions.find(old => old.sourceId === position.sourceId
+          || old.signalAt === position.signalAt && old.side === position.side);
+        nextState = {
+          positions: replay.openPositions.map(position => ({
+            ...position,
+            sourceId: positionSourceId(position, row.symbol, row.interval),
+            automatic: position.source === "worker" || previousPosition(position)?.automatic === true,
+            riskPercentAtEntry: previousPosition(position)?.riskPercentAtEntry || state.riskPercent,
+          })),
+          pending: replay.pending, cooldownUntil: replay.cooldownUntil, events: [...state.events, ...alerts].slice(-100),
+          killSwitch: state.killSwitch, riskPercent: state.riskPercent, dailyLossLimitPct: state.dailyLossLimitPct,
+        };
+        for (const event of alerts) {
+          const position = state.positions.find(old => old.sourceId === event.sourceId
+            || old.signalAt === event.signalAt && old.side === event.side);
+          event.riskPercentAtEntry = position?.riskPercentAtEntry || state.riskPercent;
+        }
+      }
     }
 
-    const bullish = side === "long";
-    const level = bullish ? latest.lastClosedBar.high : latest.lastClosedBar.low;
-    const payload = {
-      title: `${row.symbol} ${side.toUpperCase()} ${row.mode === "trend" ? "trend watch" : "fresh EMA cross"}`,
-      body: `${row.interval} candle closed. ${latest.confluence.aligned}/${latest.confluence.selected} selected confirmations align. Wait for a candle close ${bullish ? "above" : "below"} ${Number(level).toPrecision(8)}. Paper only; no order placed.`,
-      tag: `aurelia-${row.symbol}-${row.interval}-${row.mode === "trend" ? "trend-watch" : "fresh-ema-cross"}-${barTime}`,
-      url: env.SITE_URL || "https://soniprifti.github.io/aurelia-gold-research/",
-    };
-    try {
-      const result = await sendPush(JSON.parse(row.subscription_json), payload, env);
-      if (result.status === 404 || result.status === 410) {
-        await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?1").bind(row.id).run();
-      } else if (result.ok) await updateSubscription(env, row, side, barTime);
-      else throw new Error(`push_endpoint_http_${result.status}`);
-    } catch (error) {
-      console.error("push_delivery_failed", row.id, error instanceof Error ? error.message : "unknown");
+    if (nextState.killSwitch) {
+      const quote = await quoteForSymbol();
+      const kept = [];
+      const flattened = [];
+      for (const position of nextState.positions) {
+        if (position.source !== "worker" && position.automatic !== true) { kept.push(position); continue; }
+        const event = flattenAtQuote(position, row.symbol, row.interval, quote);
+        if (event) flattened.push(event);
+        else kept.push(position);
+      }
+      nextState.positions = kept;
+      nextState.pending = null;
+      nextState.events = [...nextState.events, ...flattened].slice(-100);
+      alerts.push(...flattened);
     }
+
+    const pushed = [];
+    if (isSignal && row.mode === "trend") {
+      const bullish = side === "long", level = bullish ? latest.lastClosedBar.high : latest.lastClosedBar.low;
+      pushed.push({
+        title: `${row.symbol} ${side.toUpperCase()} trend watch`,
+        body: `${row.interval} candle closed. ${latest.confluence.aligned}/${latest.confluence.selected} selected confirmations align. Wait for a candle close ${bullish ? "above" : "below"} ${Number(level).toPrecision(8)}. Paper only; no order placed.`,
+        tag: `aurelia-${row.symbol}-${row.interval}-trend-watch-${barTime}`,
+        url: env.SITE_URL || "https://soniprifti.github.io/aurelia-gold-research/",
+      });
+    }
+    for (const event of alerts) pushed.push({
+      ...event, url: env.SITE_URL || "https://soniprifti.github.io/aurelia-gold-research/",
+    });
+    let removed = false;
+    for (const payload of pushed) {
+      try {
+        const result = await sendPush(JSON.parse(row.subscription_json), payload, env);
+        if (result.status === 404 || result.status === 410) {
+          await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?1").bind(row.id).run();
+          removed = true;
+          break;
+        }
+        if (!result.ok) throw new Error(`push_endpoint_http_${result.status}`);
+      } catch (error) {
+        console.error("push_delivery_failed", row.id, error instanceof Error ? error.message : "unknown");
+        return;
+      }
+    }
+    if (!removed) await updateSubscription(env, row, side, barTime, nextState);
   }
 }
 
@@ -234,11 +609,12 @@ async function runPushMonitor(env) {
   const { results = [] } = await env.DB.prepare("SELECT * FROM push_subscriptions ORDER BY updated_at DESC LIMIT 200").all();
   const groups = new Map();
   for (const row of results) {
-    const key = `${row.symbol}:${row.interval}:${row.model_json}`;
+    const key = `${row.symbol}:${row.interval}:${row.mode}:${row.model_json}:${row.auto_paper_enabled}:${row.direction}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
   }
-  await Promise.all([...groups.values()].map(rows => monitorGroup(env, rows).catch(error => {
+  const barCache = new Map(), quoteCache = new Map();
+  await Promise.all([...groups.values()].map(rows => monitorGroup(env, rows, barCache, quoteCache).catch(error => {
     console.error("push_monitor_group_failed", rows[0]?.symbol, rows[0]?.interval, error instanceof Error ? error.message : "unknown");
   })));
 }
@@ -259,6 +635,13 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/push/subscribe") return await persistSubscription(request, env);
       if (request.method === "POST" && url.pathname === "/push/unsubscribe") return await removeSubscription(request, env);
+      if (request.method === "POST" && url.pathname === "/push/state") {
+        const value = await request.json();
+        if (!validSubscription(value.subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
+        const row = await env.DB.prepare("SELECT paper_state_json FROM push_subscriptions WHERE id = ?1")
+          .bind(await hashId(value.subscription.endpoint)).first();
+        return jsonResponse(request, env, { events: parsePaperState(row?.paper_state_json).events });
+      }
       return jsonResponse(request, env, { error: "not_found" }, 404);
     } catch (error) {
       console.error("push_request_failed", error instanceof Error ? error.message : "unknown");

@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, inspectLatestSetup, replayPaperSignals } from "./adaptive-learner.mjs?v=shared-replay-exports";
+import { DEFAULT_MODEL, inspectLatestSetup, replayPaperSignals } from "./aurelia.mjs?v=shared-replay-exports";
 
 const BASE_INTERVAL = "5m";
 const HIGHER_INTERVAL = "15m";

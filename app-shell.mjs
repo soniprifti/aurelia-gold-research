@@ -19,6 +19,7 @@ let currentSignalConfig = null;
 let lastConfigSignature = "";
 let pushStateBusy = false;
 let backgroundAlertsDetached = false;
+let pushSyncPromise = null;
 
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
@@ -88,7 +89,9 @@ async function saveServerSubscription(subscription, config) {
     method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
     body: JSON.stringify({ subscription: subscription.toJSON(), config }),
   });
-  if (!response.ok) throw new Error(`Could not save background alerts (${response.status}).`);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `Could not save background alerts (${response.status}).`);
+  return data;
 }
 
 async function loadServerPushState(subscription) {
@@ -109,10 +112,31 @@ async function syncServerSubscription(config) {
   const registration = await registrationPromise;
   const subscription = await registration?.pushManager?.getSubscription();
   if (subscription) {
-    await saveServerSubscription(subscription, config);
+    const result = await saveServerSubscription(subscription, config);
     await loadServerPushState(subscription);
+    return result;
   }
 }
+
+async function updateServerPushConfig(config) {
+  if (!config || !alertsEnabled) return null;
+  if (config.marketDataSource !== "BiQuote") return null;
+  const signature = JSON.stringify({ ...config, currentSide: undefined, lastBarTime: undefined });
+  if (signature === lastConfigSignature) return pushSyncPromise;
+  lastConfigSignature = signature;
+  pushSyncPromise = syncServerSubscription(config).catch(error => {
+    pushError = error instanceof TypeError ? "Could not update your background alert settings." : error.message;
+    renderAlerts();
+    lastConfigSignature = "";
+    return { error: pushError };
+  });
+  return pushSyncPromise;
+}
+
+window.aureliaSyncPushConfig = async config => {
+  currentSignalConfig = config || currentSignalConfig;
+  return updateServerPushConfig(currentSignalConfig);
+};
 
 async function removeServerSubscription() {
   const registration = await registrationPromise;
@@ -215,7 +239,7 @@ notificationToggle?.addEventListener("click", async () => {
 
 async function showSignalNotification(detail = {}) {
   if (!alertsEnabled || !("Notification" in window) || Notification.permission !== "granted"
-    || !["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(detail.type)) return false;
+    || !["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS", "KILL_SWITCH"].includes(detail.type)) return false;
   const registration = await registrationPromise;
   try {
     const title = detail.title || `Aurelia ${detail.type.toLowerCase().replaceAll("_", " ")}`;
@@ -255,8 +279,8 @@ window.addEventListener("aurelia:push-config", event => {
   if (!currentSignalConfig) return;
   const signature = JSON.stringify({ ...currentSignalConfig, currentSide: undefined, lastBarTime: undefined });
   if (signature === lastConfigSignature) return;
-  lastConfigSignature = signature;
   if (currentSignalConfig.marketDataSource !== "BiQuote") {
+    lastConfigSignature = signature;
     if (!alertsEnabled) return;
     removeServerSubscription().then(() => {
       backgroundAlertsDetached = true;
@@ -269,7 +293,7 @@ window.addEventListener("aurelia:push-config", event => {
     return;
   }
   backgroundAlertsDetached = false;
-  if (alertsEnabled) syncServerSubscription(currentSignalConfig).then(() => {
+  if (alertsEnabled) updateServerPushConfig(currentSignalConfig).then(() => {
     pushError = "";
     renderAlerts();
   }).catch(error => {

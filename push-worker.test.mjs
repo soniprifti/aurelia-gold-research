@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createVapidJwt, encryptWebPushPayload, normalizedConfig } from "./push-worker.mjs";
-import { DEFAULT_MODEL } from "./adaptive-learner.mjs";
+import pushService, { canRunAutomaticEntry, createVapidJwt, dailyPaperLossPaused, encryptWebPushPayload, normalizedConfig, replayAlertEvents, unifiedSignalSide } from "./push-worker.mjs";
+import { DEFAULT_MODEL } from "./aurelia.mjs";
 
 const encoder = new TextEncoder();
 const decode = value => Uint8Array.from(atob(value.replaceAll("-", "+").replaceAll("_", "/")
@@ -68,12 +68,163 @@ test("Web Push record decrypts with the subscriber ECDH key and auth secret", as
 
 test("push config clamps unsupported modes and preserves valid models", () => {
   assert.deepEqual(normalizedConfig({ symbol: "ETHUSD", interval: "15m", mode: "strict", currentSide: "short", lastBarTime: 123 }), {
-    symbol: "ETHUSD", interval: "15m", mode: "strict", model: DEFAULT_MODEL,
-    currentSide: "short", lastBarTime: 123,
+    symbol: "ETHUSD", interval: "15m", mode: "strict", model: { ...DEFAULT_MODEL, timeBarrierBars: 32 },
+    autoPaperEnabled: false, killSwitch: false, direction: "auto", positions: [],
+    riskPercent: 0.5, dailyLossLimitPct: 2,
+    currentSide: "short", lastBarTime: 123, cooldownUntil: 0,
   });
   const fallback = normalizedConfig({ symbol: "bad symbol", interval: "10m", mode: "other", currentSide: "up" });
   assert.equal(fallback.symbol, "BTCUSD");
   assert.equal(fallback.interval, "15m");
   assert.equal(fallback.mode, "trend");
   assert.equal(fallback.currentSide, "none");
+  assert.equal(normalizedConfig({ autoPaperEnabled: true, killSwitch: true }).autoPaperEnabled, false);
+  assert.equal(normalizedConfig({ riskPercent: 3, dailyLossLimitPct: 20 }).riskPercent, 2);
+  assert.equal(normalizedConfig({ riskPercent: 0, dailyLossLimitPct: 0 }).dailyLossLimitPct, 2);
+});
+
+test("push config keeps only valid paper positions and preserves their risk settings", () => {
+  const config = normalizedConfig({ positions: [
+    { sourceId: "trade-1", side: "LONG", signalAt: 100, openedAt: 200, entry: 100, stop: 95, target: 110,
+      initialRisk: 5, riskPercentAtEntry: 1.25, automatic: true,
+      marketContext: { interval: "5m", volatilityAtrPct: 0.45, trendStrength: 0.62, bias: "bullish" } },
+    { sourceId: "invalid", side: "up", openedAt: 200, entry: 100, stop: 95, target: 110 },
+  ] });
+  assert.equal(config.positions.length, 1);
+  assert.equal(config.positions[0].source, "browser");
+  assert.equal(config.positions[0].automatic, true);
+  assert.equal(config.positions[0].riskPercentAtEntry, 1.25);
+  assert.deepEqual(config.positions[0].marketContext, {
+    interval: "5m", volatilityAtrPct: 0.45, trendStrength: 0.62, bias: "bullish",
+  });
+  const missingContext = normalizedConfig({ positions: [{
+    ...config.positions[0], marketContext: { interval: "5m", volatilityAtrPct: null, trendStrength: null, bias: "neutral" },
+  }] });
+  assert.deepEqual(missingContext.positions[0].marketContext, {
+    interval: "5m", volatilityAtrPct: null, trendStrength: null, bias: "neutral",
+  });
+});
+
+test("unified background entries require four matching timeframes and both higher confirmations", () => {
+  const rows = ["1m", "5m", "15m", "1h", "4h"].map(interval => ({
+    interval, status: "ready", watchSide: interval === "15m" ? "none" : "long",
+    signalSide: interval === "15m" ? "none" : "long", biasSide: "long", qualityPassed: true,
+  }));
+  assert.equal(unifiedSignalSide(rows, "trend", "5m"), "long");
+  assert.equal(unifiedSignalSide(rows.map(row => row.interval === "1h" ? { ...row, watchSide: "none" } : row), "trend", "5m"), "none");
+  assert.equal(unifiedSignalSide(rows, "strict", "5m"), "long");
+  assert.equal(unifiedSignalSide(rows.map(row => row.interval === "4h" ? { ...row, qualityPassed: false } : row), "strict", "5m"), "none");
+  assert.equal(unifiedSignalSide(rows.slice(0, 4), "trend", "5m"), "none");
+});
+
+test("background entry checks require a fresh one-bar update and preserve only an aligned pending side", () => {
+  const setup = {
+    enabled: true, direction: "auto", oneBar: true, quoteFresh: true,
+    consensusSide: "long", candidateSide: "long",
+  };
+  assert.equal(canRunAutomaticEntry(setup), true);
+  assert.equal(canRunAutomaticEntry({ ...setup, quoteFresh: false }), false);
+  assert.equal(canRunAutomaticEntry({ ...setup, oneBar: false }), false);
+  assert.equal(canRunAutomaticEntry({ ...setup, killSwitch: true }), false);
+  assert.equal(canRunAutomaticEntry({ ...setup, dailyLossPaused: true }), false);
+  assert.equal(canRunAutomaticEntry({ ...setup, candidateSide: "none" }), false);
+  assert.equal(canRunAutomaticEntry({ ...setup, candidateSide: "none", pendingSide: "long" }), true);
+  assert.equal(canRunAutomaticEntry({ ...setup, pendingSide: "short" }), false);
+});
+
+test("background daily-loss guard uses saved exit risk and resets at UTC midnight", () => {
+  const now = Date.UTC(2026, 1, 7, 14);
+  const state = {
+    riskPercent: 0.5, dailyLossLimitPct: 2,
+    events: [
+      { type: "STOP_LOSS", time: now - 1_000, pnlR: -3, riskPercentAtEntry: 0.5 },
+      { type: "TAKE_PROFIT", time: now - 500, pnlR: 1, riskPercentAtEntry: 1 },
+      { type: "STOP_LOSS", time: now - 86_401_000, pnlR: -10, riskPercentAtEntry: 0.5 },
+    ],
+  };
+  assert.equal(dailyPaperLossPaused(state, now), false);
+  assert.equal(dailyPaperLossPaused({ ...state, dailyLossLimitPct: 0.5 }, now), true);
+});
+
+test("background replay creates deduplicatable entry and exit events after the saved cursor", () => {
+  const row = { symbol: "BTCUSD", interval: "5m", last_bar_time: 100 };
+  const events = replayAlertEvents({
+    status: "ready",
+    signals: [{ side: "long", signalAt: 200, at: 500 }, { side: "short", signalAt: 100, at: 400 }],
+    trades: [
+      { side: "long", signalAt: 200, openedAt: 500, entry: 100, closedAt: 800, exit: 110, pnlPct: 10, exitReason: "TAKE PROFIT" },
+      { side: "short", signalAt: 50, openedAt: 200, entry: 100, closedAt: 500, exit: 105, pnlPct: -5, exitReason: "STOP LOSS" },
+    ],
+  }, row, 100);
+  assert.deepEqual(events.map(event => event.type), ["ENTRY", "SIGNAL", "ENTRY", "STOP_LOSS", "TAKE_PROFIT"]);
+  assert.equal(events[1].side, "long");
+  assert.match(events[0].body, /paper entry/);
+  assert.equal(events[3].cursorTime, 400);
+  assert.equal(events[4].tag, "aurelia-BTCUSD-5m-take_profit-200");
+  assert.deepEqual(replayAlertEvents({ status: "ready", signals: [{ signalAt: 10, at: 20 }] }, {
+    symbol: "BTCUSD", interval: "5m", last_bar_time: null,
+  }), []);
+});
+
+test("push state endpoint returns background events only to the allowed site origin", async () => {
+  const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/example", keys: { p256dh: "key", auth: "auth" } };
+  let selectedId = "";
+  const env = {
+    ALLOWED_ORIGIN: "https://soniprifti.github.io",
+    DB: { prepare: () => ({ bind: id => { selectedId = id; return { first: async () => ({ paper_state_json: JSON.stringify({ events: [{ type: "ENTRY" }] }) }) }; } }) },
+  };
+  const response = await pushService.fetch(new Request("https://push.example/push/state", {
+    method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ subscription }),
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { events: [{ type: "ENTRY" }] });
+  assert.ok(selectedId.length > 20);
+  const denied = await pushService.fetch(new Request("https://push.example/push/state", {
+    method: "POST", headers: { Origin: "https://other.example", "Content-Type": "application/json" }, body: JSON.stringify({ subscription }),
+  }), env);
+  assert.equal(denied.status, 403);
+});
+
+test("kill switch persists disabled entries and flattens automatic paper positions at a fresh quote", async () => {
+  const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/kill", keys: { p256dh: "key", auth: "auth" } };
+  const position = {
+    source: "worker", sourceId: "worker:BTCUSD:5m:100:long", side: "long", signalAt: 100, openedAt: 200,
+    entry: 100, stop: 95, target: 110, risk: 5, initialRisk: 5, initialStop: 95,
+    atrAtEntry: 2, stopAtrMultiple: 2.5, bestPrice: 104, stopStage: "TRAILING",
+  };
+  const priorState = { positions: [position], pending: { side: "short", signalAt: 300, risk: 5 }, cooldownUntil: 0, events: [] };
+  let savedArgs;
+  const env = {
+    ALLOWED_ORIGIN: "https://soniprifti.github.io",
+    DB: { prepare: sql => sql.startsWith("SELECT")
+      ? { bind: () => ({ first: async () => ({
+        symbol: "BTCUSD", interval: "5m", mode: "trend", model_json: JSON.stringify(DEFAULT_MODEL),
+        auto_paper_enabled: 1, direction: "auto", paper_state_json: JSON.stringify(priorState),
+      }) }) }
+      : { bind: (...args) => { savedArgs = args; return { run: async () => ({ success: true }) }; } } },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ BTCUSD: {
+    bid: 105, ask: 105.1, mid: 105.05, quoteAgeSeconds: 1, marketState: "open", stale: false,
+  } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    const response = await pushService.fetch(new Request("https://push.example/push/subscribe", {
+      method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ subscription, config: {
+        symbol: "BTCUSD", interval: "5m", mode: "trend", model: DEFAULT_MODEL,
+        autoPaperEnabled: true, killSwitch: true, direction: "auto", positions: [], lastBarTime: 500,
+      } }),
+    }), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, flattened: 1, remaining: 0 });
+    assert.equal(savedArgs[6], 0);
+    const state = JSON.parse(savedArgs[10]);
+    assert.deepEqual(state.positions, []);
+    assert.equal(state.pending, null);
+    assert.equal(state.killSwitch, true);
+    assert.equal(state.events[0].type, "KILL_SWITCH");
+    assert.equal(state.events[0].exit, 105);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

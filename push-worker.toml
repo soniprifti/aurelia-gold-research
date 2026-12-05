@@ -16,3 +16,4 @@ VAPID_PUBLIC_KEY = "BLReKnaskwra8m3swCZK8BiXJ_78vJ7SfQk92o-PS3IqPUjfQtgs23yemFIW
 binding = "DB"
 database_name = "aurelia-push"
 database_id = "a38e833e-0532-425a-9cc4-047f1f03a083"
+migrations_dir = "migrations"

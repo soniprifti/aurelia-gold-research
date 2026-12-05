@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
-  autoPaperSignalSide, candleHistoryCoverage, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
+  autoPaperSignalSide, candleHistoryCoverage, combineTimeframeSignals, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
   managePaperTrade, mergeMarketAssets, paperExit, quoteIsFresh,
   dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
-  reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal,
+  reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal, unifiedAutoPaperSide,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -104,6 +104,31 @@ test("automatic Trend mode enters only after the aligned breakout closes", () =>
   assert.equal(autoPaperSignalSide(analysis, "trend"), "long");
   assert.equal(autoPaperSignalSide({ ...analysis, bars: [...analysis.bars.slice(0, 1), { high: 10, low: 8, close: 9 }] }, "trend"), "none");
   assert.equal(autoPaperSignalSide({ ...analysis, signalSide: "short" }, "strict"), "short");
+});
+
+test("automatic entry side must match four-of-five timeframe consensus including higher confirmations", () => {
+  const intervals = ["1m", "5m", "15m", "1h", "4h"];
+  const rows = intervals.map(interval => ({
+    interval, status: "ready", watchSide: interval === "15m" ? "none" : "long",
+    signalSide: interval === "15m" ? "none" : "long", biasSide: "long", qualityPassed: true,
+  }));
+  const trend = combineTimeframeSignals(rows, {
+    mode: "trend", selectedInterval: "5m", analysis: { watchSide: "long" }, quoteFresh: true,
+  });
+  assert.equal(trend.side, "long");
+  assert.equal(trend.aligned, 4);
+  assert.equal(unifiedAutoPaperSide("long", trend.side), "long");
+  assert.equal(unifiedAutoPaperSide("short", trend.side), "none");
+  assert.equal(combineTimeframeSignals(rows.map(row => row.interval === "1h" ? { ...row, watchSide: "none" } : row), {
+    mode: "trend", selectedInterval: "5m", analysis: { watchSide: "long" }, quoteFresh: true,
+  }).side, "none");
+  const strict = combineTimeframeSignals(rows, {
+    mode: "strict", selectedInterval: "5m", analysis: { signalSide: "long" }, quoteFresh: true,
+  });
+  assert.equal(strict.side, "long");
+  assert.equal(combineTimeframeSignals(rows.map(row => row.interval === "4h" ? { ...row, qualityPassed: false } : row), {
+    mode: "strict", selectedInterval: "5m", analysis: { signalSide: "long" }, quoteFresh: true,
+  }).side, "none");
 });
 
 test("selected indicators are validated before they can trigger an entry", () => {
@@ -269,7 +294,14 @@ test("journal summary counts wins, losses, open trades, and combined return", ()
   ]);
   assert.deepEqual(summary, {
     closed: 4, wins: 2, losses: 2, winRate: 50, netPct: 1, open: 1,
-    robot: { total: 3, open: 0, closed: 2, manualClosed: 1, wins: 1, losses: 1, winRate: 50, averageR: 0.5, profitFactor: 2, maxDrawdownR: 1 },
+      robot: {
+        total: 3, open: 0, closed: 2, manualClosed: 1, controlClosed: 0, wins: 1, losses: 1,
+        winRate: 50, averageR: 0.5, profitFactor: 2, maxDrawdownR: 1,
+        equityCurve: [
+          { closedAt: "2026-01-01T00:00:00Z", equityR: 2 },
+          { closedAt: "2026-01-02T00:00:00Z", equityR: 1 },
+        ],
+      },
   });
   assert.equal(quoteIsFresh({ bid: 1.1, quoteAgeSeconds: 1, marketState: "open" }), true);
 });

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  advanceTrailingStop, DEFAULT_MODEL, inspectLatestSetup, learnStrategy, modelKey, recoveryDelay,
-  replayPaperSignals, trendConfirmationMinimum, validModel, wilsonInterval,
-} from "./adaptive-learner.mjs";
+  advanceTrailingStop, DEFAULT_MODEL, indicatorSeries, inspectLatestSetup, learnAureliaFeedback,
+  learnStrategy, modelKey, recoveryDelay, replayPaperSignals, strategyBrief, timeframeModel,
+  trendConfirmationMinimum, validModel, wilsonInterval,
+} from "./aurelia.mjs";
 
 const start = Date.UTC(2026, 0, 1);
 
@@ -117,6 +118,43 @@ test("live inspection ignores an unfinished candle and reports indicator context
   assert.ok(result.atr > 0);
   assert.equal(result.indicators.ema.startsWith("EMA 8/34"), true);
   assert.equal(result.confluence.selected, 2);
+});
+
+test("timeframe profiles and chart indicator series use the shared engine", () => {
+  assert.equal(timeframeModel("1m").fast, 5);
+  assert.equal(timeframeModel("4h").rewardRisk, 2.5);
+  const rows = bars(48, 15 * 60_000).map((row, index) => ({ ...row, volume: index + 1 }));
+  const series = indicatorSeries(rows, "15m", DEFAULT_MODEL);
+  assert.equal(series.length, rows.length);
+  assert.ok(Number.isFinite(series.at(-1).emaFast));
+  assert.ok(Number.isFinite(series.at(-1).rsi));
+  assert.ok(Number.isFinite(series.at(-1).vwap));
+});
+
+test("context feedback learns only automatic stop and target outcomes", () => {
+  const robotTrade = (pnlR, exitReason = "TAKE PROFIT") => ({
+    automatic: true, status: "CLOSED", interval: "5m", pnlR, exitReason,
+    marketContext: { volatilityAtrPct: 0.5, trendStrength: 0.7, bias: "bullish" },
+  });
+  const feedback = learnAureliaFeedback([
+    robotTrade(1), robotTrade(-1, "STOP LOSS"), robotTrade(1, "KILL SWITCH"),
+    { ...robotTrade(1), automatic: false },
+    { ...robotTrade(1), interval: "1h", marketContext: { volatilityAtrPct: null, trendStrength: null } },
+  ]);
+  assert.equal(feedback.trades, 3);
+  assert.equal(feedback.byTimeframe["5m"].count, 2);
+  assert.equal(feedback.regimes[1].volatilityBand, "unknown");
+  assert.equal(feedback.regimes[1].trendBand, "unknown");
+  assert.equal(feedback.regimes[0].count, 2);
+});
+
+test("strategy brief leaves invalidation pending when there is no active side", () => {
+  const brief = strategyBrief({
+    readout: { quality: { efficiency: 0.4 }, confluence: { aligned: 0, selected: 0 }, indicators: { higher: "higher timeframe unavailable", macd: "MACD neutral" } },
+    lastClosedBar: { low: 100, high: 101 },
+  }, { side: "none", aligned: 0, total: 5 }, "5m");
+  assert.match(brief.line2, /invalidation level pending/);
+  assert.doesNotMatch(brief.line2, /0\.00000/);
 });
 
 test("historical replay enters only on the candle after a closed-candle signal", () => {
