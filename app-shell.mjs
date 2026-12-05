@@ -9,7 +9,8 @@ const notificationState = document.getElementById("notification-state");
 const notificationInstructions = document.getElementById("notification-instructions");
 const signalModeSelect = document.getElementById("signal-mode");
 const installHelp = document.getElementById("install-help");
-const drawer = document.getElementById("tool-drawer");
+const viewLinks = [...document.querySelectorAll("[data-view-link]")];
+const views = [...document.querySelectorAll(".app-view[data-view]")];
 let installPrompt = null;
 let alertsEnabled = false;
 let pushError = "";
@@ -220,11 +221,39 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) renderAlerts();
 });
 
-drawer?.addEventListener("toggle", () => {
-  if (drawer.open) drawer.scrollIntoView({ behavior: "smooth", block: "start" });
+function showView(name, updateHistory = false) {
+  const view = views.find(item => item.dataset.view === name) || views[0];
+  if (!view) return;
+  for (const item of views) {
+    const active = item === view;
+    item.hidden = !active;
+    item.setAttribute("aria-hidden", String(!active));
+  }
+  for (const link of viewLinks) {
+    const active = link.dataset.viewLink === view.dataset.view;
+    link.classList.toggle("active", active && Boolean(link.closest(".rail-nav")));
+    if (link.closest(".rail-nav")) {
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  if (updateHistory && location.hash !== `#${view.id}`) history.pushState({ view: view.dataset.view }, "", `#${view.id}`);
+  if (updateHistory) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+for (const link of viewLinks) {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    showView(link.dataset.viewLink, true);
+  });
+}
+
+window.addEventListener("aurelia:navigate", event => showView(event.detail?.view, true));
+window.addEventListener("popstate", () => {
+  const target = location.hash ? document.querySelector(location.hash) : null;
+  showView(target?.closest(".app-view")?.dataset.view || "market");
 });
-document.querySelectorAll('a[href="#tool-drawer"]').forEach(link => link.addEventListener("click", () => {
-  if (drawer) drawer.open = true;
-}));
+const initialTarget = location.hash ? document.querySelector(location.hash) : null;
+showView(initialTarget?.closest(".app-view")?.dataset.view || "market");
 
 renderAlerts();

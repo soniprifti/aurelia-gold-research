@@ -93,16 +93,77 @@
     .robot-performance-head h3{margin:0;color:#dce9e2;font-size:11px;font-weight:500}.robot-performance-head span{color:#879992;font:8px var(--mono);text-align:right}.robot-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.robot-note{margin:8px 2px 0;color:#82928f;font-size:9px;line-height:1.55}
     @media(max-width:680px){.top-actions #settings-open{padding-inline:7px;font-size:9px}.app-dialog{padding:19px}.plan-panel{order:-1}.goldsky-stats,.history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade{grid-template-columns:repeat(2,minmax(0,1fr))}.history-trade>div:first-child{grid-column:1/-1}}
   </style>
+  <style>
+    :root{--rail-width:76px}
+    .rail{width:var(--rail-width);padding-top:20px;background:linear-gradient(180deg,#0a1115,#080c10 58%)}
+    .rail-brand{width:42px;height:42px;border-radius:14px}
+    .rail-nav{gap:8px;margin-top:38px}
+    .rail-nav a{position:relative;width:42px;height:42px;border-radius:13px}
+    .rail-nav a.active{color:#a2f5d0;border-color:#376c59;background:linear-gradient(145deg,#173128,#10201c);box-shadow:inset 0 0 18px #72f2c10c,0 6px 20px #0003}
+    .rail-nav a.active:before{content:"";position:absolute;left:-19px;width:3px;height:20px;border-radius:0 4px 4px 0;background:var(--mint);box-shadow:0 0 12px #72f2c166}
+    .rail-nav a:focus-visible,.rail-end:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+    .rail-tooltip{position:absolute;z-index:30;left:calc(100% + 15px);top:50%;width:232px;padding:11px 13px;transform:translate(5px,-50%);border:1px solid #315147;border-radius:9px;background:#101a1b;box-shadow:0 16px 44px #0009;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease,transform .16s ease,visibility .16s}
+    .rail-tooltip strong,.rail-tooltip small{display:block;text-align:left}
+    .rail-tooltip strong{color:#eaf4ef;font-size:11px;font-weight:600}
+    .rail-tooltip small{margin-top:3px;color:#91a29b;font-size:9px;line-height:1.45}
+    .rail-nav a:hover .rail-tooltip,.rail-nav a:focus-visible .rail-tooltip{opacity:1;visibility:visible;transform:translate(0,-50%)}
+    .shell{margin-left:var(--rail-width);min-height:100vh;display:flex;flex-direction:column}
+    .topbar{width:100%;max-width:1680px}
+    .top-meta{flex-wrap:wrap}
+    main{width:min(100%,1580px);flex:1}
+    .app-view[hidden]{display:none!important}
+    .app-view:not([hidden]){animation:view-arrive .24s ease both}
+    @keyframes view-arrive{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .view-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:30px 0 19px;padding-bottom:18px;border-bottom:1px solid #1b292d}
+    .view-heading h1{max-width:760px;margin:6px 0 6px;font-size:clamp(30px,4vw,48px);font-weight:500;line-height:1;letter-spacing:-.065em}
+    .view-heading p{max-width:690px;margin:0;color:#9aa9a7;font-size:12px;line-height:1.55}
+    .view-stamp{flex:none;padding:9px 12px;border:1px solid #365449;border-radius:7px;background:#0e1917;color:#96e8c2;font:8px/1.6 var(--mono);letter-spacing:.12em;text-align:right}
+    .view-heading.compact{align-items:center;margin-top:28px}
+    .view-heading.compact h1{font-size:clamp(26px,3vw,36px)}
+    .market-context{margin-top:0}
+    .market-desk{margin-top:0}
+    .btc-panel,.goldsky-performance,.journal-panel,.history-replay{scroll-margin-top:22px}
+    .app-view .footer{max-width:1580px}
+    @media(max-width:680px){
+      :root{--rail-width:0px}
+      .rail{position:sticky;inset:0 0 auto;width:100%;height:58px;min-height:58px;justify-content:flex-start;padding:0 12px;overflow:visible}
+      .rail-brand{width:34px;height:34px;flex:none;border-radius:11px}
+      .rail-brand svg{width:19px}
+      .rail-nav{flex:1;min-width:0;flex-direction:row;justify-content:flex-start;gap:2px;margin:0 0 0 9px;overflow-x:auto;scrollbar-width:none}
+      .rail-nav::-webkit-scrollbar{display:none}
+      .rail-nav a,.rail-end{width:34px;height:34px;min-width:34px}
+      .rail-nav a.active:before{top:auto;left:50%;bottom:-11px;width:15px;height:2px;transform:translateX(-50%);border-radius:3px 3px 0 0}
+      .rail-end{margin:0 0 0 4px;flex:none}
+      .rail-tooltip{position:fixed;top:64px;left:12px;width:min(260px,calc(100vw - 24px));transform:translateY(-3px)}
+      .rail-nav a:hover .rail-tooltip,.rail-nav a:focus-visible .rail-tooltip{transform:translateY(0)}
+      .shell{margin-left:0}
+      .topbar{gap:8px}
+      .top-meta{gap:7px}
+      main{padding-bottom:24px}
+      .view-heading{align-items:flex-start;margin:23px 0 14px;padding-bottom:14px}
+      .view-heading h1{font-size:clamp(30px,9vw,42px)}
+      .view-heading p{font-size:11px}
+      .view-stamp{padding:7px 8px;font-size:7px}
+      .view-heading.compact{align-items:flex-start}
+      .view-heading.compact h1{font-size:30px}
+      .app-view .footer{padding-bottom:16px}
+    }
+    @media(prefers-reduced-motion:reduce){.app-view:not([hidden]){animation:none}}
+  </style>
 </head>
 <body>
   <aside class="rail" aria-label="Page navigation">
-    <a class="rail-brand" href="#overview" aria-label="Aurelia Lab home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 12 4l8 14M7 13h10M9.5 18h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <nav class="rail-nav" aria-label="Sections">
-      <a class="active" href="#overview" aria-label="Overview" title="Overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a>
-      <a href="#market-desk" aria-label="Market analysis" title="Market analysis"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="1"/></svg></a>
-      <a href="#tool-drawer" aria-label="Tools and research" title="Tools and research"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h10M4 19h7"/><circle cx="18" cy="12" r="2"/><circle cx="15" cy="19" r="2"/></svg></a>
+    <a class="rail-brand" href="#view-market" data-view-link="market" aria-label="Aurelia Lab · Market Desk" title="Aurelia Market Desk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 12 4l8 14M7 13h10M9.5 18h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <nav class="rail-nav" aria-label="Tools">
+      <a class="active" href="#view-market" data-view-link="market" aria-label="Market Desk. Live crypto and forex quotes, signals, and paper scenarios." aria-current="page" title="Market Desk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="1"/></svg><span class="rail-tooltip"><strong>Market Desk</strong><small>Live crypto and forex quotes, closed-candle signals, and paper-only scenarios.</small></span></a>
+      <a href="#view-btc-monitor" data-view-link="btc-monitor" aria-label="BTC Monitor. Separate shared five-minute EMA and ATR model alerts." title="BTC Monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 6h7a3 3 0 0 1 0 6H7h6a3.5 3.5 0 0 1 0 7H7"/><path d="M5 4h2m-2 16h2m10-14 2 2m-2 8 2 2"/></svg><span class="rail-tooltip"><strong>BTC Monitor</strong><small>Separate shared 5-minute EMA/ATR model, signal state, and alert levels.</small></span></a>
+      <a href="#view-goldsky" data-view-link="goldsky" aria-label="T1 Goldsky. Results from closed-candle BUY and SELL markers." title="T1 Goldsky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5m0 14h14M8 15l3-4 3 2 5-7"/><path d="m16 6 3 0 0 3"/></svg><span class="rail-tooltip"><strong>T1 Goldsky Results</strong><small>Closed-candle BUY/SELL marker pairs for BTCUSD and the selected interval.</small></span></a>
+      <a href="#view-journal" data-view-link="journal" aria-label="Paper Journal. Saved practice trades and automatic-paper results." title="Paper Journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h13v16H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/><path d="M7 4v16m4-11h5m-5 4h5"/></svg><span class="rail-tooltip"><strong>Paper Journal</strong><small>Saved local practice trades, open positions, and automatic-paper outcomes.</small></span></a>
+      <a href="#view-strategy" data-view-link="strategy" aria-label="Strategy Lab. Advanced signal controls and adaptive historical checks." title="Strategy Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h9m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg><span class="rail-tooltip"><strong>Strategy Lab</strong><small>Advanced signal settings, indicator context, and adaptive historical checks.</small></span></a>
+      <a href="#view-replay" data-view-link="replay" aria-label="EMA and ATR Replay. Historical candle replay for the selected market." title="EMA / ATR Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><span class="rail-tooltip"><strong>EMA / ATR Replay</strong><small>Historical candle simulation with the selected signal rules, costs, and sample range.</small></span></a>
+      <a href="#view-research" data-view-link="research" aria-label="Gold Research. Historical gold backtest, capital curve, and method." title="Gold Research"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7"/><path d="m5 7 4-3 4 5 6-4"/></svg><span class="rail-tooltip"><strong>Gold Research</strong><small>Historical gold backtest, holdout results, equity path, and research method.</small></span></a>
     </nav>
-    <a class="rail-end" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer" aria-label="Open project source" title="Project source"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.2-.4-4 1.5a13.7 13.7 0 0 0-7.3 0C4.6 1.1 3.4 1.5 3.4 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 2 8.7c0 5.2 3.1 6.4 6.1 6.7a3.4 3.4 0 0 0-.9 2.7V22"/></svg></a>
+    <a class="rail-end" href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer" aria-label="Open project source" title="Project source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.2-.4-4 1.5a13.7 13.7 0 0 0-7.3 0C4.6 1.1 3.4 1.5 3.4 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 2 8.7c0 5.2 3.1 6.4 6.1 6.7a3.4 3.4 0 0 0-.9 2.7V22"/></svg></a>
   </aside>
   <div class="shell">
     <header class="topbar">
@@ -110,24 +171,15 @@
       <div class="top-meta"><span class="mode"><i class="mode-dot"></i> Research mode</span><span id="updated">LOADING SNAPSHOT</span></div>
       <div class="top-actions"><button id="install-app" type="button">Install app</button><button id="settings-open" type="button" aria-haspopup="dialog" aria-controls="notification-settings">Settings</button><button id="refresh-live" type="button">Refresh live</button></div>
     </header>
-    <main id="overview">
-      <section class="hero" aria-labelledby="page-title">
-        <div class="hero-copy">
-          <div class="eyebrow">Aurelia / signal workspace</div>
-          <h1 id="page-title">Read the setup.<br><em>Skip the noise.</em></h1>
-          <p>Live crypto and forex context, closed-candle signals, and clear risk levels. Review a scenario first; practice only in the paper journal.</p>
-          <div class="hero-tags"><span>LIVE MARKET DATA</span><span>CLOSED-CANDLE SIGNALS</span><span><b>PAPER ONLY</b></span></div>
-        </div>
-        <div class="hero-card" aria-label="How the signal workspace works">
-          <div class="hero-card-top"><span>Read-only market desk</span><strong>NO LIVE ORDERS</strong></div>
-          <div class="hero-card-title">Observe → confirm → paper test</div>
-          <p class="hero-card-copy">Signals wait for a candle to close. A live forming candle is shown for context only.</p>
-          <div class="hero-card-stats"><div>Instrument coverage<b>Crypto + forex</b></div><div>Notifications<b>Optional · device push</b></div></div>
-        </div>
-      </section>
-      <div class="section-kicker" id="market-desk"><span>01 / Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
+    <main id="workspace">
+      <section class="app-view" id="view-market" data-view="market" aria-labelledby="market-view-title">
+        <header class="view-heading">
+          <div><div class="eyebrow">AURELIA / LIVE MARKETS</div><h1 id="market-view-title">Market Desk</h1><p>Read-only crypto and forex context, closed-candle signals, and clear paper scenarios. No real orders are placed.</p></div>
+          <div class="view-stamp">READ ONLY<br>NO LIVE ORDERS</div>
+        </header>
+      <div class="section-kicker market-context" id="market-desk"><span>Live multi-market analysis</span><span id="market-universe">Loading active instruments</span></div>
       <section class="market-desk" aria-labelledby="market-title">
-        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Market desk</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
+        <header class="panel-head market-head"><div><h2 class="panel-title" id="market-title">Selected instrument</h2><span class="panel-sub">Live quotes · auto-updating signal watch · paper only</span></div><div class="market-actions"><button class="signal-alerts" id="signal-alerts" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="notification-settings">Set up alerts</button><span class="market-feed-status" id="market-feed-status" data-state="loading">CONNECTING TO MARKET FEED</span></div></header>
         <div class="market-controls">
           <div class="asset-tabs" role="tablist" aria-label="Asset class"><button class="asset-tab active" type="button" data-asset="Crypto" role="tab" aria-selected="true">Crypto <b id="crypto-count">—</b></button><button class="asset-tab" type="button" data-asset="Forex" role="tab" aria-selected="false">Forex <b id="forex-count">—</b></button></div>
           <label>Subcategory<select id="asset-category"></select></label>
@@ -146,19 +198,25 @@
             <div class="plan-top"><div><span class="micro-label">Current signal · updates automatically</span><h3 id="plan-title">Reading trend alignment</h3></div><span id="plan-bias" class="plan-bias" data-side="none">WAIT</span></div>
             <p class="plan-explanation" id="plan-explanation">Analysis uses closed candles. No setup is shown until the feed and indicators are ready.</p>
             <div class="plan-levels"><div><span>Reference price</span><strong id="plan-entry">—</strong></div><div><span>Stop level</span><strong id="plan-stop">—</strong></div><div><span>Target level</span><strong id="plan-target">—</strong></div><div><span>Risk / reward</span><strong id="plan-rr">—</strong></div></div>
-            <details class="plan-advanced"><summary>Setup controls and scenario details</summary><div class="plan-advanced-content"><div class="plan-settings"><label>Analyze<select id="analysis-direction"><option value="auto">Follow signal</option><option value="long">Long scenario</option><option value="short">Short scenario</option></select></label><label>Stop distance<input id="risk-atr" type="number" min="0.5" max="5" step="0.1" value="1.5"><small>× ATR(14)</small></label><label>Target distance<input id="risk-reward" type="number" min="1" max="5" step="0.25" value="2"><small>× risk (R)</small></label></div>
-            <fieldset class="indicator-picker"><legend>Trend needs 2/3 confirmations · Strict needs all + EMA cross</legend><label><input id="indicator-macd" type="checkbox" checked>MACD</label><label><input id="indicator-rsi" type="checkbox">RSI 14</label><label><input id="indicator-higher" type="checkbox" checked>Higher timeframe</label><label><input id="indicator-bollinger" type="checkbox">Bollinger</label></fieldset>
-            <section class="scenario-map" aria-label="Step-by-step market scenarios"><header><strong>Scenario map</strong><span id="scenario-confluence">Waiting for closed candles</span></header><div class="indicator-readout"><span id="indicator-read-ema">Waiting for closed candles</span><span id="indicator-read-macd">Waiting for closed candles</span><span id="indicator-read-rsi">Waiting for closed candles</span><span id="indicator-read-higher">Waiting for closed candles</span><span id="indicator-read-bollinger">Waiting for closed candles</span></div><p id="scenario-trigger">Waiting for the latest closed candle.</p><p id="scenario-candle">A future candle path is not knowable; this panel shows trigger-based scenarios.</p><p id="scenario-levels">Entry, stop, and target levels appear when the quote and analysis are ready.</p></section></div></details>
             <div class="paper-automation"><label class="auto-paper-toggle"><input id="auto-paper-toggle" type="checkbox">Auto paper entries</label><span class="auto-paper-status" id="auto-paper-status" data-state="off">AUTO PAPER OFF</span></div>
             <button class="paper-open" id="paper-open" type="button" disabled>Log paper trade</button>
             <p class="paper-note auto-paper-note">Trend mode needs at least two-thirds of selected confirmations and paper-enters after a breakout closes beyond the prior candle high/low. Strict mode needs every selected confirmation and a fresh EMA crossover. Each entry is recorded once; no real orders are sent.</p>
-            <p class="auto-paper-summary history-summary" id="historical-replay-summary">Historical replay: loading available candle history.</p><a class="history-results-link" id="history-replay-link" href="#historical-replay">View separate EMA/ATR replay results</a>
-            <p class="auto-paper-summary" id="goldsky-sample-summary">T1 Goldsky sample: waiting for BTCUSD 5m closed candles.</p><a class="goldsky-results-link" id="goldsky-results-link" href="#goldsky-performance">View T1 Goldsky marker results</a>
           </aside>
         </div>
-        <details class="learning-disclosure"><summary>Adaptive learning lab <small>Optional historical checks; never an assurance of future results</small></summary><section class="learning-panel" aria-labelledby="learning-title"><header class="learning-head"><div><h3 id="learning-title">Adaptive learning lab</h3><p>Tests entry filters, stop distance, and target distance on closed history.</p></div><button class="learn-now" id="learn-now" type="button" disabled>Learn / refresh model</button></header><div class="learning-toolbar"><label class="healing-toggle"><input id="self-heal-toggle" type="checkbox" checked>Self-healing recovery</label><span class="self-heal-status" id="self-heal-status" data-state="on">SELF-HEAL ON · MONITORING</span><span class="learning-status" id="learning-status" data-state="fallback">BASELINE ACTIVE</span></div><p class="learning-message" id="learning-message">Load a market to test entry, stop, and target settings on historical candles.</p><p class="learning-params" id="learning-params">EMA 8/34 cross · stop 1.5× ATR(14) · target 2R</p><div class="learning-metrics"><article><span>Validation window</span><strong id="learning-validation">Waiting for candles</strong></article><article><span>Final unseen test</span><strong id="learning-test">Waiting for candles</strong></article><article><span>Paper feedback</span><strong id="learning-feedback">No paper feedback for this candidate yet</strong></article></div><p class="learning-note" id="learning-window">Waiting for historical candles</p><p class="learning-note">Learning stays in this browser. It recalibrates when a new closed candle arrives, keeps the final test out of parameter selection, and never places real orders. Historical results do not guarantee future results.</p></section></details>
         <div class="market-foot"><span id="market-source">Market data source: waiting for feed</span><span id="market-method">Closed-candle trend + momentum · 1.5 ATR stop · 2R target by default</span></div>
       </section>
+      </section>
+      <section class="app-view" id="view-strategy" data-view="strategy" aria-labelledby="strategy-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">OPTIONAL MARKET RESEARCH</div><h1 id="strategy-view-title">Strategy Lab</h1><p>Advanced signal controls, indicator context, and adaptive historical checks. Settings affect paper analysis only.</p></div><span class="view-stamp">CLOSED-CANDLE TESTS<br>NO LIVE ORDERS</span></header>
+        <section class="market-desk" aria-label="Advanced signal controls and adaptive learning">
+          <details class="plan-advanced"><summary>Setup controls and scenario details</summary><div class="plan-advanced-content"><div class="plan-settings"><label>Analyze<select id="analysis-direction"><option value="auto">Follow signal</option><option value="long">Long scenario</option><option value="short">Short scenario</option></select></label><label>Stop distance<input id="risk-atr" type="number" min="0.5" max="5" step="0.1" value="1.5"><small>× ATR(14)</small></label><label>Target distance<input id="risk-reward" type="number" min="1" max="5" step="0.25" value="2"><small>× risk (R)</small></label></div>
+            <fieldset class="indicator-picker"><legend>Trend needs 2/3 confirmations · Strict needs all + EMA cross</legend><label><input id="indicator-macd" type="checkbox" checked>MACD</label><label><input id="indicator-rsi" type="checkbox">RSI 14</label><label><input id="indicator-higher" type="checkbox" checked>Higher timeframe</label><label><input id="indicator-bollinger" type="checkbox">Bollinger</label></fieldset>
+            <section class="scenario-map" aria-label="Step-by-step market scenarios"><header><strong>Scenario map</strong><span id="scenario-confluence">Waiting for closed candles</span></header><div class="indicator-readout"><span id="indicator-read-ema">Waiting for closed candles</span><span id="indicator-read-macd">Waiting for closed candles</span><span id="indicator-read-rsi">Waiting for closed candles</span><span id="indicator-read-higher">Waiting for closed candles</span><span id="indicator-read-bollinger">Waiting for closed candles</span></div><p id="scenario-trigger">Waiting for the latest closed candle.</p><p id="scenario-candle">A future candle path is not knowable; this panel shows trigger-based scenarios.</p><p id="scenario-levels">Entry, stop, and target levels appear when the quote and analysis are ready.</p></section></div></details>
+          <details class="learning-disclosure"><summary>Adaptive learning lab <small>Optional historical checks; never an assurance of future results</small></summary><section class="learning-panel" aria-labelledby="learning-title"><header class="learning-head"><div><h3 id="learning-title">Adaptive learning lab</h3><p>Tests entry filters, stop distance, and target distance on closed history.</p></div><button class="learn-now" id="learn-now" type="button" disabled>Learn / refresh model</button></header><div class="learning-toolbar"><label class="healing-toggle"><input id="self-heal-toggle" type="checkbox" checked>Self-healing recovery</label><span class="self-heal-status" id="self-heal-status" data-state="on">SELF-HEAL ON · MONITORING</span><span class="learning-status" id="learning-status" data-state="fallback">BASELINE ACTIVE</span></div><p class="learning-message" id="learning-message">Load a market to test entry, stop, and target settings on historical candles.</p><p class="learning-params" id="learning-params">EMA 8/34 cross · stop 1.5× ATR(14) · target 2R</p><div class="learning-metrics"><article><span>Validation window</span><strong id="learning-validation">Waiting for candles</strong></article><article><span>Final unseen test</span><strong id="learning-test">Waiting for candles</strong></article><article><span>Paper feedback</span><strong id="learning-feedback">No paper feedback for this candidate yet</strong></article></div><p class="learning-note" id="learning-window">Waiting for historical candles</p><p class="learning-note">Learning stays in this browser. It recalibrates when a new closed candle arrives, keeps the final test out of parameter selection, and never places real orders. Historical results do not guarantee future results.</p></section></details>
+        </section>
+      </section>
+      <section class="app-view" id="view-btc-monitor" data-view="btc-monitor" aria-labelledby="btc-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">BTCUSD / SHARED MODEL</div><h1 id="btc-view-title">Five-minute monitor</h1><p>A separate EMA/ATR paper model. Its alerts and replay are not T1 Goldsky marker results.</p></div><span class="view-stamp">ALERT ONLY<br>NO ORDERS</span></header>
       <section class="btc-panel" id="goldsky" aria-labelledby="btc-title" aria-live="polite">
         <header class="panel-head btc-head"><div><div class="btc-headline"><h2 class="btc-title" id="btc-title">BTC 5m Shared-Model Monitor</h2><span class="btc-pill" id="btc-status" data-state="degraded">CONNECTING</span></div><span class="btc-sub">BTCUSD · BiQuote aggregate · closed 5-minute candles · EMA / ATR model</span></div><span class="btc-badge">ALERT ONLY · NO ORDERS</span></header>
         <div class="btc-grid" aria-label="Latest signal levels">
@@ -175,9 +233,10 @@
         </div>
         <div hidden aria-hidden="true"><form id="btc-connect"><input id="btc-endpoint" type="url"><button id="btc-forget" type="button">Forget old Worker URL</button></form></div>
       </section>
-      <details class="tool-drawer" id="tool-drawer">
-        <summary><span><strong>Tools &amp; Research</strong><small>T1 Goldsky ALB results · BTCUSD · selected chart interval</small></span></summary>
-        <div class="tool-drawer-content">
+      </section>
+      <section class="app-view" id="view-goldsky" data-view="goldsky" aria-labelledby="goldsky-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">BTCUSD / SELECTED INTERVAL</div><h1 id="goldsky-view-title">T1 Goldsky results</h1><p>Closed-candle BUY/SELL marker pairs. These are separate from saved paper trades and the five-minute monitor.</p></div></header>
+          <p class="auto-paper-summary" id="goldsky-sample-summary">T1 Goldsky sample: waiting for BTCUSD 5m closed candles.</p>
           <section class="goldsky-performance" id="goldsky-performance" aria-labelledby="goldsky-performance-title">
             <header class="goldsky-performance-head"><h3 id="goldsky-performance-title">T1 Goldsky ALB results</h3><span>BTCUSD · selected chart interval</span></header>
             <div class="journal-stats goldsky-stats" aria-label="T1 Goldsky marker-pair performance">
@@ -185,22 +244,27 @@
             </div>
             <p class="goldsky-note" id="goldsky-note">Select BTCUSD and load closed candle history to see T1 Goldsky marker results. Paper-journal trades and the separate 5-minute EMA/ATR replay are excluded.</p>
             <h4 class="goldsky-results-title">BUY→SELL outcomes · loaded candle history</h4>
-            <div class="goldsky-results-list" id="goldsky-results-list" aria-live="polite"><div class="goldsky-results-empty">Waiting for BTCUSD closed candles.</div></div>
+              <div class="goldsky-results-list" id="goldsky-results-list" aria-live="polite"><div class="goldsky-results-empty">Waiting for BTCUSD closed candles.</div></div>
           </section>
-        </div>
-      </details>
-      <details class="tool-drawer" id="research-drawer">
-        <summary><span><strong>Paper Journal &amp; Other Research</strong><small>Saved paper trades · automatic results · separate EMA replay · historical gold (<span id="ticker">GC=F</span>)</small></span></summary>
-        <div class="tool-drawer-content">
+      </section>
+      <section class="app-view" id="view-journal" data-view="journal" aria-labelledby="journal-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">LOCAL PAPER ACTIVITY</div><h1 id="journal-view-title">Paper Journal</h1><p>Practice history and automatic-paper outcomes saved in this browser. No real orders are sent.</p></div></header>
       <section class="journal-panel" id="paper-journal" aria-labelledby="journal-title">
         <header class="panel-head journal-head"><div><h2 class="panel-title" id="journal-title">Paper-trade history</h2><span class="panel-sub">Saved in this browser · separate from T1 Goldsky markers</span></div><button class="journal-clear" id="journal-clear" type="button">Clear history</button></header>
         <div class="journal-stats" aria-label="Saved paper-trade results, excluded from T1 Goldsky"><article><span>Saved closed trades</span><strong id="journal-closed">0</strong></article><article><span>Saved wins</span><strong id="journal-wins">0</strong></article><article><span>Saved losses</span><strong id="journal-losses">0</strong></article><article><span>Saved win rate</span><strong id="journal-rate">—</strong></article><article><span>Simple return sum</span><strong id="journal-pnl">0.00%</strong></article></div>
         <section class="robot-performance" id="robot-performance" aria-labelledby="robot-performance-title"><header class="robot-performance-head"><h3 id="robot-performance-title">Automatic paper results</h3><span>Manual entries and manual exits excluded</span></header><div class="journal-stats robot-stats" aria-label="Automatic paper-trade performance"><article><span>System exits</span><strong id="robot-closed">0</strong></article><article><span>Robot open</span><strong id="robot-open">0</strong></article><article><span>Manual closes</span><strong id="robot-manual-closed">0</strong></article><article><span>Wins</span><strong id="robot-wins">0</strong></article><article><span>Losses</span><strong id="robot-losses">0</strong></article><article><span>Win rate</span><strong id="robot-rate">—</strong></article><article><span>Average result</span><strong id="robot-average-r">—</strong></article><article><span>Profit factor</span><strong id="robot-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="robot-drawdown">0.00R</strong></article></div><p class="robot-note" id="robot-note">Only automatic stop/target exits count toward the robot win rate. Manual closes are tracked separately.</p></section>
-        <details class="history-replay" id="historical-replay" open><summary class="history-replay-head"><h3>Available candle history · separate EMA/ATR replay</h3><span>Not T1 Goldsky</span></summary><p class="history-replay-context" id="history-replay-context">This separate EMA/ATR replay uses closed candles and the selected signal settings. It does not add trades to your saved journal or T1 Goldsky marker results.</p><div class="journal-stats history-stats" aria-label="Separate EMA/ATR historical replay outcomes"><article><span>Closed trades</span><strong id="history-closed">—</strong></article><article><span>Open trades</span><strong id="history-open">—</strong></article><article><span>Wins</span><strong id="history-wins">—</strong></article><article><span>Losses</span><strong id="history-losses">—</strong></article><article><span>Win rate</span><strong id="history-win-rate">—</strong></article><article><span>Approx. 95% sample range</span><strong id="history-win-range">—</strong></article><article><span>Average result</span><strong id="history-average-r">—</strong></article><article><span>Profit factor</span><strong id="history-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="history-drawdown">—</strong></article></div><p class="history-replay-status" id="history-replay-status">Waiting for closed candles.</p><div class="history-replay-list" id="history-replay-list"></div></details>
         <div class="journal-list-head"><span>Saved paper trades · excluded from T1 Goldsky results</span><span id="journal-open-count">0 open positions</span></div>
         <div class="journal-list" id="journal-list"><div class="journal-empty">No paper trades yet. Analyze an instrument, then choose “Log paper trade” to start a local practice record.</div></div>
         <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p>
       </section>
+      </section>
+      <section class="app-view" id="view-replay" data-view="replay" aria-labelledby="replay-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">SELECTED MARKET / CLOSED CANDLES</div><h1 id="replay-view-title">EMA / ATR Replay</h1><p>Historical candle simulation using the selected market, interval, confirmations, and signal mode. Not T1 Goldsky.</p></div></header>
+        <p class="auto-paper-summary history-summary" id="historical-replay-summary">Historical replay: loading available candle history.</p>
+        <details class="history-replay" id="historical-replay" open><summary class="history-replay-head"><h3>Available candle history · separate EMA/ATR replay</h3><span>Not T1 Goldsky</span></summary><p class="history-replay-context" id="history-replay-context">This separate EMA/ATR replay uses closed candles and the selected signal settings. It does not add trades to your saved journal or T1 Goldsky marker results.</p><div class="journal-stats history-stats" aria-label="Separate EMA/ATR historical replay outcomes"><article><span>Closed trades</span><strong id="history-closed">—</strong></article><article><span>Open trades</span><strong id="history-open">—</strong></article><article><span>Wins</span><strong id="history-wins">—</strong></article><article><span>Losses</span><strong id="history-losses">—</strong></article><article><span>Win rate</span><strong id="history-win-rate">—</strong></article><article><span>Approx. 95% sample range</span><strong id="history-win-range">—</strong></article><article><span>Average result</span><strong id="history-average-r">—</strong></article><article><span>Profit factor</span><strong id="history-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="history-drawdown">—</strong></article></div><p class="history-replay-status" id="history-replay-status">Waiting for closed candles.</p><div class="history-replay-list" id="history-replay-list"></div></details>
+      </section>
+      <section class="app-view" id="view-research" data-view="research" aria-labelledby="research-view-title" hidden>
+        <header class="view-heading compact"><div><div class="eyebrow">GC=F / HISTORICAL STUDY</div><h1 id="research-view-title">Gold Research</h1><p>Out-of-sample results, a normalized capital curve, and the assumptions behind the historical study.</p></div></header>
       <section class="signal-bar" aria-live="polite">
         <div class="signal-main"><span class="signal-icon" aria-hidden="true">◎</span><div class="signal-copy"><strong id="verdict">Awaiting the latest backtest snapshot</strong><span id="verdict-note">Historical gold research is shown separately from live market scenarios.</span></div></div>
         <span class="signal-tag">GOLD HOLDOUT<br>HISTORICAL ONLY</span>
@@ -238,8 +302,8 @@
         <article class="note"><div class="micro-label">Pipeline status</div><p>Scheduled weekday refresh; this display keeps the last successful result if a run fails.</p></article>
         <article class="note"><div class="micro-label">Connectivity</div><p>BiQuote supplies live market data to the analysis desk. No brokerage account or real-order connection is used. Paper history stays in this browser.</p></article>
       </section>
-      </div></details>
-      <footer class="footer"><span>AURELIA LAB · PAPER ANALYSIS, NOT EXECUTION</span><span>BiQuote market data · Yahoo Finance gold history · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled source</a></span></footer>
+      </section>
+      <footer class="footer"><span>Paper analysis for education, not financial advice. No real orders are placed. Results are never guaranteed.</span><span>BiQuote market data · Yahoo Finance gold history · <a href="https://github.com/soniprifti/aurelia-gold-research" target="_blank" rel="noreferrer">Owner-controlled source</a></span></footer>
     </main>
   </div>
   <dialog class="app-dialog" id="install-help" aria-labelledby="install-title"><form method="dialog"><button aria-label="Close install instructions">Close</button></form><h2 id="install-title">Install Aurelia on your phone</h2><p><strong>Android:</strong> use your browser menu and choose Install app or Add to Home screen.</p><p><strong>iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen. iPhone push alerts require iOS 16.4 or later and opening the installed app.</p><p class="dialog-action">Once enabled, background alerts can arrive while Aurelia is closed. Delivery depends on your device's notification settings and network connection.</p></dialog>

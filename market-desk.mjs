@@ -1413,13 +1413,7 @@ function bindControls() {
     renderHealingStatus();
   });
   el("paper-open").addEventListener("click", logPaperTrade);
-  el("goldsky-results-link").addEventListener("click", event => {
-    event.preventDefault();
-    el("tool-drawer").open = true;
-    el("goldsky-performance").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  });
   el("history-replay-link").addEventListener("click", () => {
-    el("research-drawer").open = true;
     el("historical-replay").open = true;
   });
   el("historical-replay").addEventListener("toggle", event => {
