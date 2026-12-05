@@ -4,7 +4,7 @@ import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
   autoPaperSignalSide, candleHistoryCoverage, combineTimeframeSignals, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
   managePaperTrade, mergeMarketAssets, paperExit, quoteIsFresh,
-  dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
+  chartPointFromCoordinates, dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
   reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal, unifiedAutoPaperSide,
 } from "./market-desk.mjs";
 
@@ -187,6 +187,19 @@ test("chart history coverage includes every valid feed candle and reports its da
   assert.equal(coverage.startAt, Date.parse(rows.at(-1).openTime));
   assert.equal(coverage.endAt, Date.parse(rows[0].openTime));
   assert.equal(candleHistoryCoverage([]), null);
+});
+
+test("manual drawing points resolve chart coordinates to valid candle time and price", () => {
+  const calls = [];
+  const point = chartPointFromCoordinates(48, 32, {
+    coordinateToTime(x) { calls.push(["time", x]); return 1_700_000_000; },
+  }, {
+    coordinateToPrice(y) { calls.push(["price", y]); return 42_500; },
+  });
+  assert.deepEqual(point, { time: 1_700_000_000, price: 42_500 });
+  assert.deepEqual(calls, [["time", 48], ["price", 32]]);
+  assert.equal(chartPointFromCoordinates(48, 32, { coordinateToTime: () => null }, { coordinateToPrice: () => 1 }), null);
+  assert.equal(chartPointFromCoordinates(48, 32, { coordinateToTime: () => 1 }, { coordinateToPrice: () => null }), null);
 });
 
 test("automatic paper entries require no open position, a fresh signal, and no safety pause", () => {

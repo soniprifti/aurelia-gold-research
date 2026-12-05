@@ -1178,6 +1178,13 @@ function renderPrimarySignalState(analysis, quote) {
 let marketChart = null, candleSeries = null, markerPlugin = null, chartResizeObserver = null, chartOverlaySeries = {};
 let chartMarketKey = "", chartPriceLines = [], chartFittedVisible = false;
 
+export function chartPointFromCoordinates(x, y, timeScale, series) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const time = timeScale?.coordinateToTime(x), price = series?.coordinateToPrice(y);
+  if (!Number.isFinite(time) || time <= 0 || !Number.isFinite(price) || price <= 0) return null;
+  return { time, price };
+}
+
 function chartDrawingKey() {
   return `${state.symbol}:${el("market-interval").value}`;
 }
@@ -1191,7 +1198,10 @@ function renderDrawToolState() {
     button.setAttribute("aria-pressed", String(button.dataset.drawTool === state.drawTool));
   });
   const chart = el("market-chart");
-  if (chart) chart.style.cursor = state.drawTool ? "crosshair" : "";
+  const active = Boolean(state.drawTool);
+  if (chart) chart.style.cursor = active ? "crosshair" : "";
+  el("chart-drawings")?.classList.toggle("is-active", active);
+  marketChart?.applyOptions({ handleScroll: !active, handleScale: !active });
 }
 
 function renderChartDrawings() {
@@ -1237,6 +1247,15 @@ function renderChartDrawings() {
       }
     }
   }
+  if (state.drawingStart) {
+    const point = pointCoordinates(state.drawingStart);
+    if ([point.x, point.y].every(Number.isFinite)) {
+      const marker = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      marker.setAttribute("cx", point.x); marker.setAttribute("cy", point.y);
+      marker.setAttribute("r", "5"); marker.setAttribute("class", "drawing-start-marker");
+      layer.append(marker);
+    }
+  }
 }
 
 function renderRsiPanel(indicators) {
@@ -1268,15 +1287,14 @@ function renderChartOverlays(rows, interval) {
   renderRsiPanel(indicators);
 }
 
-function handleChartDrawingClick(param) {
-  if (!state.drawTool || !param?.point || param.time === undefined || param.time === null) return;
-  const price = candleSeries?.coordinateToPrice(param.point.y);
-  const time = Number(param.time);
-  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(time)) return;
-  const point = { time, price };
+function handleChartDrawingPoint(x, y) {
+  if (!state.drawTool) return;
+  const point = chartPointFromCoordinates(x, y, marketChart?.timeScale(), candleSeries);
+  if (!point) return;
   const kind = state.drawTool, key = chartDrawingKey();
   if (kind !== "horizontal" && !state.drawingStart) {
     state.drawingStart = point;
+    renderChartDrawings();
     return;
   }
   const points = kind === "horizontal" ? [point] : [state.drawingStart, point];
@@ -1286,6 +1304,19 @@ function handleChartDrawingClick(param) {
   saveChartDrawings();
   renderDrawToolState();
   renderChartDrawings();
+}
+
+function handleChartDrawingClick(param) {
+  if (!state.drawTool || !param?.point) return;
+  handleChartDrawingPoint(param.point.x, param.point.y);
+}
+
+function handleChartDrawingPointerDown(event) {
+  if (!state.drawTool || event.button !== 0 || event.isPrimary === false) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const bounds = event.currentTarget.getBoundingClientRect();
+  handleChartDrawingPoint(event.clientX - bounds.left, event.clientY - bounds.top);
 }
 
 function createMarketChart() {
@@ -1299,7 +1330,7 @@ function createMarketChart() {
     crosshair: { mode: library.CrosshairMode.Normal },
     rightPriceScale: { borderColor: "#243b38", scaleMargins: { top: 0.12, bottom: 0.12 } },
     timeScale: { borderColor: "#243b38", rightOffset: 5, timeVisible: true, secondsVisible: false },
-    handleScroll: true, handleScale: true,
+    handleScroll: !state.drawTool, handleScale: !state.drawTool,
   });
   candleSeries = marketChart.addSeries(library.CandlestickSeries, {
     upColor: "#72f6ce", downColor: "#bec09b", borderUpColor: "#72f6ce", borderDownColor: "#bec09b",
@@ -1330,6 +1361,9 @@ function createMarketChart() {
 }
 
 function clearMarketChart() {
+  state.drawTool = "";
+  state.drawingStart = null;
+  renderDrawToolState();
   chartResizeObserver?.disconnect();
   marketChart?.remove();
   marketChart = candleSeries = markerPlugin = chartResizeObserver = null;
@@ -2180,6 +2214,7 @@ async function refreshLiveQuotes() {
 }
 
 function bindControls() {
+  el("chart-drawings")?.addEventListener("pointerdown", handleChartDrawingPointerDown);
   for (const input of document.querySelectorAll("[data-overlay]")) {
     const key = input.dataset.overlay;
     input.checked = state.indicatorOverlays[key] === true;
@@ -2205,8 +2240,10 @@ function bindControls() {
     }
     if (event.target.closest?.("[data-draw-clear]")) {
       state.drawings[chartDrawingKey()] = [];
+      state.drawTool = "";
       state.drawingStart = null;
       saveChartDrawings();
+      renderDrawToolState();
       renderChartDrawings();
       return;
     }
