@@ -103,6 +103,7 @@
     .market-filters[open]>summary:after,.paper-details[open]>summary:after,.plan-results[open]>summary:after,.monitor-disclosure[open]>summary:after{content:"−"}
     .market-filter-fields{display:grid;grid-template-columns:minmax(200px,1fr) minmax(150px,.55fr);gap:9px;padding-top:8px}
     .market-filter-fields .market-search{grid-column:auto}
+    .market-filters.crypto-search .market-filter-fields{grid-template-columns:1fr}
     #asset-category-field[hidden]{display:none}
     .market-search small{display:block;margin-top:4px;color:#849590;font:8px var(--mono);letter-spacing:0;text-transform:none}
     .market-history-action{justify-self:start;min-height:30px;padding:5px 10px;border:1px solid #35554c;border-radius:99px;background:#11211e;color:var(--mint);font:8px var(--mono)}
@@ -264,7 +265,7 @@
           <label>Instrument<select id="asset-symbol" aria-label="Choose instrument"></select></label>
           <label>Interval<select id="market-interval"><option value="1m">1 minute</option><option value="5m" selected>5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
           <button class="market-refresh" id="market-refresh" type="button">Refresh</button>
-          <div class="market-filters"><div class="market-filter-fields"><label class="market-search">Search crypto or forex<input id="asset-search" type="search" placeholder="BTC, ETH, SOL, or any active crypto" autocomplete="off" aria-describedby="asset-search-hint"><small id="asset-search-hint">Only the main coins are listed by default. Search to find any active crypto market.</small></label><label id="asset-category-field">Forex group<select id="asset-category"></select></label></div></div>
+          <div class="market-filters" id="market-filters"><div class="market-filter-fields"><label class="market-search">Search crypto or forex<input id="asset-search" type="search" placeholder="BTC, ETH, SOL, or any active crypto" autocomplete="off" aria-describedby="asset-search-hint"><small id="asset-search-hint">Only the main coins are listed by default. Search to find any active crypto market.</small></label><label id="asset-category-field">Forex group<select id="asset-category"></select></label></div></div>
         </div>
         <div class="favorites-row"><span>Favorites</span><div id="market-favorites" role="group" aria-label="Favorite markets"></div><button id="market-favorite-toggle" type="button" aria-pressed="false">☆ Add current</button></div>
           <div class="market-layout">

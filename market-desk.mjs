@@ -658,6 +658,7 @@ function categoryChoices() {
 function renderCategories() {
   const select = el("asset-category");
   el("asset-category-field").hidden = state.assetClass === "Crypto";
+  el("market-filters").classList.toggle("crypto-search", state.assetClass === "Crypto");
   el("asset-search").placeholder = state.assetClass === "Crypto"
     ? "BTC, ETH, SOL, or any active crypto" : "Search an active forex pair";
   el("asset-search-hint").textContent = state.assetClass === "Crypto"
@@ -706,8 +707,10 @@ function renderSymbols(preferred = state.symbol, { load = true } = {}) {
     if (load && !searched) state.symbol = selection;
   }
   const available = state.assets.filter(row => row.type === state.assetClass).length;
+  const featuredCount = rows.filter(row => FEATURED_CRYPTO.includes(row.name)).length;
+  const selectedExtra = rows.some(row => row.name === state.symbol && !FEATURED_CRYPTO.includes(row.name));
   el("market-universe").textContent = state.assetClass === "Crypto" && !query.trim()
-    ? `${rows.length} featured · ${available} active crypto · search to find any`
+    ? `${featuredCount} featured${selectedExtra ? " · selected market also shown" : ""} · ${available} active crypto · search to find any`
     : `${rows.length} matches · ${available} active ${state.assetClass.toLowerCase()} instruments`;
   renderFavorites();
   if (!load) return;
