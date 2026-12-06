@@ -1,0 +1,6 @@
+name = "gracex"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+[assets]
+directory = "./public"

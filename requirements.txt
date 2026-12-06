@@ -1,4 +1,0 @@
-matplotlib
-pandas
-vectorbt==1.2.2
-yfinance==1.8.0
