@@ -3,9 +3,9 @@ import test from "node:test";
 import {
   analyzeMarket, assetSubcategory, automaticPaperPlan, buildPlan, canAutoPaperEnter,
   autoPaperSignalSide, candleHistoryCoverage, combineTimeframeSignals, filterAssets, higherTimeframeFor, liveCandleBars, pickerAssets,
-  managePaperTrade, mergeMarketAssets, paperExit, quoteIsFresh,
-  chartPointFromCoordinates, dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
-  reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal, unifiedAutoPaperSide,
+  classifyTradeOutcome, liveQuoteSource, managePaperTrade, mergeMarketAssets, mergePaperJournals, paperExit, paperStopExitReason, quoteAgeSeconds, quoteIsFresh, quoteMidpoint,
+  computeMarketStructureOverlays, dailyPaperLossGuard, paperCooldownUntil, paperRiskBudget, paperUnrealizedR,
+  reconcileBackgroundPaperTrades, resolvePrimarySignalState, summarizeJournal, unifiedAutoPaperSide, visibleSignalSide,
 } from "./market-desk.mjs";
 
 function risingBars(count, higher = false) {
@@ -17,6 +17,18 @@ function risingBars(count, higher = false) {
       isOpen: false,
     };
   }).reverse();
+}
+
+function marketStructureBars() {
+  const values = [
+    [10, 12, 8, 11], [11, 15, 10, 14], [14, 14, 9, 10], [10, 13, 7, 8],
+    [8, 11, 8, 10], [10, 16, 9, 15], [15, 15, 10, 11], [11, 13, 5, 6],
+    [6, 18, 6, 17], [17, 17, 8, 10], [10, 12, 6, 8], [8, 14, 7, 13],
+    [13, 15, 9, 14], [14, 14, 5, 6], [6, 13, 4, 11], [11, 16, 10, 15],
+  ];
+  return values.map(([open, high, low, close], index) => ({
+    time: Date.UTC(2026, 0, 1) + index * 60_000, open, high, low, close,
+  }));
 }
 
 test("active symbols are grouped into usable crypto and forex subcategories", () => {
@@ -57,14 +69,30 @@ test("crypto picker shows three featured coins until a search opens the full act
 
 test("combined market lists keep BiQuote's overlapping instrument and expose exchange variants", () => {
   const biquote = { type: "Crypto", name: "NEIROUSD", description: "BiQuote NEIRO" };
+  const exchangeSource = { provider: "Binance.US", kind: "binance", symbol: "NEIROUSDT" };
   const rows = mergeMarketAssets([biquote], [
     { type: "Crypto", name: "NEIROUSD", description: "Kraken NEIRO" },
-    { type: "Crypto", name: "NEIROUSDT", description: "Binance.US NEIRO" },
+    { type: "Crypto", name: "NEIROUSDT", description: "Binance.US NEIRO", marketDataSource: "Binance.US", quoteSource: exchangeSource, historySource: { ...exchangeSource } },
     { type: "Other", name: "NEIRO" },
   ]);
   assert.equal(rows.length, 2);
-  assert.equal(rows[0], biquote);
+  assert.equal(rows[0].description, biquote.description);
+  assert.equal(rows[0].marketDataSource, "BiQuote");
+  assert.equal(rows[0].quoteSource, null);
+  assert.equal(rows[0].historySource, null);
+  assert.equal(rows[1].marketDataSource, "Binance.US");
+  assert.deepEqual(rows[1].quoteSource, rows[1].historySource);
   assert.deepEqual(pickerAssets(rows, "Crypto", "All", "neiro").map(row => row.name), ["NEIROUSD", "NEIROUSDT"]);
+});
+
+test("an open paper position stays on its entry quote source", () => {
+  const exchangeSource = { provider: "Binance.US", kind: "binance", symbol: "BTCUSD" };
+  const biquoteAsset = { marketDataSource: "BiQuote", quoteSource: null };
+  const exchangeAsset = { marketDataSource: "Binance.US", quoteSource: exchangeSource };
+  assert.deepEqual(liveQuoteSource(biquoteAsset), null);
+  assert.deepEqual(liveQuoteSource(exchangeAsset), exchangeSource);
+  assert.deepEqual(liveQuoteSource(biquoteAsset, { quoteSource: exchangeSource }), exchangeSource);
+  assert.deepEqual(liveQuoteSource(exchangeAsset, { quoteSource: null }), null);
 });
 
 test("analysis distinguishes a fresh entry trigger from a bullish scenario", () => {
@@ -131,6 +159,20 @@ test("automatic entry side must match four-of-five timeframe consensus including
   }).side, "none");
 });
 
+test("selected-timeframe watches stay visible while the stricter automatic paper gate waits", () => {
+  const analysis = { signalMode: "trend", watchSide: "long", signalSide: "none" };
+  const rows = ["1m", "5m", "15m", "1h", "4h"].map(interval => ({
+    interval, status: "ready", watchSide: ["1m", "5m"].includes(interval) ? "long" : "none",
+    signalSide: "none", biasSide: "none", qualityPassed: false,
+  }));
+  const gate = combineTimeframeSignals(rows, { mode: "trend", selectedInterval: "5m", analysis, quoteFresh: true });
+  assert.equal(gate.side, "none");
+  assert.equal(gate.reason, "1h must confirm the selected direction.");
+  assert.equal(visibleSignalSide(analysis, "trend", true), "long");
+  assert.equal(visibleSignalSide(analysis, "trend", false), "none");
+  assert.equal(visibleSignalSide(analysis, "strict", true), "none");
+});
+
 test("selected indicators are validated before they can trigger an entry", () => {
   const quote = { bid: 361, ask: 362, mid: 361.5, quoteAgeSeconds: 2, marketState: "open", stale: false };
   const base = risingBars(120), higher = risingBars(60, true);
@@ -189,17 +231,22 @@ test("chart history coverage includes every valid feed candle and reports its da
   assert.equal(candleHistoryCoverage([]), null);
 });
 
-test("manual drawing points resolve chart coordinates to valid candle time and price", () => {
-  const calls = [];
-  const point = chartPointFromCoordinates(48, 32, {
-    coordinateToTime(x) { calls.push(["time", x]); return 1_700_000_000; },
-  }, {
-    coordinateToPrice(y) { calls.push(["price", y]); return 42_500; },
-  });
-  assert.deepEqual(point, { time: 1_700_000_000, price: 42_500 });
-  assert.deepEqual(calls, [["time", 48], ["price", 32]]);
-  assert.equal(chartPointFromCoordinates(48, 32, { coordinateToTime: () => null }, { coordinateToPrice: () => 1 }), null);
-  assert.equal(chartPointFromCoordinates(48, 32, { coordinateToTime: () => 1 }, { coordinateToPrice: () => null }), null);
+test("market structure overlays compute swings, clustered levels, order blocks, and Fibonacci levels", () => {
+  const bars = marketStructureBars();
+  const kinds = ["trend", "level", "order-block", "fibonacci"];
+  const overlays = computeMarketStructureOverlays(bars, kinds, 1);
+  assert.ok(overlays.some(row => row.kind === "trend" && row.type === "swing-high"));
+  assert.ok(overlays.some(row => row.kind === "trend" && row.type === "swing-low"));
+  assert.ok(overlays.some(row => row.kind === "trend" && row.shape === "line"));
+  assert.ok(overlays.some(row => row.kind === "level" && row.type === "support"));
+  assert.ok(overlays.some(row => row.kind === "level" && row.type === "resistance"));
+  assert.ok(overlays.some(row => row.kind === "order-block" && row.type === "bullish"));
+  assert.ok(overlays.some(row => row.kind === "order-block" && row.type === "bearish"));
+  assert.equal(overlays.filter(row => row.kind === "fibonacci").length, 7);
+  assert.deepEqual(computeMarketStructureOverlays(bars, kinds, 1).map(row => row.id), overlays.map(row => row.id));
+  assert.equal(computeMarketStructureOverlays(bars.slice(0, 2), kinds, 1).length, 0);
+  assert.ok(computeMarketStructureOverlays([...bars, { ...bars.at(-1), time: bars.at(-1).time + 60_000, isOpen: true }], kinds, 1)
+    .every(row => !row.id.includes(String((bars.at(-1).time + 60_000) / 1000))));
 });
 
 test("automatic paper entries require no open position, a fresh signal, and no safety pause", () => {
@@ -243,6 +290,11 @@ test("paper positions close at side-aware stop or target prices", () => {
   const stopped = paperExit(long, { bid: 94, mid: 94, quoteAgeSeconds: 1, marketState: "open" });
   assert.equal(stopped.reason, "STOP LOSS");
   assert.ok(stopped.pnlPct < 0);
+  const breakeven = managePaperTrade({
+    side: "LONG", entry: 100, stop: 100.1, target: 110, risk: 5, stopStage: "BREAK EVEN",
+  }, { bid: 100.1, mid: 100.1, quoteAgeSeconds: 1, marketState: "open" });
+  assert.equal(breakeven.exit.reason, "BREAKEVEN STOP");
+  assert.ok(Math.abs(breakeven.exit.pnlR) < 1e-9);
   const short = { side: "SHORT", entry: 100, stop: 105, target: 90 };
   const won = paperExit(short, { ask: 89, mid: 88.9, quoteAgeSeconds: 1, marketState: "open" });
   assert.equal(won.reason, "TAKE PROFIT");
@@ -270,9 +322,12 @@ test("live paper management stores break-even and trailing stops using initial r
   assert.equal(pullback.updates.stop, 104.25);
   Object.assign(trade, pullback.updates);
   const stopped = managePaperTrade(trade, { bid: 104.2, mid: 104.2, quoteAgeSeconds: 1, marketState: "open" });
-  assert.equal(stopped.exit.reason, "STOP LOSS");
+  assert.equal(stopped.exit.reason, "TRAILING STOP");
   assert.ok(Math.abs(stopped.exit.pnlPct - 4.1) < 1e-9);
   assert.ok(Math.abs(stopped.exit.pnlR - 0.82) < 1e-9);
+  assert.equal(paperStopExitReason(0.02, "TRAILING"), "TRAILING STOP");
+  assert.equal(paperStopExitReason(-0.02, "TRAILING"), "BREAKEVEN STOP");
+  assert.equal(paperStopExitReason(-0.051, "INITIAL"), "STOP LOSS");
 });
 
 test("primary screen prefers open paper positions and calculates live P&L in R", () => {
@@ -297,26 +352,76 @@ test("primary screen shows a current watch before the most recent closed result"
   assert.equal(result.pnlR, 2);
 });
 
-test("journal summary counts wins, losses, open trades, and combined return", () => {
+test("journal summary counts wins, breakeven, and losses by R and excludes breakeven from win rate", () => {
   const summary = summarizeJournal([
-    { status: "CLOSED", pnlPct: -2, automatic: false },
+    { status: "CLOSED", pnlPct: -2, pnlR: -0.05, automatic: false },
     { status: "CLOSED", pnlPct: 4, pnlR: 2, automatic: true, closedAt: "2026-01-01T00:00:00Z" },
     { status: "CLOSED", pnlPct: -2, pnlR: -1, automatic: true, closedAt: "2026-01-02T00:00:00Z" },
     { status: "CLOSED", pnlPct: 1, pnlR: 0.5, automatic: true, exitReason: "MANUAL CLOSE", closedAt: "2026-01-03T00:00:00Z" },
+    { status: "CLOSED", pnlPct: 0.02, pnlR: 0.05, automatic: true, closedAt: "2026-01-04T00:00:00Z" },
+    { status: "CLOSED", pnlPct: -0.2, pnlR: -0.04, automatic: false },
     { status: "OPEN", pnlPct: null },
   ]);
-  assert.deepEqual(summary, {
-    closed: 4, wins: 2, losses: 2, winRate: 50, netPct: 1, open: 1,
-      robot: {
-        total: 3, open: 0, closed: 2, manualClosed: 1, controlClosed: 0, wins: 1, losses: 1,
-        winRate: 50, averageR: 0.5, profitFactor: 2, maxDrawdownR: 1,
-        equityCurve: [
-          { closedAt: "2026-01-01T00:00:00Z", equityR: 2 },
-          { closedAt: "2026-01-02T00:00:00Z", equityR: 1 },
-        ],
-      },
+  assert.deepEqual({
+    closed: summary.closed, wins: summary.wins, breakeven: summary.breakeven,
+    losses: summary.losses, winRate: summary.winRate, open: summary.open,
+    robot: {
+      total: summary.robot.total, open: summary.robot.open, closed: summary.robot.closed,
+      manualClosed: summary.robot.manualClosed, controlClosed: summary.robot.controlClosed,
+      wins: summary.robot.wins, breakeven: summary.robot.breakeven, losses: summary.robot.losses,
+      winRate: summary.robot.winRate, profitFactor: summary.robot.profitFactor,
+      maxDrawdownR: summary.robot.maxDrawdownR, equityCurve: summary.robot.equityCurve,
+    },
+  }, {
+    closed: 6, wins: 2, breakeven: 3, losses: 1, winRate: 200 / 3, open: 1,
+    robot: {
+      total: 4, open: 0, closed: 3, manualClosed: 1, controlClosed: 0, wins: 1, breakeven: 1, losses: 1,
+      winRate: 50, profitFactor: 2.05, maxDrawdownR: 1,
+      equityCurve: [
+        { closedAt: "2026-01-01T00:00:00Z", equityR: 2 },
+        { closedAt: "2026-01-02T00:00:00Z", equityR: 1 },
+        { closedAt: "2026-01-04T00:00:00Z", equityR: 1.05 },
+      ],
+    },
   });
+  assert.ok(Math.abs(summary.netPct - 0.82) < 1e-9);
+  assert.ok(Math.abs(summary.robot.averageR - 0.35) < 1e-9);
   assert.equal(quoteIsFresh({ bid: 1.1, quoteAgeSeconds: 1, marketState: "open" }), true);
+});
+
+test("trade outcome thresholds treat exactly plus or minus 0.05R as breakeven", () => {
+  assert.equal(classifyTradeOutcome(0.051), "win");
+  assert.equal(classifyTradeOutcome(0.05), "breakeven");
+  assert.equal(classifyTradeOutcome(0), "breakeven");
+  assert.equal(classifyTradeOutcome(-0.05), "breakeven");
+  assert.equal(classifyTradeOutcome(-0.051), "loss");
+  assert.equal(classifyTradeOutcome(null), null);
+});
+
+test("live quote age uses transport time or source timestamp and blocks stale quotes after 90 seconds", () => {
+  const receivedQuote = { bid: 1.1, ask: 1.2, mid: 1.15, quoteAgeSeconds: 2, localReceivedAt: 1_000, marketState: "open" };
+  assert.equal(quoteAgeSeconds(receivedQuote, 89_000), 90);
+  assert.equal(quoteIsFresh(receivedQuote, 89_000), true);
+  assert.equal(quoteAgeSeconds(receivedQuote, 90_001), 91.001);
+  assert.equal(quoteIsFresh(receivedQuote, 90_001), false);
+  assert.equal(quoteAgeSeconds({ timestamp: new Date(1_000).toISOString() }, 92_000), 91);
+  assert.equal(quoteAgeSeconds({ bid: 1.1, quoteAgeSeconds: null }), null);
+  assert.equal(quoteIsFresh({ bid: 1.1, quoteAgeSeconds: null }), false);
+});
+
+test("chart and header midpoint share the same quote price", () => {
+  assert.equal(quoteMidpoint({ bid: 99, ask: 101, mid: 100.25 }), 100.25);
+  assert.equal(quoteMidpoint({ bid: 99, ask: 101 }), 100);
+  assert.equal(quoteMidpoint({ bid: 99 }), 99);
+  assert.equal(quoteMidpoint({}), null);
+});
+
+test("server journal merges preserve newer rows and resolve equal-time updates", () => {
+  const local = { id: "trade-1", status: "OPEN", updatedAt: "2026-05-01T00:00:00.000Z" };
+  const remote = { ...local, status: "CLOSED", updatedAt: local.updatedAt };
+  const newer = { ...local, status: "OPEN", updatedAt: "2026-04-30T23:59:00.000Z" };
+  assert.deepEqual(mergePaperJournals([local], [newer, remote]), [remote]);
+  assert.deepEqual(mergePaperJournals([remote], [newer]), [remote]);
 });
 
 test("background replay reconciles exits into the saved journal without duplicating local entries", () => {
@@ -336,4 +441,18 @@ test("background replay reconciles exits into the saved journal without duplicat
   assert.equal(result.trades[0].exitReason, "TAKE PROFIT");
   assert.equal(result.trades[0].pnlPct, 4.9);
   assert.equal(reconcileBackgroundPaperTrades(result.trades, events).changed, false);
+});
+
+test("background replay preserves the specific stop label in the journal", () => {
+  const trade = {
+    id: "worker:BTCUSD:5m:100:long", symbol: "BTCUSD", interval: "5m", side: "LONG", automatic: true,
+    entry: 100, stop: 104.25, initialStop: 95, target: 110, initialRisk: 5, stopStage: "TRAILING",
+    openedAt: new Date(200).toISOString(), status: "OPEN", exit: null,
+  };
+  const result = reconcileBackgroundPaperTrades([trade], [{
+    type: "STOP_LOSS", sourceId: trade.id, symbol: "BTCUSD", interval: "5m", side: "long",
+    signalAt: 100, openedAt: 200, time: 300, entry: 100, stop: 95, target: 110,
+    exit: 104.25, pnlR: 0.83, pnlPct: 4.15, stopStage: "TRAILING", exitReason: "TRAILING STOP",
+  }]);
+  assert.equal(result.trades[0].exitReason, "TRAILING STOP");
 });
