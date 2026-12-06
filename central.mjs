@@ -1,3 +1,4 @@
+import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from './signal-flow.mjs';
 import {GRACEX,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,dailyPaperLossGuard,paperCooldownUntil,managePaperTrade,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
 import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-feed.mjs';
 import {deliver,validSubscription} from './webpush.mjs';
@@ -13,12 +14,16 @@ export async function init(db){
  'CREATE TABLE IF NOT EXISTS gx8_signals(id TEXT PRIMARY KEY,symbol TEXT NOT NULL,created_at INTEGER NOT NULL,data TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS gx8_subs(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,subscription TEXT NOT NULL,filter TEXT NOT NULL,updated_at INTEGER NOT NULL)',
  'CREATE TABLE IF NOT EXISTS gx8_delivery(signal_id TEXT NOT NULL,subscriber TEXT NOT NULL,status TEXT NOT NULL,PRIMARY KEY(signal_id,subscriber))',
+ 'CREATE INDEX IF NOT EXISTS gx8_signals_by_symbol ON gx8_signals(symbol,created_at DESC)',
+ 'CREATE TABLE IF NOT EXISTS gx9_alert_prefs(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,heads_up INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS gx9_watches(id TEXT PRIMARY KEY,symbol TEXT NOT NULL,expires_at INTEGER NOT NULL,data TEXT NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS gx9_watches_expiry ON gx9_watches(expires_at)',
  'CREATE TABLE IF NOT EXISTS gx8_lock(id INTEGER PRIMARY KEY CHECK(id=1),until_at INTEGER NOT NULL,lease TEXT NOT NULL)'
  ]) await db.prepare(q).run();
  await db.prepare('INSERT OR IGNORE INTO gx8_control VALUES(1,1,0)').run();
 }
 export const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
-export async function enroll(db,sub,token,filter='*',now=Date.now()){
+export async function enroll(db,sub,token,filter='*',now=Date.now(),headsUp=false){
  if(!validSubscription(sub)||! /^[A-Za-z0-9_-]{43}$/.test(token))throw Error('invalid_registration');
  const p=Uint8Array.from(atob(sub.keys.p256dh.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));await crypto.subtle.importKey('raw',p,{name:'ECDH',namedCurve:'P-256'},false,[]);
  const id=await hash(sub.endpoint),tokenHash=await hash(token);const old=await first(db,'SELECT token_hash FROM gx8_subs WHERE id=?',id);
@@ -26,10 +31,12 @@ export async function enroll(db,sub,token,filter='*',now=Date.now()){
  const clean=JSON.stringify({endpoint:sub.endpoint,keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}});
  const f=filter==='*'?'*':Array.isArray(filter)&&filter.length&&filter.length<=50&&filter.every(s=>typeof s==='string'&&/^[A-Z0-9]{4,32}$/.test(s))?[...new Set(filter)].join(','):null;if(!f)throw Error('invalid_filter');
  const r=await run(db,`INSERT INTO gx8_subs(id,token_hash,subscription,filter,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM gx8_subs WHERE id=? AND token_hash=?) OR (SELECT COUNT(*) FROM gx8_subs)<? ON CONFLICT(id) DO UPDATE SET subscription=excluded.subscription,filter=excluded.filter,updated_at=excluded.updated_at WHERE gx8_subs.token_hash=excluded.token_hash`,id,tokenHash,clean,f,now,id,tokenHash,MAX_SUBSCRIBERS);
- if(r.meta?.changes!==1)throw Error('registration_limit_or_conflict');return {ok:true,filter:f};
+ if(r.meta?.changes!==1)throw Error('registration_limit_or_conflict');
+ await run(db,`INSERT INTO gx9_alert_prefs VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,heads_up=excluded.heads_up`,id,tokenHash,headsUp===true?1:0);
+ return {ok:true,filter:f,headsUp:headsUp===true};
 }
-export async function subscriber(db,sub,token){if(!validSubscription(sub)||! /^[A-Za-z0-9_-]{43}$/.test(token))return null;return first(db,'SELECT * FROM gx8_subs WHERE id=? AND token_hash=?',await hash(sub.endpoint),await hash(token))}
-export async function remove(db,sub,token){const r=await subscriber(db,sub,token);if(!r)throw Error('not_registered');await run(db,'DELETE FROM gx8_subs WHERE id=? AND token_hash=?',r.id,r.token_hash);return {ok:true}}
+export async function subscriber(db,sub,token){if(!validSubscription(sub)||! /^[A-Za-z0-9_-]{43}$/.test(token))return null;return first(db,'SELECT s.*,COALESCE(p.heads_up,0) AS heads_up FROM gx8_subs s LEFT JOIN gx9_alert_prefs p ON p.id=s.id AND p.token_hash=s.token_hash WHERE s.id=? AND s.token_hash=?',await hash(sub.endpoint),await hash(token))}
+export async function remove(db,sub,token){const r=await subscriber(db,sub,token);if(!r)throw Error('not_registered');await db.batch([db.prepare('DELETE FROM gx8_subs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash),db.prepare('DELETE FROM gx9_alert_prefs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash)]);return {ok:true}}
 export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
  const intervals=[...SCAN_INTERVALS,'1d'];const fetched=await Promise.allSettled(intervals.map(i=>marketBars(m,i,fetcher,now)));
  const bad=fetched.findIndex(r=>r.status==='rejected');if(bad>=0){const code=fetched[bad].reason?.code||'unexpected';return {state:'feed_error',detail:intervals[bad]+': '+code};}
@@ -45,7 +52,7 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
   const side=unifiedAutoPaperSide(autoPaperSignalSide(analysis,mode),consensus.side);const model=GRACEX.modelFor(interval);
   const plan=automaticPaperPlan({...analysis,paperEntrySide:side},quote,{stopAtrMultiple:model.stopAtrMultiple,rewardRisk:model.rewardRisk});
-  return {state:'ready',detail:consensus.reason,side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval])};
+  return {state:'ready',detail:consensus.reason,side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
@@ -56,22 +63,42 @@ async function getCatalog(db,now,fetcher){
  return markets;
 }
 async function fanout(db,env,signal,send){
- const subs=await all(db,'SELECT * FROM gx8_subs ORDER BY updated_at DESC LIMIT 12');let legacy;try{legacy=await first(db,'SELECT subscription FROM device WHERE id=1')}catch{}
+ const subs=await all(db,'SELECT s.*,COALESCE(p.heads_up,0) AS heads_up FROM gx8_subs s LEFT JOIN gx9_alert_prefs p ON p.id=s.id AND p.token_hash=s.token_hash ORDER BY s.updated_at DESC LIMIT 12');let legacy;try{legacy=await first(db,'SELECT subscription FROM device WHERE id=1')}catch{}
  if(legacy){const s=parse(legacy.subscription,null);if(validSubscription(s)){const id=await hash(s.endpoint);if(!subs.some(r=>r.id===id))subs.push({id,subscription:legacy.subscription,filter:'*'})}}
- for(const row of subs){if(row.filter!=='*'&&!row.filter.split(',').includes(signal.symbol))continue;const claim=await run(db,'INSERT OR IGNORE INTO gx8_delivery VALUES(?,?,?)',signal.id,row.id,'claimed');if(claim.meta?.changes!==1)continue;
- let status='transport_error';try{const response=await send(parse(row.subscription,null),{type:'gracex-signal-v1',title:`GRACEX · ${signal.symbol} ${signal.side.toUpperCase()}`,body:`Confirmed five-timeframe paper signal · ${signal.entered?'central paper position opened':'entry held by risk controls'}. No real order.`,tag:signal.id},env);status=response.ok?'accepted':'http_'+response.status;if([404,410].includes(response.status)&&row.token_hash)await run(db,'DELETE FROM gx8_subs WHERE id=? AND token_hash=? AND updated_at=?',row.id,row.token_hash,row.updated_at)}catch{}
- await run(db,'UPDATE gx8_delivery SET status=? WHERE signal_id=? AND subscriber=?',status,signal.id,row.id);
+ const targets=subs.filter(row=>(signal.stage!=='watch'||row.heads_up===1)&&(row.filter==='*'||row.filter.split(',').includes(signal.symbol)));
+ if(!targets.length)return;
+ const claimed=await db.batch(targets.map(row=>db.prepare('INSERT OR IGNORE INTO gx8_delivery VALUES(?,?,?)').bind(signal.id,row.id,'claimed')));
+ const pending=targets.filter((_,i)=>claimed[i]?.meta?.changes===1),updates=[];
+ for(let i=0;i<pending.length;i+=3){
+  await Promise.all(pending.slice(i,i+3).map(async row=>{
+   let status='transport_error';
+   try{const response=await send(parse(row.subscription,null),alertPayload(signal),env);
+    status=response.ok?'accepted':'http_'+response.status;
+    if([404,410].includes(response.status)&&row.token_hash)updates.push(db.prepare('DELETE FROM gx8_subs WHERE id=? AND token_hash=? AND updated_at=?').bind(row.id,row.token_hash,row.updated_at));
+   }catch{}
+   updates.push(db.prepare('UPDATE gx8_delivery SET status=? WHERE signal_id=? AND subscriber=?').bind(status,signal.id,row.id));
+  }));
  }
+ if(updates.length)await db.batch(updates);
 }
 export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog}={}){
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
  try{
   const markets=await catalog(db,now,fetcher);if(!markets.length)return;
-  const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time FROM gx8_scans')).map(r=>[r.symbol,r]));
+  const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans')).map(r=>[r.symbol,r]));
   const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");const openSymbols=new Set(opened.map(r=>r.symbol));
-  // Alternate the oldest market overall with an open-position market to avoid starvation.
-  const candidates=Math.floor(now/60000)%2===0&&markets.some(m=>openSymbols.has(m[0]))?markets.filter(m=>openSymbols.has(m[0])):markets;
-  const m=[...candidates].sort((a,b)=>(scanned.get(a[0])?.checked_at||0)-(scanned.get(b[0])?.checked_at||0)||a[0].localeCompare(b[0]))[0];const symbol=m[0],prior=scanned.get(symbol);
+  // Use a reserved slot for ready-to-confirm watches, while preserving regular
+  // catalog coverage and time for monitoring open positions at the same scan rate.
+  const slot=Math.floor(now/60000)%4;
+  const bySymbol=new Map(markets.map(row=>[row[0],row]));
+  const due=slot===1?await all(db,`SELECT w.symbol,w.expires_at FROM gx9_watches w
+   LEFT JOIN gx8_scans s ON s.symbol=w.symbol WHERE w.expires_at<=? AND w.expires_at>?
+   AND (s.checked_at IS NULL OR s.checked_at<w.expires_at OR (s.state!='ready' AND s.checked_at<?))
+   ORDER BY w.expires_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
+  const follow=due.find(row=>bySymbol.has(row.symbol));
+  const candidates=slot%2===0&&markets.some(m=>openSymbols.has(m[0]))?markets.filter(m=>openSymbols.has(m[0])):markets;
+  const m=follow?bySymbol.get(follow.symbol):[...candidates].sort((a,b)=>(scanned.get(a[0])?.checked_at||0)-(scanned.get(b[0])?.checked_at||0)||a[0].localeCompare(b[0]))[0];
+  const symbol=m[0],prior=scanned.get(symbol);
   let result;try{result=await analyze(m,{fetcher,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
   const saveScan=()=>run(db,`INSERT INTO gx8_scans VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET checked_at=excluded.checked_at,bar_time=COALESCE(excluded.bar_time,gx8_scans.bar_time),state=excluded.state,detail=excluded.detail,side=excluded.side`,symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none');
   if(result.state!=='ready'){await saveScan();return}
@@ -86,24 +113,61 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',next.status,now,JSON.stringify(next),row.id);
   }
   const isNew=Number.isFinite(prior?.bar_time)&&result.barTime>prior.bar_time;const signalSide=['long','short'].includes(result.side);const control=await first(db,'SELECT enabled FROM gx8_control WHERE id=1');
+  const recentSignals=await all(db,'SELECT id,data FROM gx8_signals WHERE symbol=? AND created_at>? ORDER BY created_at DESC',symbol,now-INTERVAL_MS[interval]);
+  for(const row of recentSignals){
+   const old=parse(row.data,{});
+   if(old.archivedAt||!(now<old.expiresAt))continue;
+   const mark=Number(old.side==='long'?result.quote?.bid:result.quote?.ask);
+   const stopped=Number.isFinite(old.plan?.stop)&&mark>0&&(old.side==='long'?mark<=old.plan.stop:mark>=old.plan.stop);
+   const opposite=isNew&&signalSide&&result.side!==old.side;
+   if(stopped||opposite)await run(db,'UPDATE gx8_signals SET data=? WHERE id=?',JSON.stringify({...old,archivedAt:now,archiveReason:stopped?'Price reached the original paper stop.':'A new confirmed signal pointed the other way.'}),row.id);
+  }
   if(isNew&&signalSide&&control?.enabled===1){
    const id=`gx8-${symbol}-${interval}-${result.barTime}-${result.side}`;const existing=await first(db,'SELECT id FROM gx8_signals WHERE id=?',id);
    if(!existing){const journal=(await all(db,"SELECT data FROM gx8_trades WHERE status='OPEN' OR updated_at>=?",now-86400000)).map(r=>parse(r.data,{}));
     const mayEnter=result.plan&&!journal.some(t=>t.symbol===symbol&&t.status==='OPEN')&&!dailyPaperLossGuard(journal,2,now).paused&&result.barTime>=paperCooldownUntil(journal,symbol,interval);
-    const signal={id,symbol,side:result.side,barTime:result.barTime,createdAt:now,entered:!!mayEnter,plan:result.plan||null};
+    const signal={id,symbol,side:result.side,barTime:result.barTime,createdAt:now,expiresAt:Math.max(now,result.barTime+2*INTERVAL_MS[interval]),entered:!!mayEnter,plan:result.plan||null,...result.confirmation};
     const statements=[db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal))];
     if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
     const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,send);
    }
   }
+  // Same closed candle may be scanned more than once as price nears the trigger.
+  // The watch is informational and never changes the baseline entry decision.
+  const watch=result.watch;
+  if(prior&&watch&&now<watch.expiresAt&&control?.enabled===1&&!(isNew&&signalSide)){
+   const id=`gx9-watch-${symbol}-${watch.barTime}-${watch.side}`;
+   const message={...watch,id,symbol,stage:'watch',createdAt:now};
+   const claim=await run(db,'INSERT OR IGNORE INTO gx9_watches VALUES(?,?,?,?)',id,symbol,watch.expiresAt,JSON.stringify(message));
+   if(claim.meta?.changes===1)await fanout(db,env,message,send);
+  }
+  await run(db,'DELETE FROM gx9_watches WHERE expires_at<?',now-86400000);
   await saveScan();
  }finally{await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
 }
 export async function centralStatus(db,now=Date.now()){
  await init(db);const control=await first(db,'SELECT enabled,updated_at FROM gx8_control WHERE id=1'),cat=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');const markets=parse(cat?.markets,defaultMarkets);const scans=await all(db,'SELECT * FROM gx8_scans ORDER BY checked_at DESC');
- const trades=(await all(db,'SELECT data FROM gx8_trades ORDER BY updated_at DESC LIMIT 200')).map(r=>parse(r.data,{}));const signals=(await all(db,'SELECT data FROM gx8_signals ORDER BY created_at DESC LIMIT 50')).map(r=>parse(r.data,{}));
+ const trades=(await all(db,'SELECT data FROM gx8_trades ORDER BY updated_at DESC LIMIT 200')).map(r=>parse(r.data,{}));const bySymbol=new Map(scans.map(r=>[r.symbol,r]));const signals=(await all(db,'SELECT data FROM gx8_signals ORDER BY created_at DESC,id DESC LIMIT 50')).map(r=>parse(r.data,{})).map(r=>withSignalStatus(r,bySymbol.get(r.symbol),now));
  const totals=await first(db,"SELECT COUNT(*) total,SUM(CASE WHEN status='OPEN' THEN 1 ELSE 0 END) open,SUM(CASE WHEN status='CLOSED' THEN 1 ELSE 0 END) closed,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')>0.05 THEN 1 ELSE 0 END) wins,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')< -0.05 THEN 1 ELSE 0 END) losses,SUM(CASE WHEN status='CLOSED' THEN json_extract(data,'$.pnlR') ELSE 0 END) netR FROM gx8_trades");
  const risk=await first(db,`WITH equity AS (SELECT id,json_extract(data,'$.closedAt') AS closedAt,SUM(COALESCE(json_extract(data,'$.pnlR'),0)) OVER(ORDER BY json_extract(data,'$.closedAt'),id ROWS UNBOUNDED PRECEDING) AS r FROM gx8_trades WHERE status='CLOSED'), peaks AS (SELECT r,MAX(r) OVER(ORDER BY closedAt,id ROWS UNBOUNDED PRECEDING) AS peak FROM equity) SELECT COALESCE(MAX(MAX(peak,0)-r),0) AS maxDrawdownR FROM peaks`);totals.maxDrawdownR=risk?.maxDrawdownR||0;
- return {enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'one market per minute, open positions prioritized every other minute'};
+ return {enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute, with slots for watch follow-up, open positions and catalog coverage.'};
+}
+export async function signalDetail(db,id,now=Date.now()){
+ if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;
+ await init(db);
+ const watch=id.startsWith('gx9-watch-');
+ const row=await first(db,watch?'SELECT data FROM gx9_watches WHERE id=?':'SELECT data FROM gx8_signals WHERE id=?',id);
+ if(!row)return null;
+ const signal=parse(row.data,null);
+ if(!signal)return null;
+ const scan=await first(db,'SELECT * FROM gx8_scans WHERE symbol=?',signal.symbol);
+ if(watch){
+  const control=await first(db,'SELECT enabled FROM gx8_control WHERE id=1');
+  const confirmedId=`gx8-${signal.symbol}-${interval}-${signal.barTime+INTERVAL_MS[interval]}-${signal.side}`;
+  if(await first(db,'SELECT id FROM gx8_signals WHERE id=?',confirmedId))return {...signal,status:'watch_closed',archiveReason:'Setup confirmed. Open the separate confirmation for its final paper levels.',confirmedId};
+  if(now>=signal.expiresAt||control?.enabled!==1)return {...signal,status:'watch_closed',archiveReason:control?.enabled!==1?'Scanner entries paused.':'Watch window ended. No confirmation was recorded.'};
+  return {...signal,status:!scan||scan.state!=='ready'||now-scan.checked_at>180000?'unverified':'watching'};
+ }
+ return withSignalStatus(signal,scan,now);
 }
 export async function setEnabled(db,enabled){if(typeof enabled!=='boolean')throw Error('invalid_setting');await init(db);await run(db,'UPDATE gx8_control SET enabled=?,updated_at=? WHERE id=1',enabled?1:0,Date.now());return {ok:true,enabled}}

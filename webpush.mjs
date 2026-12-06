@@ -49,7 +49,7 @@ export async function deliver(sub,payload,env,fetcher=(url,init)=>fetch(url,init
  try{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),10000);
-  try{return await fetcher(u.href,{method:'POST',redirect:'manual',headers:{Authorization:'vapid t='+token+', k='+env.VAPID_PUBLIC_KEY,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'300'},body,signal:controller.signal});}
+  try{return await fetcher(u.href,{method:'POST',redirect:'manual',headers:{Authorization:'vapid t='+token+', k='+env.VAPID_PUBLIC_KEY,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(Number.isInteger(payload.ttl)?Math.max(0,Math.min(300,payload.ttl)):300)},body,signal:controller.signal});}
   finally{clearTimeout(timer);}
  }catch{throw new PushDeliveryError('transport');}
 }

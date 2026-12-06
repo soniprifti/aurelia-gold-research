@@ -1,0 +1,33 @@
+.gx-appearance{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+.gx-appearance-text{display:grid;gap:2px}.gx-appearance-text small{color:var(--muted);font-size:.82rem}
+.gx-appearance input{appearance:none;display:inline-block;flex:none;box-sizing:border-box;width:44px;height:25px;padding:0;margin:0;border:1px solid #568274;border-radius:30px;background:#203a33;cursor:pointer;position:relative}
+.gx-appearance input::before{content:'';position:absolute;inset:3px auto auto 3px;width:17px;height:17px;border-radius:50%;background:#eaf7f4}
+.gx-appearance input:checked{background:#146550}.gx-appearance input:checked::before{transform:translateX(19px)}
+.gx-appearance input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+:root[data-gx-appearance=day]{color-scheme:light;--bg:#edf3f2;--panel:#fff;--panel2:#e4eeeb;--card:#fff;--line:#b7cec7;--ink:#122822;--muted:#405d55;--soft:#304d44;--mint:#126851;--gx-day-red:#a33833;--gx-day-amber:#7c4b09}
+[data-gx-appearance=day] body{background:var(--bg)!important;color:var(--ink)!important}
+[data-gx-appearance=day] :is(.shell,.topbar,.rail,.app-page){background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] :is(.gx-brand strong,.trade-market-trigger,#instrument-title,.page-heading h1,.home-top h1){color:var(--ink)!important}
+[data-gx-appearance=day] :is(.gx-monogram,.logo){background:#d2e8e1!important;border-color:#8cb8a9!important;color:#155b48!important}
+[data-gx-appearance=day] :is(.gx-sheet-button,.gx-outline-link,.gx-research-search,.asset-tab,.picker-favorites button,.picker-close,#market-refresh,#settings-open,#gx-update,#market-interval,#gx-chart-ema,.action,main>section button){color:var(--ink)!important;background:var(--panel2)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] :is(dialog,.gx-sheet,.app-dialog,.market-picker,.paper-order-dialog,.gx-research-card,.gx9-card,.gx9-empty,.gx-quote,.trade-chart-panel,.trade-execution-bar,.journal-panel,.journal-stats article,.journal-history,.paper-plan,.paper-order-summary,.learning-panel,.risk-settings,.trade-controls){color:var(--ink)!important;background:var(--panel)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] #trade-page .trade-chart-panel,[data-gx-appearance=day] #journal-page .journal-panel{background:var(--panel)!important}
+[data-gx-appearance=day] :is(.gx-chart-caption,.gx-chart-ohlc,.chart-legend,.gx-control-note,.trade-auto-label,.gx-private,.paper-risk-summary){color:var(--muted)!important}
+[data-gx-appearance=day] :is(.gx-private-chip,.asset-tab.active,.picker-favorites button[aria-pressed=true]){background:#d2e8e1!important;border-color:#8cb8a9!important;color:#155b48!important}
+[data-gx-appearance=day] :is(input:not([type=checkbox]),select,textarea){color:var(--ink)!important;background:var(--panel)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] :is(input,textarea)::placeholder{color:var(--muted)}
+[data-gx-appearance=day] .rail-nav a{color:var(--muted)!important}
+[data-gx-appearance=day] .rail-nav a.active{background:linear-gradient(180deg,#d0e8df,transparent)!important;border-top-color:var(--mint)!important;color:var(--mint)!important}
+[data-gx-appearance=day] .gx9-card:first-child{border-color:#65a791!important}
+[data-gx-appearance=day] .gx9-status[data-kind=warning]{color:var(--gx-day-amber)}
+[data-gx-appearance=day] .gx9-side[data-side=short]{color:var(--gx-day-red)}
+[data-gx-appearance=day] #gx9-detail-body svg [fill="#7ceccc"]{fill:#187c60}
+[data-gx-appearance=day] #gx9-detail-body svg [stroke="#7ceccc"]{stroke:#187c60}
+[data-gx-appearance=day] #gx9-detail-body svg [fill="#ffa39e"]{fill:#ab4138}
+[data-gx-appearance=day] #gx9-detail-body svg [stroke="#ffa39e"]{stroke:#ab4138}
+[data-gx-appearance=day] :is(.market-chart-wrap,.market-chart){background:#10221d!important;color:#effcf5!important}
+[data-gx-appearance=day] :is(#trade-buy-button,.buy-button){color:#165f4c!important;background:#d9eee6!important;border-color:#92beae!important}
+[data-gx-appearance=day] :is(#trade-sell-button,.sell-button){color:var(--gx-day-red)!important;background:#f8e5e0!important;border-color:#d6aba1!important}
+[data-gx-appearance=day] #gx8-launch{color:var(--mint)}
+
+[data-gx-appearance=day] :is(#gx9-feed,#gx9-history,#gx9-unverified) .gx9-card{background:var(--panel)!important;color:var(--ink)!important}

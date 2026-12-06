@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {potentialSetup} from './signal-flow.mjs';
+
+test('watch uses the next breakout level and does not announce far, touched, expired or unaligned setups',()=>{
+ const now=Date.now(),bar={time:now-360000,high:103,low:100};
+ const market=(mark,side='short',stamp=now)=>potentialSetup({
+  analysis:{atr:2,bars:[bar]},consensus:{side},quote:{mid:mark,ask:mark,bid:mark,localReceivedAt:now,quoteAgeSeconds:0},
+  model:{stopAtrMultiple:1.5,rewardRisk:2},now:stamp
+ });
+ const s=market(100.19);
+ assert.equal(s?.side,'short');assert.equal(s?.trigger,100);assert.equal(s?.plan.target,94);assert.equal(s?.plan.stop,103);
+ assert.equal(market(100.26),null);assert.equal(market(100),null);assert.equal(market(99.99),null);
+ assert.equal(market(100.19,'none'),null);assert.equal(market(100.19,'short',bar.time+600000),null);
+ assert.equal(market(102.9,'long')?.trigger,103);
+});
+
+test('notification worker displays a push and opens the matching detail with or without an app window',async()=>{
+ const handlers={},shown=[],opened=[],clients=[];
+ const self={registration:{scope:'https://example.test/',showNotification:async(...args)=>shown.push(args)},clients:{matchAll:async()=>clients,openWindow:async u=>opened.push(u)},addEventListener:(name,handler)=>handlers[name]=handler};
+ runInNewContext(readFileSync(new URL('./public/gracex-sw.js',import.meta.url),'utf8'),{self,URL});
+ const id='gx9-watch-ETHUSD-123-short';let task;
+ handlers.push({data:{json:()=>({type:'gracex-signal-v1',title:'Potential SELL',body:'Watch only',tag:id,signalId:id})},waitUntil:p=>task=p});await task;
+ assert.equal(shown[0][1].tag,id);
+ const notification={data:shown[0][1].data,close(){}};
+ handlers.notificationclick({notification,waitUntil:p=>task=p});await task;
+ assert.equal(new URL(opened[0]).searchParams.get('signal'),id);
+ let received,focused=false;clients.push({url:'https://example.test/index.html#history',postMessage:m=>received=m,focus:async()=>{focused=true}});
+ handlers.notificationclick({notification,waitUntil:p=>task=p});await task;
+ assert.equal(received.id,id);assert.ok(focused);assert.equal(opened.length,1);
+});

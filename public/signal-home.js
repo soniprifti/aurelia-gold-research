@@ -1,0 +1,120 @@
+'use strict';
+(()=>{
+const el=id=>document.getElementById(id);
+const make=(tag,value)=>{const item=document.createElement(tag);if(value!=null)item.textContent=value;return item};
+const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(7)).toLocaleString(undefined,{maximumSignificantDigits:7}):'—';
+const known=id=>typeof id==='string'&&/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id);
+const time=n=>Number.isFinite(n)?new Date(n).toLocaleString():'Time unavailable';
+const side=r=>r.side==='long'?'BUY':'SELL';
+const statusNames={confirmed:'Confirmed',unverified:'Status unverified',history:'History',watching:'Watching',watch_closed:'Watch ended'};
+const sheet=el('gx9-detail'),body=el('gx9-detail-body');
+let seq=0,loading=false,lastDetail=null;
+function chart(rows){
+ const valid=(Array.isArray(rows)?rows:[]).slice(-30).filter(r=>['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0));
+ if(valid.length<2)return make('p','No confirmation chart was saved for this signal.');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 320 126');svg.setAttribute('role','img');svg.setAttribute('aria-label','Closed candles through signal confirmation');
+ const low=Math.min(...valid.map(r=>r.low)),high=Math.max(...valid.map(r=>r.high)),px=v=>116-(v-low)/(high-low||1)*106;
+ const step=302/valid.length;
+ valid.forEach((r,i)=>{
+  const x=9+(i+.5)*step,color=r.close>=r.open?'#7ceccc':'#ffa39e',wick=document.createElementNS(ns,'line'),rect=document.createElementNS(ns,'rect');
+  for(const [k,v] of Object.entries({x1:x,x2:x,y1:px(r.low),y2:px(r.high),stroke:color}))wick.setAttribute(k,v);
+  for(const [k,v] of Object.entries({x:x-step*.28,y:Math.min(px(r.open),px(r.close)),width:step*.56,height:Math.max(1,Math.abs(px(r.open)-px(r.close))),fill:color}))rect.setAttribute(k,v);
+  svg.append(wick,rect);
+ });
+ const out=make('figure');out.append(make('figcaption','5-minute candles at confirmation · not a live chart'),svg);return out;
+}
+function renderDetail(r){
+ lastDetail=r;
+ el('gx9-detail-title').textContent=r.symbol+' · '+side(r);
+ const watch=r.stage==='watch';
+ const heading=make('strong',(statusNames[r.status]||'Status unavailable')+' · '+time(r.createdAt));
+ const reason=make('p',r.reason||(watch?'Price approached the trigger. This was a heads-up, not a valid entry.':'Confirmed under the baseline strategy.'));
+ body.replaceChildren(heading,reason);
+ if(r.archiveReason)body.append(make('p',r.archiveReason));
+ if(r.status==='unverified')body.append(make('p','Current feed status could not be verified. Do not treat this as a current entry.'));
+ if(r.plan){
+  const levels=make('dl');
+  for(const [name,value] of [[watch?'Proposed trigger':r.entered?'Paper entry':'Paper reference',watch?r.trigger:r.plan.entry],[watch?'Proposed stop':'Stop loss',r.plan.stop],[watch?'Proposed target':'Target',r.plan.target]]){
+   const cell=make('div');cell.append(make('dt',name),make('dd',fmt(value)));levels.append(cell);
+  }
+  body.append(levels);
+ }
+ if(!watch){
+  body.append(make('p',r.entered?'Robot opened a paper position.':'Robot did not open a paper position.'));
+  body.append(chart(r.candles));
+  const details=make('details');details.append(make('summary','Show all checks'));
+  if(Array.isArray(r.checks)&&r.checks.length){const list=make('ul');list.append(make('li','5m candle closed '+(r.side==='long'?'above the prior high.':'below the prior low.')));for(const c of r.checks)list.append(make('li',c.interval+': '+(c.aligned?'aligned':'not aligned')));list.append(make('li','Fresh quote and five usable timeframes were required.'));details.append(list);}
+  else details.append(make('p','Detailed checks were not saved for this earlier signal.'));
+  body.append(details);
+ }
+ if(known(r.confirmedId)){
+  const b=make('button','Open confirmed signal');b.type='button';b.className='gx-sheet-button';b.onclick=()=>void openDetail(r.confirmedId);body.append(b);
+ }
+}
+async function openDetail(id){
+ if(!known(id))return;const version=++seq;lastDetail=null;
+ el('gx9-detail-title').textContent='Signal details';
+ body.replaceChildren(make('p','Loading…'));if(!sheet.open)sheet.showModal();
+ try{
+  const response=await fetch('/api/robot/signal/'+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(version!==seq)return;
+  if(response.status===404){body.replaceChildren(make('p','This signal is no longer available.'));return;}
+  if(!response.ok)throw Error();
+  const row=await response.json();if(version===seq&&sheet.open)renderDetail(row);
+ }catch{if(version===seq)body.replaceChildren(make('p','Signal details could not be checked. Try again when connected.'))}
+}
+function cards(id,rows,empty){
+ const host=el(id);
+ const key=JSON.stringify([empty,rows.map(r=>[r.id,r.status,r.archiveReason])]);if(host.dataset.drawn===key)return;host.dataset.drawn=key;
+ if(!rows.length){const p=make('p',empty);p.className='gx9-empty';host.replaceChildren(p);return;}
+ const active=document.activeElement?.dataset?.signal;
+ const nodes=rows.filter(r=>known(r.id)).map(r=>{
+  const b=make('button'),head=make('span'),direction=make('span',side(r));
+  b.type='button';b.className='gx9-card';b.dataset.signal=r.id;head.className='gx9-line';
+  direction.className='gx9-side';direction.dataset.side=r.side;
+  head.append(make('strong',r.symbol),direction);
+  b.append(head,make('small',(statusNames[r.status]||'')+' · '+time(r.createdAt)),make('p',r.archiveReason||r.reason||'Baseline signal confirmed.'));
+  b.onclick=()=>void openDetail(r.id);return b;
+ });
+ host.replaceChildren(...nodes);
+ nodes.find(node=>node.dataset.signal===active)?.focus({preventScroll:true});
+}
+function scanner(d){
+ if(!d)return ['Scanner status unavailable.','warning'];
+ if(!d.lastScan)return ['Waiting for the first scanner check.','warning'];
+ const elapsed=Date.now()-d.lastScan;const age=elapsed>=60000?Math.floor(elapsed/60000)+' min ago':'just now';
+ if(elapsed>180000)return ['Scanner status unverified · last checked '+age,'warning'];
+ const recent=d.scans?.find(s=>s.checked_at===d.lastScan);
+ if(!recent||recent.state!=='ready')return ['Latest scan couldn’t verify '+(recent?.symbol||'the market')+' · '+age,'warning'];
+ return ['Last checked '+recent.symbol+' · '+age+(d.enabled?'':' · entries paused'),'ok'];
+}
+function render(d){
+ const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;
+ const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)):[];
+ cards('gx9-feed',rows.filter(r=>r.status==='confirmed'),kind==='ok'?'No confirmed signals yet.':'No current signal could be verified.');
+ cards('gx9-unverified',rows.filter(r=>r.status==='unverified'),'');
+ el('gx9-unverified-block').hidden=!rows.some(r=>r.status==='unverified');
+ cards('gx9-history',rows.filter(r=>r.status==='history'),d?'No past confirmed signals yet.':'History couldn’t load.');
+ if(lastDetail&&sheet.open&&lastDetail.status!=='history'&&lastDetail.status!=='watch_closed'){
+  const latest=rows.find(r=>r.id===lastDetail.id);
+  if(latest&&latest.status!==lastDetail.status)renderDetail(latest);
+  else if(!d&&lastDetail.status!=='unverified')renderDetail({...lastDetail,status:'unverified'});
+  else if(lastDetail.stage==='watch'&&Date.now()>=lastDetail.expiresAt)void openDetail(lastDetail.id);
+ }
+}
+async function refresh(){
+ if(loading)return;loading=true;
+ try{const response=await fetch('/api/robot',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();render(await response.json());}catch{render(null)}finally{loading=false;}
+}
+function checkLink(){
+ const u=new URL(location.href),id=u.searchParams.get('signal');
+ if(!known(id))return;
+ u.searchParams.delete('signal');history.replaceState(history.state,'',u);void openDetail(id);
+}
+navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='gracex-open-signal'&&known(event.data.id))void openDetail(event.data.id);});
+sheet.addEventListener('close',()=>{seq++;lastDetail=null});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+window.addEventListener('online',refresh);
+void refresh();setInterval(()=>{if(!document.hidden)void refresh()},30000);checkLink();
+})();
