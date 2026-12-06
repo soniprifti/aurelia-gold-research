@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 // Enforce exact tested enrollment release. No scheduled scanner enabled.
-for(const [path,hash] of Object.entries({"wrangler.toml":"76144d74aa72681e62c6ba83598489a49c5d51e1","worker.mjs":"46258218c8099630c29034a7284a5c83656e89ed","worker.test.mjs":"9297c74481521a36229ea75d7962e8a6f082968f","webpush.mjs":"5494b3d96700a38af78a8eda0a4ac117d2b181c0"})){
+for(const [path,hash] of Object.entries({"wrangler.toml":"76144d74aa72681e62c6ba83598489a49c5d51e1","worker.mjs":"29aecd3b9e9214c41860336660574192412ec2a7","worker.test.mjs":"ae3f432be24d25fe061eabd0ebbcc3728e2dcf5e","webpush.mjs":"955defc552e237e938eb65a9ee69373491a3b28d"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }

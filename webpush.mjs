@@ -37,10 +37,19 @@ export function validSubscription(s){
  return typeof s.endpoint==='string'&&s.endpoint.length<=2048&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.port&&!u.search&&allowed&&/^[A-Za-z0-9_-]{87}$/.test(s.keys?.p256dh||'')&&/^[A-Za-z0-9_-]{22}$/.test(s.keys?.auth||'');
  }catch{return false}
 }
-export async function deliver(sub,payload,env,fetcher=fetch){
- if(!validSubscription(sub))throw Error('invalid subscription');
+export class PushDeliveryError extends Error {
+ constructor(stage){super(stage);this.name='PushDeliveryError';this.stage=stage;}
+}
+export async function deliver(sub,payload,env,fetcher=(url,init)=>fetch(url,init)){
+ if(!validSubscription(sub))throw new PushDeliveryError('subscription');
  const u=new URL(sub.endpoint);
- const token=await jwt(u.origin,JSON.parse(env.VAPID_PRIVATE_JWK));
- const body=await encrypt(sub,JSON.stringify(payload));
- return fetcher(u.href,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+token+', k='+env.VAPID_PUBLIC_KEY,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'300'},body,signal:AbortSignal.timeout(10000)});
+ let token,body;
+ try{token=await jwt(u.origin,JSON.parse(env.VAPID_PRIVATE_JWK));}catch{throw new PushDeliveryError('signing');}
+ try{body=await encrypt(sub,JSON.stringify(payload));}catch{throw new PushDeliveryError('encryption');}
+ try{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  try{return await fetcher(u.href,{method:'POST',redirect:'manual',headers:{Authorization:'vapid t='+token+', k='+env.VAPID_PUBLIC_KEY,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'300'},body,signal:controller.signal});}
+  finally{clearTimeout(timer);}
+ }catch{throw new PushDeliveryError('transport');}
 }

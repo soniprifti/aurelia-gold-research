@@ -1,4 +1,4 @@
-import {validSubscription,deliver} from './webpush.mjs';
+import {validSubscription,deliver,PushDeliveryError} from './webpush.mjs';
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export async function credentialsReady(env) {
   try {
@@ -72,7 +72,13 @@ export async function api(req,env,send=deliver){
   const now=Date.now();
   const claim=await env.DB.prepare("INSERT INTO alerts(tag,created_at,lease_until) VALUES('manual-test',?,?) ON CONFLICT(tag) DO UPDATE SET created_at=excluded.created_at,lease_until=excluded.lease_until WHERE alerts.lease_until IS NULL OR alerts.lease_until<=?").bind(now,now+60000,now).run();
   if(claim?.meta?.changes!==1)return json({error:'wait_one_minute'},429);
-  const res=await send(s,{type:'gracex-signal-v1',title:'GRACEX · Test notification',body:'Your phone can receive GRACEX alerts. Test only — no trading signal.',tag:'gracex-manual-test'},env);
+  let res;
+  try{
+   res=await send(s,{type:'gracex-signal-v1',title:'GRACEX · Test notification',body:'Your phone can receive GRACEX alerts. Test only — no trading signal.',tag:'gracex-manual-test'},env);
+  }catch(e){
+   const stage=e instanceof PushDeliveryError&&['subscription','signing','encryption','transport'].includes(e.stage)?e.stage:'unknown';
+   return json({error:'push_delivery_'+stage},502);
+  }
   if(!res.ok)return json({error:'push_provider_rejected',providerStatus:res.status},502);
   return json({ok:true,acceptedByPushService:true});
  }catch{return json({error:'request_failed'},400)}
