@@ -238,9 +238,10 @@ async function removeServerSubscription() {
   const registration = await registrationPromise;
   const subscription = await registration?.pushManager?.getSubscription();
   if (!subscription) return;
+  const journalToken = await getJournalToken();
   const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
     method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-    body: JSON.stringify({ subscription: subscription.toJSON() }),
+    body: JSON.stringify({ subscription: subscription.toJSON(), journalToken }),
   });
   if (!response.ok) throw new Error(`Could not stop background alerts (${response.status}).`);
 }

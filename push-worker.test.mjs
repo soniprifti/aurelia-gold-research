@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import pushService, { canRunAutomaticEntry, createVapidJwt, dailyPaperLossPaused, encryptWebPushPayload, normalizedConfig, replayAlertEvents, unifiedSignalSide } from "./push-worker.mjs";
 import { DEFAULT_MODEL } from "./gracex.mjs";
 
@@ -244,6 +245,8 @@ test("paper journal writes use the hashed browser token and D1 journal key", asy
 });
 
 test("kill switch persists disabled entries and flattens automatic paper positions at a fresh quote", async () => {
+  const journalToken = "j".repeat(43);
+  const journalId = createHash("sha256").update(journalToken).digest("base64url");
   const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/kill", keys: { p256dh: "key", auth: "auth" } };
   const position = {
     source: "worker", sourceId: "worker:BTCUSD:5m:100:long", side: "long", signalAt: 100, openedAt: 200,
@@ -258,10 +261,10 @@ test("kill switch persists disabled entries and flattens automatic paper positio
       prepare: sql => {
         if (sql.startsWith("SELECT")) return { bind: () => ({ first: async () => ({
           symbol: "BTCUSD", interval: "5m", mode: "trend", model_json: JSON.stringify(DEFAULT_MODEL),
-          auto_paper_enabled: 1, direction: "auto", paper_state_json: JSON.stringify(priorState), journal_id: "journal-hash",
+          auto_paper_enabled: 1, direction: "auto", paper_state_json: JSON.stringify(priorState), journal_id: journalId,
         }) }) };
         if (sql.startsWith("INSERT INTO push_subscriptions")) {
-          return { bind: (...args) => { savedArgs = args; return { run: async () => ({ success: true }) }; } };
+          return { bind: (...args) => { savedArgs = args; return { run: async () => ({ success: true, meta: { changes: 1 } }) }; } };
         }
         return { bind: (...args) => ({ sql, args }) };
       },
@@ -275,7 +278,7 @@ test("kill switch persists disabled entries and flattens automatic paper positio
   try {
     const response = await pushService.fetch(new Request("https://push.example/push/subscribe", {
       method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" },
-      body: JSON.stringify({ subscription, config: {
+      body: JSON.stringify({ subscription, journalToken, config: {
         symbol: "BTCUSD", interval: "5m", mode: "trend", model: DEFAULT_MODEL,
         autoPaperEnabled: true, killSwitch: true, direction: "auto", positions: [], lastBarTime: 500,
       } }),
@@ -283,9 +286,9 @@ test("kill switch persists disabled entries and flattens automatic paper positio
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, flattened: 1, remaining: 0 });
     assert.equal(savedArgs[6], 0);
-    assert.equal(savedArgs[12], "journal-hash");
+    assert.equal(savedArgs[12], journalId);
     assert.equal(journalBatch.length, 1);
-    assert.equal(journalBatch[0].args[0], "journal-hash");
+    assert.equal(journalBatch[0].args[0], journalId);
     const state = JSON.parse(savedArgs[10]);
     assert.deepEqual(state.positions, []);
     assert.equal(state.pending, null);
