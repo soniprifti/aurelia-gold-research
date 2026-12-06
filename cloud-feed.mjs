@@ -16,10 +16,33 @@ export async function requestJSON(url,fetcher=(...a)=>fetch(...a)){
 export async function marketBars(m,interval,fetcher,now=Date.now()){
  const [symbol,venue,pair]=m;const step=INTERVAL_MS[interval];
  const url=venue==='kraken'?new URL('https://api.kraken.com/0/public/OHLC'):new URL('https://biquote.io/api/'+encodeURIComponent(pair)+'/ohlc');
- if(venue==='kraken'){url.searchParams.set('pair',pair);url.searchParams.set('interval',String(step/60000))}else{url.searchParams.set('interval',interval);url.searchParams.set('limit','120')}
- const data=await requestJSON(url,fetcher);let bars;
- try{bars=(venue==='kraken'?parseOHLC(data,interval,Date.now()):parseForexBars(data,symbol,interval,Date.now())).bars}catch{throw new FeedError('invalid_candles')}
- return bars.filter(b=>!b.isOpen&&b.time+step<=now).slice(-120);
+ if(venue==='kraken'){
+  url.searchParams.set('pair',pair);url.searchParams.set('interval',String(step/60000));
+  // The strategy only sees the latest 120 closed candles. Ask for a slightly wider
+  // window to cover the current candle and Kraken's exclusive cursor.
+  const since=Math.floor((now-124*step)/1000);
+  if(Number.isFinite(since)&&since>0)url.searchParams.set('since',String(since));
+ }else{url.searchParams.set('interval',interval);url.searchParams.set('limit','120')}
+ const decode=data=>{
+  try{
+   const {bars}=venue==='kraken'?parseOHLC(data,interval,Date.now()):parseForexBars(data,symbol,interval,Date.now());
+   return bars.filter(b=>!b.isOpen&&b.time+step<=now).slice(-120);
+  }catch{throw new FeedError('invalid_candles')}
+ };
+ const data=await requestJSON(url,fetcher);
+ if(!url.searchParams.has('since'))return decode(data);
+ const rows=Array.isArray(data?.error)&&data.error.length===0&&data.result&&Object.entries(data.result).filter(([key])=>key!=='last');
+ // A sparse pair can have older candles outside the window. Only in that case
+ // recover with the old unbounded request; never retry a bad HTTP or API response.
+ if(Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0][1])){
+  if(rows[0][1].length>=121){
+   const bars=decode(data);
+   if(bars.length===120)return bars;
+  }
+  url.searchParams.delete('since');
+  return decode(await requestJSON(url,fetcher));
+ }
+ return decode(data);
 }
 export async function marketQuote(m,fetcher){const [symbol,venue,pair]=m;const u=venue==='kraken'?new URL('https://api.kraken.com/0/public/Ticker'):new URL('https://biquote.io/api/latest');u.searchParams.set(venue==='kraken'?'pair':'symbols',pair);const d=await requestJSON(u,fetcher);try{if(venue==='kraken')return parseTicker(d);const row=d[symbol];const quote=parseForexQuote({...row,time:row?.timestamp},symbol);if(row?.stale===true||row?.marketState==='closed')return {...quote,stale:true,marketState:'closed'};return quote}catch{throw new FeedError('invalid_quote')}}
 export async function discoverMarkets(fetcher){

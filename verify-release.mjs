@@ -2,12 +2,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 // Enforce exact tested scanner release.
-for(const [path,hash] of Object.entries({"central.mjs":"81ece876752b61c516da475e699122dd31a4b9fe","central.test.mjs":"8ebe93d9caeeae35c42363b1eaed057c6bcb26e6","cloud-feed.mjs":"28f12a88dfebc9eb141b033c12b5a8b41b81dd1d","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"e0112001f8fdd802152d64d6a39c59ca88325d91","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"c41f893053148eee4296389e3a68e4691b936ba5","worker.test.mjs":"205988281dc7f4daf4cd183a719767307eeee058","wrangler.toml":"8abc15ed5fe4f7bbe8433e83c04028f79f58b880"})){
+for(const [path,hash] of Object.entries({"central.mjs":"8a29927bb0c73b0583503783a869681bc88a6bcf","central.test.mjs":"b1e07c1369f8d115132af280ca1e2cd8729a671d","cloud-feed.mjs":"9533b3fa0bd2127ab4fb66d7a13d5d3fe1bcc112","cloud-feed.test.mjs":"086cc210fecf748e3e00c5b6ab3b94ef415dbe72","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"e0112001f8fdd802152d64d6a39c59ca88325d91","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"c41f893053148eee4296389e3a68e4691b936ba5","worker.test.mjs":"205988281dc7f4daf4cd183a719767307eeee058","wrangler.toml":"8abc15ed5fe4f7bbe8433e83c04028f79f58b880"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
 const {execFileSync}=await import('node:child_process');
-execFileSync(process.execPath,['--test','worker.test.mjs','monitor.test.mjs','central.test.mjs','signal-flow.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','worker.test.mjs','monitor.test.mjs','central.test.mjs','signal-flow.test.mjs','cloud-feed.test.mjs'],{stdio:'inherit'});
 for(const file of ['public/phone-alerts.js','public/central.js','public/shared-summary.js','public/signal-home.js','public/gracex-sw.js','public/appearance.js'])execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());

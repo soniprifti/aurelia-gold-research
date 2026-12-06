@@ -21,6 +21,8 @@ old=dict(eth,id='gx8-SOLUSD-5m-1777777777000-short',symbol='SOLUSD',side='short'
 watch=dict(id='gx9-watch-ADAUSD-1777777777000-short',symbol='ADAUSD',side='short',stage='watch',status='watching',createdAt=now,expiresAt=now+300000,trigger=100,plan=dict(entry=100,stop=105,target=90))
 state={'scan':'ready','signals':[eth,old],'preview':dict(symbol='SOLUSD',price=123.45,candles=candles,checkedAt=now,reason='No aligned watch yet.')}
 requests=[]
+pending_higher=[]
+hold_higher=False
 def route(r):
     u=r.request.url
     if u==addr+'/api/robot':
@@ -38,7 +40,11 @@ def route(r):
         minutes=int(parse_qs(urlparse(u).query).get('interval',['5'])[0])
         step=minutes*60
         t=int(time.time())//step*step
-        return r.fulfill(headers=headers,json={'error':[],'result':{'SOLUSD':[[t-i*step,'100','101','99','100','100','10','3'] for i in range(150,-1,-1)],'last':1}})
+        response={'error':[],'result':{'SOLUSD':[[t-i*step,'100','101','99','100','100','10','3'] for i in range(150,-1,-1)],'last':1}}
+        if hold_higher and 'pair=SOLUSD' in u and minutes==15:
+            pending_higher.append((r,headers,response))
+            return
+        return r.fulfill(headers=headers,json=response)
     if 'biquote.io' in u:return r.fulfill(headers=headers,json=[])
     return r.abort()
 with sync_playwright() as pw:
@@ -48,7 +54,7 @@ with sync_playwright() as pw:
     import json
     key='gracex.private.live.v1.paperTrades.v1'
     ctx.add_init_script("if (!localStorage.getItem("+json.dumps(key)+")) localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(saved))+");")
-    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.13');")
+    ctx.add_init_script("localStorage.setItem('gx8-welcome',"+json.dumps(json.loads((root/'release.json').read_text())['version'])+");")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
@@ -93,6 +99,8 @@ with sync_playwright() as pw:
     page.locator('.rail').get_by_role('link',name='Signals',exact=True).tap()
     page.get_by_role('button',name='Search crypto or forex').tap()
     page.locator('#asset-search').fill('SOL')
+    hold_higher=True
+    started=time.monotonic()
     page.get_by_role('button',name='SOLUSD · Crypto').tap()
     expect(page.get_by_role('heading',name='Market analysis',exact=True)).to_be_visible()
     expect(page.locator('#market-picker-open')).to_contain_text('SOL')
@@ -102,6 +110,17 @@ with sync_playwright() as pw:
     expect(page.locator('#gx11-market-focus')).not_to_contain_text('Confirmed BUY')
     expect(page.locator('#market-price')).not_to_have_text('—', timeout=18000)
     expect(page.locator('#market-chart svg').first).to_be_visible(timeout=18000)
+    chart_ms=round((time.monotonic()-started)*1000)
+    for _ in range(12):
+        if pending_higher: break
+        page.wait_for_timeout(250)
+    assert pending_higher, "Expected 15m confirmation data to remain pending while the 5m chart rendered: " + str(requests)
+    expect(page.locator('#paper-open')).to_be_disabled()
+    expect(page.locator('#market-chart svg > path')).to_have_count(2)
+    hold_higher=False
+    for delayed,headers,response in pending_higher:
+        delayed.fulfill(headers=headers,json=response)
+    print(f"5m chart visible after {chart_ms}ms in mocked mobile Chromium with confirmation still held")
     expect(page.locator('#trade-flat-actions')).not_to_be_visible()
     page.locator('#gx11-market-checks summary').tap()
     expect(page.locator('#gx11-market-checks-list')).to_be_visible()

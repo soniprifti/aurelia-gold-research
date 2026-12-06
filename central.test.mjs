@@ -93,3 +93,32 @@ test('first market visit publishes a real chart and can confirm only a genuinely
  assert.equal(s.preview.symbol,'ETHUSD');assert.equal(s.signals[0].symbol,'ETHUSD');
  sql.close();
 });
+
+test('pilot processes at most two distinct deep checks under the same lock; default remains one',async()=>{
+ const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
+ const every=[...markets,['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD']];
+ const called=[];
+ const opts={now:tick,catalog:async()=>every,analyze:async m=>{called.push(m[0]);return{state:'ready',side:'none',barTime:tick-300000}}};
+ await runCentral(env,opts);
+ assert.deepEqual(called,['BTCUSD']);
+ called.length=0;
+ await Promise.all([runCentral({...env,GRACEX_SCAN_PILOT:'2'},{...opts,now:tick+120000}),runCentral({...env,GRACEX_SCAN_PILOT:'2'},{...opts,now:tick+120000})]);
+ assert.deepEqual(called,['ETHUSD','SOLUSD']);
+ const scanned=(await DB.prepare('SELECT symbol FROM gx8_scans').all()).results.map(r=>r.symbol).sort();
+ assert.deepEqual(scanned,['BTCUSD','ETHUSD','SOLUSD']);
+ sql.close();
+});
+
+test('pilot stops on data failure, reserved watch slot, and potential outbound alert',async()=>{
+ const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
+ const calls=[];
+ const pilot={...env,GRACEX_SCAN_PILOT:'2'}, watch={barTime:tick,expiresAt:tick+900000,side:'long'};
+ const execute=(now,result)=>runCentral(pilot,{now,catalog:async()=>[...markets,['ETHUSD','kraken','ETHUSD']],analyze:async m=>{calls.push(m[0]);return result}});
+ await execute(tick,{state:'feed_error'});
+ await execute(tick+60000,{state:'ready',side:'none'});
+ await execute(tick+120000,{state:'ready',side:'none',watch});
+ assert.equal(calls.length,3);
+ const count=(await DB.prepare('SELECT COUNT(*) count FROM gx9_watches').first()).count;
+ assert.equal(count,1);
+ sql.close();
+});

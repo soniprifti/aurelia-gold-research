@@ -82,7 +82,18 @@ async function fanout(db,env,signal,send){
  }
  if(updates.length)await db.batch(updates);
 }
+// Equivalent to sorting by last check then symbol, without copying/sorting the catalog.
+export function oldestMarket(markets,scanned,{only=null,skip=null}={}){
+ let chosen,oldest;
+ for(const market of markets){
+  const symbol=market[0];if(symbol===skip||only&&!only.has(symbol))continue;
+  const checked=scanned.get(symbol)?.checked_at||0;
+  if(!chosen||checked<oldest||checked===oldest&&symbol.localeCompare(chosen[0])<0){chosen=market;oldest=checked;}
+ }
+ return chosen;
+}
 export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog}={}){
+ const started=performance.now();
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
  try{
   const markets=await catalog(db,now,fetcher);if(!markets.length)return;
@@ -97,8 +108,19 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    AND (s.checked_at IS NULL OR s.checked_at<w.expires_at OR (s.state!='ready' AND s.checked_at<?))
    ORDER BY w.expires_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
   const follow=due.find(row=>bySymbol.has(row.symbol));
-  const candidates=slot%2===0&&markets.some(m=>openSymbols.has(m[0]))?markets.filter(m=>openSymbols.has(m[0])):markets;
-  const m=follow?bySymbol.get(follow.symbol):[...candidates].sort((a,b)=>(scanned.get(a[0])?.checked_at||0)-(scanned.get(b[0])?.checked_at||0)||a[0].localeCompare(b[0]))[0];
+  const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||oldestMarket(markets,scanned);
+  const quiet=await scanOne(m);
+  // Disabled by default. Compare first on an isolated Worker before operating at two checks.
+  // Never starve a tracked paper position/watch or start more work after a slow/failed first scan.
+  if(env.GRACEX_SCAN_PILOT==='2'&&slot!==1&&!follow&&!opened.length&&quiet&&performance.now()-started<12000){
+   const next=oldestMarket(markets,scanned,{skip:m[0]});
+   // Keep both passes serialized even if the second triggers the maximum fanout.
+   if(next){
+    const kept=await run(db,'UPDATE gx8_lock SET until_at=? WHERE id=1 AND lease=?',now+120000,lease);
+    if(kept.meta?.changes===1)await scanOne(next);
+   }
+  }
+  async function scanOne(m){
   const symbol=m[0],prior=scanned.get(symbol);
   let result;try{result=await analyze(m,{fetcher,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
   const saveScan=()=>run(db,`INSERT INTO gx8_scans VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET checked_at=excluded.checked_at,bar_time=COALESCE(excluded.bar_time,gx8_scans.bar_time),state=excluded.state,detail=excluded.detail,side=excluded.side`,symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none');
@@ -153,6 +175,8 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   }
   await run(db,'DELETE FROM gx9_watches WHERE expires_at<?',now-86400000);
   await saveScan();
+  return !signalSide&&!watch;
+  }
  }finally{await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
 }
 export async function centralStatus(db,now=Date.now()){
