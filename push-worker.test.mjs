@@ -166,23 +166,81 @@ test("background replay creates deduplicatable entry and exit events after the s
   }), []);
 });
 
-test("push state endpoint returns background events only to the allowed site origin", async () => {
-  const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/example", keys: { p256dh: "key", auth: "auth" } };
+test("background alerts retain the specific trailing stop label", () => {
+  const events = replayAlertEvents({
+    status: "ready", signals: [], trades: [{
+      side: "long", signalAt: 50, openedAt: 200, entry: 100, stop: 104.25, target: 110,
+      closedAt: 500, exit: 104.25, pnlPct: 4.15, pnlR: 0.83, stopStage: "TRAILING",
+      exitReason: "TRAILING STOP",
+    }],
+  }, { symbol: "BTCUSD", interval: "5m", last_bar_time: 100 }, 100);
+  const event = events.find(row => row.type === "STOP_LOSS");
+  assert.equal(event.exitReason, "TRAILING STOP");
+  assert.equal(event.title, "BTCUSD trailing stop");
+  assert.match(event.body, /trailing stop at/);
+});
+
+test("journal state loads by browser token without a push subscription", async () => {
+  const journalToken = "j".repeat(43);
+  const trade = { id: "trade-1", symbol: "BTCUSD", status: "OPEN" };
   let selectedId = "";
   const env = {
     ALLOWED_ORIGIN: "https://soniprifti.github.io",
-    DB: { prepare: () => ({ bind: id => { selectedId = id; return { first: async () => ({ paper_state_json: JSON.stringify({ events: [{ type: "ENTRY" }] }) }) }; } }) },
+    DB: { prepare: sql => ({ bind: (...args) => {
+      selectedId = args[0];
+      if (sql.includes("FROM paper_trades")) return { all: async () => ({ results: [
+        { trade_json: JSON.stringify(trade), updated_at: "2026-05-01T00:00:00.000Z" },
+      ] }) };
+      return { first: async () => ({ paper_state_json: JSON.stringify({ events: [{ type: "ENTRY" }] }) }) };
+    } }) },
   };
   const response = await pushService.fetch(new Request("https://push.example/push/state", {
-    method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ subscription }),
+    method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ journalToken }),
   }), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { events: [{ type: "ENTRY" }] });
-  assert.ok(selectedId.length > 20);
+  assert.deepEqual(await response.json(), {
+    events: [], journal: [trade], journalCursor: "2026-05-01T00:00:00.000Z",
+  });
+  assert.equal(selectedId.length, 43);
+  assert.notEqual(selectedId, journalToken);
   const denied = await pushService.fetch(new Request("https://push.example/push/state", {
-    method: "POST", headers: { Origin: "https://other.example", "Content-Type": "application/json" }, body: JSON.stringify({ subscription }),
+    method: "POST", headers: { Origin: "https://other.example", "Content-Type": "application/json" }, body: JSON.stringify({ journalToken }),
   }), env);
   assert.equal(denied.status, 403);
+});
+
+test("paper journal writes use the hashed browser token and D1 journal key", async () => {
+  const journalToken = "j".repeat(43);
+  let batched = [];
+  const env = {
+    ALLOWED_ORIGIN: "https://soniprifti.github.io",
+    DB: {
+      prepare: sql => ({ bind: (...args) => ({ sql, args }) }),
+      batch: async statements => { batched = statements; return []; },
+    },
+  };
+  const trade = {
+    id: "trade-1", symbol: "BTCUSD", interval: "5m", side: "LONG", status: "OPEN",
+    entry: 100, stop: 95, target: 110, risk: 5,
+    openedAt: "2026-05-01T00:00:00.000Z", updatedAt: "2026-05-01T00:01:00.000Z",
+  };
+  const response = await pushService.fetch(new Request("https://push.example/push/journal", {
+    method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ journalToken, trades: [trade] }),
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, saved: 1 });
+  assert.equal(batched.length, 1);
+  assert.match(batched[0].sql, /paper_trades \(journal_id,/);
+  assert.match(batched[0].sql, /ON CONFLICT\(journal_id, trade_id\)/);
+  assert.equal(batched[0].args[1], trade.id);
+  assert.notEqual(batched[0].args[0], journalToken);
+
+  const invalid = await pushService.fetch(new Request("https://push.example/push/journal", {
+    method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ journalToken: "bad", trades: [trade] }),
+  }), env);
+  assert.equal(invalid.status, 400);
 });
 
 test("kill switch persists disabled entries and flattens automatic paper positions at a fresh quote", async () => {
@@ -193,15 +251,22 @@ test("kill switch persists disabled entries and flattens automatic paper positio
     atrAtEntry: 2, stopAtrMultiple: 2.5, bestPrice: 104, stopStage: "TRAILING",
   };
   const priorState = { positions: [position], pending: { side: "short", signalAt: 300, risk: 5 }, cooldownUntil: 0, events: [] };
-  let savedArgs;
+  let savedArgs, journalBatch = [];
   const env = {
     ALLOWED_ORIGIN: "https://soniprifti.github.io",
-    DB: { prepare: sql => sql.startsWith("SELECT")
-      ? { bind: () => ({ first: async () => ({
-        symbol: "BTCUSD", interval: "5m", mode: "trend", model_json: JSON.stringify(DEFAULT_MODEL),
-        auto_paper_enabled: 1, direction: "auto", paper_state_json: JSON.stringify(priorState),
-      }) }) }
-      : { bind: (...args) => { savedArgs = args; return { run: async () => ({ success: true }) }; } } },
+    DB: {
+      prepare: sql => {
+        if (sql.startsWith("SELECT")) return { bind: () => ({ first: async () => ({
+          symbol: "BTCUSD", interval: "5m", mode: "trend", model_json: JSON.stringify(DEFAULT_MODEL),
+          auto_paper_enabled: 1, direction: "auto", paper_state_json: JSON.stringify(priorState), journal_id: "journal-hash",
+        }) }) };
+        if (sql.startsWith("INSERT INTO push_subscriptions")) {
+          return { bind: (...args) => { savedArgs = args; return { run: async () => ({ success: true }) }; } };
+        }
+        return { bind: (...args) => ({ sql, args }) };
+      },
+      batch: async statements => { journalBatch = statements; return []; },
+    },
   };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ BTCUSD: {
@@ -218,6 +283,9 @@ test("kill switch persists disabled entries and flattens automatic paper positio
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, flattened: 1, remaining: 0 });
     assert.equal(savedArgs[6], 0);
+    assert.equal(savedArgs[12], "journal-hash");
+    assert.equal(journalBatch.length, 1);
+    assert.equal(journalBatch[0].args[0], "journal-hash");
     const state = JSON.parse(savedArgs[10]);
     assert.deepEqual(state.positions, []);
     assert.equal(state.pending, null);
