@@ -51,3 +51,28 @@ test("push falls back to a system notification when no page handles it", async (
   assert.equal(worker.notifications[0][0], "BTCUSD LONG");
   assert.equal(worker.notifications[0][1].tag, "aurelia-test");
 });
+
+
+test("GRACEX fallback notification retains the delivery identity", async () => {
+  const worker = createWorker(null);
+  await sendPush(worker, { type: "SIGNAL", tag: "aurelia-existing-event" });
+  assert.equal(worker.notifications.length, 1);
+  assert.equal(worker.notifications[0][0], "GRACEX market update");
+  assert.equal(worker.notifications[0][1].tag, "aurelia-existing-event");
+});
+
+test("existing page message protocol remains compatible", async () => {
+  let message;
+  const page = {
+    visibilityState: "visible",
+    postMessage: (value, ports) => {
+      message = value;
+      ports[0].postMessage({ handled: true });
+      ports[0].close();
+    },
+  };
+  const worker = createWorker(page);
+  await sendPush(worker, { type: "SIGNAL" });
+  assert.equal(message.type, "AURELIA_PUSH");
+  assert.equal(worker.notifications.length, 0);
+});
