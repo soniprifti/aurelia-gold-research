@@ -1,6 +1,8 @@
-const ALERT_KEY = "aurelia.signalAlerts.v1";
-const JOURNAL_TOKEN_KEY = "aurelia.paperJournalToken.v1";
-const JOURNAL_CURSOR_KEY = "aurelia.paperJournalCursor.v1";
+import { storageKey } from "./gracex-storage.mjs";
+import { journalIdentity } from "./gracex-journal-identity.mjs";
+const ALERT_KEY = storageKey("signalAlerts.v1");
+const JOURNAL_TOKEN_KEY = storageKey("paperJournalToken.v1");
+const JOURNAL_CURSOR_KEY = storageKey("paperJournalCursor.v1");
 const PUSH_API_URL = "https://aurelia-push.soniprifti77.workers.dev";
 const installButton = document.getElementById("install-app");
 const alertsButton = document.getElementById("signal-alerts");
@@ -31,7 +33,7 @@ try { journalSyncCursor = localStorage.getItem(JOURNAL_CURSOR_KEY) || ""; } catc
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
     && "Notification" in window && Notification.permission === "granted";
-  signalModeSelect.value = localStorage.getItem("aurelia.signalMode.v1") === "strict" ? "strict" : "trend";
+  signalModeSelect.value = localStorage.getItem(storageKey("signalMode.v1")) === "strict" ? "strict" : "trend";
 } catch { if (signalModeSelect) signalModeSelect.value = "trend"; }
 
 function renderAlerts() {
@@ -50,18 +52,18 @@ function renderAlerts() {
   if (notificationState) {
     const exchangeOnly = currentSignalConfig && currentSignalConfig.marketDataSource !== "BiQuote";
     notificationState.textContent = !supported
-      ? "This browser cannot show notifications. On iPhone, first add Aurelia to the Home Screen and open it from its icon."
+      ? "This browser cannot show notifications. On iPhone, first add GRACEX to the Home Screen and open it from its icon."
       : permission === "denied" ? "Notifications are blocked by the browser. Use the steps below to allow this site, then return here."
         : pushError ? pushError
-          : alertsEnabled && exchangeOnly ? "On-screen alerts work while Aurelia is open. Background alerts currently support BiQuote markets only."
-            : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
-          : permission === "granted" ? "Your browser allows notifications, but Aurelia alerts are currently off."
+          : alertsEnabled && exchangeOnly ? "On-screen alerts work while GRACEX is open. Background alerts currently support BiQuote markets only."
+            : alertsEnabled ? "Notifications are on. GRACEX checks your selected market every minute and can alert while this app is closed."
+          : permission === "granted" ? "Your browser allows notifications, but GRACEX alerts are currently off."
             : "Notifications are available but not enabled. Turn them on below, then choose Allow in the browser prompt.";
   }
   if (notificationInstructions) {
     const agent = navigator.userAgent;
     notificationInstructions.textContent = /iPhone|iPad|iPod/i.test(agent)
-      ? "iPhone: open this site in Safari, use Share → Add to Home Screen, then open Aurelia from its new icon and tap Turn on notifications. If previously blocked, check iPhone Settings → Notifications → Aurelia. iOS 16.4 or later is required."
+      ? "iPhone: open this site in Safari, use Share → Add to Home Screen, then open GRACEX from its new icon and tap Turn on notifications. If previously blocked, check iPhone Settings → Notifications → GRACEX. iOS 16.4 or later is required."
       : /Android/i.test(agent)
         ? "Android Chrome: open the three-dot menu → Settings → Site settings → Notifications → soniprifti.github.io → Allow. Return here and tap Turn on notifications. If Chrome itself is blocked, enable notifications for Chrome in Android Settings → Apps."
         : "Desktop Chrome or Edge: select the site-controls icon beside the address, open Site settings, set Notifications to Allow, then return and tap Turn on notifications.";
@@ -84,24 +86,12 @@ function decodeApplicationServerKey(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-function encodeBase64Url(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
 async function getJournalToken() {
-  try {
-    const saved = localStorage.getItem(JOURNAL_TOKEN_KEY);
-    if (/^[A-Za-z0-9_-]{43}$/.test(saved || "")) return saved;
-  } catch {}
-  const token = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-  try {
-    localStorage.setItem(JOURNAL_TOKEN_KEY, token);
-    localStorage.removeItem(JOURNAL_CURSOR_KEY);
-    journalSyncCursor = "";
-  } catch {}
-  return token;
+  let identity;
+  try { identity = journalIdentity(localStorage, JOURNAL_TOKEN_KEY, JOURNAL_CURSOR_KEY); }
+  catch { throw new Error("Journal identity unavailable. Browser backup is paused; keep your local records and check storage settings."); }
+  if (identity.created) journalSyncCursor = "";
+  return identity.token;
 }
 
 async function serverPushConfig() {
@@ -147,7 +137,7 @@ async function loadServerPushState(subscription = null) {
       journalSyncCursor = state.journalCursor;
       try { localStorage.setItem(JOURNAL_CURSOR_KEY, journalSyncCursor); } catch {}
     }
-    window.dispatchEvent(new CustomEvent("aurelia:push-state", { detail: state }));
+    window.dispatchEvent(new CustomEvent("gracex:push-state", { detail: state }));
   } catch {} finally { pushStateBusy = false; }
 }
 
@@ -193,13 +183,13 @@ function queueServerJournal(detail = {}) {
   });
 }
 
-window.aureliaSyncJournal = trades => queueServerJournal({ trades: Array.isArray(trades) ? trades : [] });
-window.aureliaLoadJournal = async () => {
+window.gracexSyncJournal = trades => queueServerJournal({ trades: Array.isArray(trades) ? trades : [] });
+window.gracexLoadJournal = async () => {
   const registration = await registrationPromise;
   const subscription = alertsEnabled ? await registration?.pushManager?.getSubscription() : null;
   return loadServerPushState(subscription);
 };
-window.addEventListener("aurelia:journal-save", event => {
+window.addEventListener("gracex:journal-save", event => {
   void queueServerJournal(event.detail || {});
 });
 
@@ -228,7 +218,7 @@ async function updateServerPushConfig(config) {
   return pushSyncPromise;
 }
 
-window.aureliaSyncPushConfig = async config => {
+window.gracexSyncPushConfig = async config => {
   currentSignalConfig = config || currentSignalConfig;
   return updateServerPushConfig(currentSignalConfig);
 };
@@ -237,9 +227,10 @@ async function removeServerSubscription() {
   const registration = await registrationPromise;
   const subscription = await registration?.pushManager?.getSubscription();
   if (!subscription) return;
+  const journalToken = await getJournalToken();
   const response = await fetch(`${PUSH_API_URL}/push/unsubscribe`, {
     method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-    body: JSON.stringify({ subscription: subscription.toJSON() }),
+    body: JSON.stringify({ subscription: subscription.toJSON(), journalToken }),
   });
   if (!response.ok) throw new Error(`Could not stop background alerts (${response.status}).`);
 }
@@ -310,7 +301,7 @@ notificationToggle?.addEventListener("click", async () => {
       return;
     }
     const registration = await registrationPromise;
-    if (!registration?.pushManager) throw new Error("Background push is not supported here. Add Aurelia to your Home Screen and try again.");
+    if (!registration?.pushManager) throw new Error("Background push is not supported here. Add GRACEX to your Home Screen and try again.");
     let subscription = await registration.pushManager.getSubscription();
     if (!subscription) subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -322,7 +313,7 @@ notificationToggle?.addEventListener("click", async () => {
     alertsEnabled = true;
     pushError = "";
     try { localStorage.setItem(ALERT_KEY, "true"); } catch {}
-    window.dispatchEvent(new CustomEvent("aurelia:alerts-enabled"));
+    window.dispatchEvent(new CustomEvent("gracex:alerts-enabled"));
   } catch (error) {
     pushError = error instanceof TypeError ? "Could not reach the background push service. Check your connection and try again." : error.message;
   } finally {
@@ -336,7 +327,7 @@ async function showSignalNotification(detail = {}) {
     || !["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS", "KILL_SWITCH"].includes(detail.type)) return false;
   const registration = await registrationPromise;
   try {
-    const title = detail.title || `Aurelia ${detail.type.toLowerCase().replaceAll("_", " ")}`;
+    const title = detail.title || `GRACEX ${detail.type.toLowerCase().replaceAll("_", " ")}`;
     const options = {
       body: detail.body || "A new closed-candle signal is available to review.",
       icon: "./icon-512.png",
@@ -352,23 +343,23 @@ async function showSignalNotification(detail = {}) {
   } catch { return false; }
 }
 
-window.addEventListener("aurelia:signal", event => {
+window.addEventListener("gracex:signal", event => {
   void showSignalNotification(event.detail || {});
 });
 
 navigator.serviceWorker?.addEventListener("message", event => {
-  if (event.data?.type !== "AURELIA_PUSH") return;
+  if (!["GRACEX_PUSH", "AURELIA_PUSH"].includes(event.data?.type)) return;
   void showSignalNotification(event.data.payload || {}).then(handled => {
     event.ports?.[0]?.postMessage({ handled });
   });
 });
 
 signalModeSelect?.addEventListener("change", () => {
-  try { localStorage.setItem("aurelia.signalMode.v1", signalModeSelect.value); } catch {}
-  window.dispatchEvent(new CustomEvent("aurelia:signal-mode-change", { detail: { mode: signalModeSelect.value } }));
+  try { localStorage.setItem(storageKey("signalMode.v1"), signalModeSelect.value); } catch {}
+  window.dispatchEvent(new CustomEvent("gracex:signal-mode-change", { detail: { mode: signalModeSelect.value } }));
 });
 
-window.addEventListener("aurelia:push-config", event => {
+window.addEventListener("gracex:push-config", event => {
   currentSignalConfig = event.detail || null;
   if (!currentSignalConfig) return;
   const signature = JSON.stringify({ ...currentSignalConfig, currentSide: undefined, lastBarTime: undefined });
@@ -428,10 +419,10 @@ function activatePage(value, { updateHistory = false, scroll = true } = {}) {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  document.title = `Aurelia | ${pageTitles.get(pageName)}`;
+  document.title = `GRACEX | ${pageTitles.get(pageName)}`;
   if (updateHistory && location.hash !== `#${pageName}`) history.pushState(null, "", `#${pageName}`);
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
-  window.dispatchEvent(new CustomEvent("aurelia:page-change", { detail: { page: pageName } }));
+  window.dispatchEvent(new CustomEvent("gracex:page-change", { detail: { page: pageName } }));
   if (pageName === "trade") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   return true;
 }
@@ -442,10 +433,10 @@ document.addEventListener("click", event => {
   event.preventDefault();
   activatePage(link.dataset.page, { updateHistory: true });
 });
-window.addEventListener("aurelia:navigate", event => activatePage(event.detail?.page, { updateHistory: true }));
+window.addEventListener("gracex:navigate", event => activatePage(event.detail?.page, { updateHistory: true }));
 window.addEventListener("popstate", () => activatePage(location.hash, { scroll: true }));
 activatePage(location.hash || "home", { scroll: false });
 
 renderAlerts();
-window.dispatchEvent(new Event("aurelia:journal-client-ready"));
+window.dispatchEvent(new Event("gracex:journal-client-ready"));
 void syncBackgroundState();

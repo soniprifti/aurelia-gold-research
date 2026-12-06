@@ -1,4 +1,6 @@
-import { AURELIA as AURELIA_CORE, DEFAULT_MODEL, learnStrategy, MAX_OPEN_AUTO_PAPER, modelKey, recoveryDelay, replayPaperSignals, SCAN_INTERVALS, validModel } from "./aurelia.mjs?v=aurelia-engine-v2";
+import { makeInsightInput, localInsight } from "./gracex-insights.mjs";
+import { storageKey } from "./gracex-storage.mjs";
+import { GRACEX as GRACEX_CORE, DEFAULT_MODEL, learnStrategy, MAX_OPEN_AUTO_PAPER, modelKey, recoveryDelay, replayPaperSignals, SCAN_INTERVALS, validModel } from "./gracex.mjs?v=gracex-engine-v1";
 import { fetchHistoryPage, fetchPublicQuote, findHistorySource, listPublicCryptoMarkets, mergeHistoryBars } from "./market-history.mjs?v=crypto-history-v3";
 export { MAX_OPEN_AUTO_PAPER };
 
@@ -8,15 +10,15 @@ const CURRENCIES = new Set([...G10, "CNY", "HKD", "SGD", "NOK", "SEK", "DKK", "M
 const MAJORS = new Set(["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD"]);
 const LARGE_CRYPTO = new Set(["BTCUSD", "ETHUSD", "BNBUSD", "XRPUSD", "SOLUSD", "LTCUSD", "DOGEUSD", "ADAUSD", "BCHUSD", "LINKUSD", "DOTUSD", "TRXUSD", "AVAXUSD", "XLMUSD"]);
 const FEATURED_CRYPTO = Object.freeze(["BTCUSD", "ETHUSD", "SOLUSD"]);
-const STORAGE_KEY = "aurelia.paperTrades.v1";
-const SELF_HEAL_KEY = "aurelia.selfHealing.v1";
-const INDICATOR_KEY = "aurelia.indicators.v1";
-const KILL_SWITCH_KEY = "aurelia.killSwitch.v1";
-const SIGNAL_MODE_KEY = "aurelia.signalMode.v1";
-const FAVORITE_KEY = "aurelia.favoriteMarkets.v1";
-const PAPER_RISK_KEY = "aurelia.paperRisk.v1";
-const DRAWING_KEY = "aurelia.chartDrawings.v1";
-const OVERLAY_KEY = "aurelia.chartOverlays.v1";
+const STORAGE_KEY = storageKey("paperTrades.v1");
+const SELF_HEAL_KEY = storageKey("selfHealing.v1");
+const INDICATOR_KEY = storageKey("indicators.v1");
+const KILL_SWITCH_KEY = storageKey("killSwitch.v1");
+const SIGNAL_MODE_KEY = storageKey("signalMode.v1");
+const FAVORITE_KEY = storageKey("favoriteMarkets.v1");
+const PAPER_RISK_KEY = storageKey("paperRisk.v1");
+const DRAWING_KEY = storageKey("chartDrawings.v1");
+const OVERLAY_KEY = storageKey("chartOverlays.v1");
 const DEFAULT_FAVORITES = Object.freeze([
   { symbol: "BTCUSD", type: "Crypto" }, { symbol: "ETHUSD", type: "Crypto" },
   { symbol: "EURUSD", type: "Forex" }, { symbol: "GBPUSD", type: "Forex" },
@@ -125,23 +127,23 @@ export function mergeMarketAssets(primary, supplementary) {
 }
 
 function closedBars(rows) {
-  return AURELIA_CORE.closedBars(rows);
+  return GRACEX_CORE.closedBars(rows);
 }
 
 export function candleHistoryCoverage(rows) {
-  return AURELIA_CORE.candleHistoryCoverage(rows);
+  return GRACEX_CORE.candleHistoryCoverage(rows);
 }
 
 export function quoteIsFresh(quote, now = Date.now()) {
-  return AURELIA_CORE.quoteIsFresh(quote, now);
+  return GRACEX_CORE.quoteIsFresh(quote, now);
 }
 
 export function quoteAgeSeconds(quote, now = Date.now()) {
-  return AURELIA_CORE.quoteAgeSeconds(quote, now);
+  return GRACEX_CORE.quoteAgeSeconds(quote, now);
 }
 
 export function quoteMidpoint(quote) {
-  return AURELIA_CORE.quoteMidpoint(quote);
+  return GRACEX_CORE.quoteMidpoint(quote);
 }
 
 export function liveQuoteSource(asset, openTrade = null) {
@@ -166,79 +168,79 @@ function candleCacheKey(symbol, interval, source) {
 }
 
 export function buildPlan(side, quote, atr, stopAtrMultiple = 1.5, rewardRisk = 2) {
-  return AURELIA_CORE.plan(side, quote, atr, stopAtrMultiple, rewardRisk);
+  return GRACEX_CORE.plan(side, quote, atr, stopAtrMultiple, rewardRisk);
 }
 
 export function higherTimeframeFor(interval) {
-  return AURELIA_CORE.higherTimeframeFor(interval);
+  return GRACEX_CORE.higherTimeframeFor(interval);
 }
 
 export function liveCandleBars(closedRows, rawRows, quote, interval, now = Date.now()) {
-  return AURELIA_CORE.liveCandleBars(closedRows, rawRows, quote, interval, now);
+  return GRACEX_CORE.liveCandleBars(closedRows, rawRows, quote, interval, now);
 }
 
 export function automaticPaperPlan(analysis, quote, options = {}) {
-  return AURELIA_CORE.automaticPlan(analysis, quote, options);
+  return GRACEX_CORE.automaticPlan(analysis, quote, options);
 }
 
 export function autoPaperSignalSide(analysis, mode = "strict") {
-  return AURELIA_CORE.autoPaperSignalSide(analysis, mode);
+  return GRACEX_CORE.autoPaperSignalSide(analysis, mode);
 }
 
 export function unifiedAutoPaperSide(candidateSide, consensusSide) {
-  return AURELIA_CORE.unifiedAutoPaperSide(candidateSide, consensusSide);
+  return GRACEX_CORE.unifiedAutoPaperSide(candidateSide, consensusSide);
 }
 
 export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval = "5m", analysis, quoteFresh = true } = {}) {
-  return AURELIA_CORE.combineTimeframes(rows, { mode, selectedInterval, analysis, quoteFresh });
+  return GRACEX_CORE.combineTimeframes(rows, { mode, selectedInterval, analysis, quoteFresh });
 }
 
 export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, quote, alreadyRecorded = false, openPositions = 0, dailyLossPaused = false, cooldownUntil = 0 }) {
-  return AURELIA_CORE.canEnter({ enabled, direction, signalSide, barTime, quote, alreadyRecorded, openPositions, dailyLossPaused, cooldownUntil });
+  return GRACEX_CORE.canEnter({ enabled, direction, signalSide, barTime, quote, alreadyRecorded, openPositions, dailyLossPaused, cooldownUntil });
 }
 
 export function analyzeMarket(baseRows, higherRows, quote, options = {}) {
-  return AURELIA_CORE.analyze(baseRows, higherRows, quote, options);
+  return GRACEX_CORE.analyze(baseRows, higherRows, quote, options);
 }
 
 function initialRiskFor(trade) {
-  return AURELIA_CORE.initialRiskFor(trade);
+  return GRACEX_CORE.initialRiskFor(trade);
 }
 
 function paperPnl(trade, exit) {
-  return AURELIA_CORE.paperPnl(trade, exit);
+  return GRACEX_CORE.paperPnl(trade, exit);
 }
 
 export function managePaperTrade(trade, quote) {
-  return AURELIA_CORE.manageTrade(trade, quote);
+  return GRACEX_CORE.manageTrade(trade, quote);
 }
 
 export function paperExit(trade, quote) {
-  return AURELIA_CORE.paperExit(trade, quote);
+  return GRACEX_CORE.paperExit(trade, quote);
 }
 
 export function paperUnrealizedR(trade, quote) {
-  return AURELIA_CORE.paperUnrealizedR(trade, quote);
+  return GRACEX_CORE.paperUnrealizedR(trade, quote);
 }
 
 function tradeResultR(trade) {
-  return AURELIA_CORE.tradeResultR(trade);
+  return GRACEX_CORE.tradeResultR(trade);
 }
 
 export function paperRiskBudget(plan, settings = {}, asset = {}) {
-  return AURELIA_CORE.riskBudget(plan, settings, asset);
+  return GRACEX_CORE.riskBudget(plan, settings, asset);
 }
 
 export function dailyPaperLossGuard(trades, dailyLossLimitPct = 2, now = Date.now()) {
-  return AURELIA_CORE.dailyLossGuard(trades, dailyLossLimitPct, now);
+  return GRACEX_CORE.dailyLossGuard(trades, dailyLossLimitPct, now);
 }
 
 export function paperCooldownUntil(trades, symbol, interval, bars = 3) {
-  return AURELIA_CORE.paperCooldownUntil(trades, symbol, interval, bars);
+  return GRACEX_CORE.paperCooldownUntil(trades, symbol, interval, bars);
 }
 
 export function resolvePrimarySignalState({ analysis, trades = [], quote, symbol, mode = analysis?.signalMode }) {
-  return AURELIA_CORE.resolvePrimarySignalState({ analysis, trades, quote, symbol, mode });
+  return GRACEX_CORE.resolvePrimarySignalState({ analysis, trades, quote, symbol, mode });
 }
 
 export function visibleSignalSide(analysis, mode = analysis?.signalMode, quoteFresh = true) {
@@ -248,19 +250,19 @@ export function visibleSignalSide(analysis, mode = analysis?.signalMode, quoteFr
 }
 
 export function summarizeJournal(trades) {
-  return AURELIA_CORE.summarize(trades);
+  return GRACEX_CORE.summarize(trades);
 }
 
 export function classifyTradeOutcome(resultR) {
-  return AURELIA_CORE.classifyTradeOutcome(resultR);
+  return GRACEX_CORE.classifyTradeOutcome(resultR);
 }
 
 export function paperStopExitReason(resultR, stopStage) {
-  return AURELIA_CORE.paperStopExitReason(resultR, stopStage);
+  return GRACEX_CORE.paperStopExitReason(resultR, stopStage);
 }
 
 export function reconcileBackgroundPaperTrades(trades, events) {
-  return AURELIA_CORE.reconcileBackgroundPaperTrades(trades, events);
+  return GRACEX_CORE.reconcileBackgroundPaperTrades(trades, events);
 }
 
 const el = id => document.getElementById(id);
@@ -497,7 +499,7 @@ function renderSignalFeed() {
     title.textContent = `${trade.side} ${trade.symbol} · ${trade.status}`;
     const detail = document.createElement("small");
     const result = trade.status === "OPEN" ? "open position" : `${trade.exitReason || "closed"} · ${Number.isFinite(tradeResultR(trade)) ? `${tradeResultR(trade) > 0 ? "+" : ""}${tradeResultR(trade).toFixed(2)}R` : "result unavailable"}`;
-    detail.textContent = `${trade.automatic ? "AURELIA" : "MANUAL"} · ${localTime(trade.openedAt)} · entry ${priceText(trade.entry, trade.symbol, trade.assetClass)} · ${result}`;
+    detail.textContent = `${trade.automatic ? "GRACEX" : "MANUAL"} · ${localTime(trade.openedAt)} · entry ${priceText(trade.entry, trade.symbol, trade.assetClass)} · ${result}`;
     row.append(title, detail);
     feed.append(row);
   }
@@ -509,7 +511,7 @@ function renderJournalEquity() {
   const values = summarizeJournal(state.journal).robot.equityCurve.map(row => row.equityR);
   const chart = linePath(values, 320, 82, 5);
   path.setAttribute("d", chart.d);
-  el("journal-equity-note").textContent = values.length ? `${values.length} AURELIA system exits · cumulative R · manual trades excluded` : "No AURELIA robot exits with R values yet.";
+  el("journal-equity-note").textContent = values.length ? `${values.length} GRACEX system exits · cumulative R · manual trades excluded` : "No GRACEX robot exits with R values yet.";
 }
 
 function loadJournal() {
@@ -546,7 +548,7 @@ function saveJournal(changedTrades = [], { clear = false } = {}) {
     if (saved) saved.updatedAt = updatedAt;
   }
   persistJournalLocally();
-  window.dispatchEvent(new CustomEvent("aurelia:journal-save", { detail: {
+  window.dispatchEvent(new CustomEvent("gracex:journal-save", { detail: {
     trades: clear ? [] : changedTrades.map(trade => state.journal.find(row => row.id === trade?.id)).filter(Boolean), clear,
   } }));
 }
@@ -683,7 +685,7 @@ function readIndicators() {
 
 function getOptions() {
   const interval = el("market-interval").value, key = `${state.symbol}:${interval}`;
-  const profile = AURELIA_CORE.modelFor(interval, readIndicators());
+  const profile = GRACEX_CORE.modelFor(interval, readIndicators());
   const learned = state.learning.marketKey === key && validModel(state.learning.model) ? state.learning.model : null;
   if (state.riskProfileKey !== key) {
     el("risk-atr").value = learned?.stopAtrMultiple ?? profile.stopAtrMultiple;
@@ -691,7 +693,7 @@ function getOptions() {
     state.riskProfileKey = key;
   }
   const stopAtr = Number(el("risk-atr").value), rewardRisk = Number(el("risk-reward").value);
-  const model = AURELIA_CORE.modelFor(interval, learned || {
+  const model = GRACEX_CORE.modelFor(interval, learned || {
     ...readIndicators(),
     stopAtrMultiple: Math.min(5, Math.max(0.5, Number.isFinite(stopAtr) ? stopAtr : profile.stopAtrMultiple)),
     rewardRisk: Math.min(5, Math.max(2, Number.isFinite(rewardRisk) ? rewardRisk : profile.rewardRisk)),
@@ -771,7 +773,7 @@ function applyAnalysis() {
       currentSide: state.analysis.signalSide,
       lastBarTime: Number(state.analysis.lastClosedBar?.time) || null,
     };
-    window.dispatchEvent(new CustomEvent("aurelia:push-config", { detail: state.pushConfig }));
+    window.dispatchEvent(new CustomEvent("gracex:push-config", { detail: state.pushConfig }));
   }
   if (el("paper-order-dialog")?.open) renderPaperOrderPreview();
 }
@@ -845,7 +847,7 @@ function renderAutoPaperStatus() {
   el("kill-keep-manual").hidden = paused;
   el("kill-flatten-all").hidden = paused;
   el("kill-resume-robot").hidden = !paused;
-  el("kill-switch-title").textContent = paused ? "Resume AURELIA" : "Stop AURELIA";
+  el("kill-switch-title").textContent = paused ? "Resume GRACEX" : "Stop GRACEX";
   const status = el("paper-kill-status");
   if (status && !button?.dataset.busy) status.textContent = state.autoPaper.killSwitch
     ? "Robot entries are stopped. Resume to restart automatic paper monitoring."
@@ -1188,11 +1190,11 @@ function renderQuoteAndPlan() {
 }
 
 function renderStrategyBrief(analysis = state.analysis) {
-  const brief = AURELIA_CORE.strategyBrief(analysis, currentConsensus(), el("market-interval").value,
-    AURELIA_CORE.learnFeedback(state.journal));
+  const brief = GRACEX_CORE.strategyBrief(analysis, currentConsensus(), el("market-interval").value,
+    GRACEX_CORE.learnFeedback(state.journal));
   el("strategy-confidence").textContent = analysis?.readout ? `${brief.confidence}/100` : "—";
   el("strategy-verdict").textContent = analysis?.readout ? brief.line1 : "Waiting for closed candles";
-  el("strategy-context").textContent = analysis?.readout ? brief.line2 : "AURELIA is standing aside until the feed and timeframe context are ready.";
+  el("strategy-context").textContent = analysis?.readout ? brief.line2 : "GRACEX is standing aside until the feed and timeframe context are ready.";
   el("strategy-posture").textContent = analysis?.readout ? brief.posture : "No prediction is implied.";
   const panel = document.querySelector(".strategy-brief");
   if (panel) panel.dataset.side = brief.side;
@@ -1579,7 +1581,7 @@ function renderRsiPanel(indicators) {
 
 function renderChartOverlays(rows, interval) {
   const options = getOptions();
-  const indicators = AURELIA_CORE.indicatorSeries(rows, interval, options.model);
+  const indicators = GRACEX_CORE.indicatorSeries(rows, interval, options.model);
   const dataFor = key => indicators.filter(row => Number.isFinite(row[key]))
     .map(row => ({ time: row.time, value: row[key] }));
   for (const [name, key] of [["emaFast", "emaFast"], ["emaSlow", "emaSlow"], ["bandMiddle", "bollingerMiddle"],
@@ -1768,7 +1770,7 @@ async function runTimeframeScan(force = false) {
   const indicators = readIndicators();
   const selectedInterval = el("market-interval").value, selectedOptions = getOptions();
   const key = `${state.symbol}:${marketSourceKey(source)}:${state.signalMode}:${JSON.stringify(indicators)}:${SCAN_INTERVALS.map(interval => modelKey(symbol, interval,
-    interval === selectedInterval ? selectedOptions.model : AURELIA_CORE.modelFor(interval, indicators))).join("|")}`;
+    interval === selectedInterval ? selectedOptions.model : GRACEX_CORE.modelFor(interval, indicators))).join("|")}`;
   if (!force && state.timeframeScan.key === key && Date.now() - state.timeframeScan.updatedAt < 60_000) {
     renderTimeframeScan();
     return;
@@ -1800,14 +1802,14 @@ async function runTimeframeScan(force = false) {
     const base = results.get(interval), higher = results.get(higherTimeframeFor(interval));
     const error = base?.error || higher?.error;
     if (error) return { interval, status: "error", side: "none", watchSide: "none", signalSide: "none", biasSide: "none", qualityPassed: false, label: "ERROR", message: error.message, efficiency: null, selected: 0, aligned: 0 };
-    const model = interval === selectedInterval ? selectedOptions.model : AURELIA_CORE.modelFor(interval, indicators);
+    const model = interval === selectedInterval ? selectedOptions.model : GRACEX_CORE.modelFor(interval, indicators);
     if (!quoteIsFresh(state.quote)) return {
       interval, status: "stale", side: "none", watchSide: "none", signalSide: "none", biasSide: "none",
       qualityPassed: false, label: "STALE",
       message: state.quote?.marketState === "closed" ? "Market closed; new signals paused." : "Quote stale; new signals paused.",
       efficiency: null, selected: 0, aligned: 0,
     };
-    const analysis = AURELIA_CORE.analyze(base?.bars || [], higher?.bars || [], state.quote, {
+    const analysis = GRACEX_CORE.analyze(base?.bars || [], higher?.bars || [], state.quote, {
       signalMode: state.signalMode, direction: "auto", indicators, model, interval,
     });
     if (!analysis.readout) return {
@@ -1986,6 +1988,12 @@ function renderJournal() {
     : excludedRobotCloses
       ? `${excludedRobotCloses} manual or kill-switch exits are excluded; no automatic stop/target result is available yet.`
       : `No automatic robot trades have closed at a stop or target yet. Robot entries require the unified five-interval signal.`;
+  // Descriptive, local-only diagnostics. No external request or trade action.
+  const insightNode = el("gracex-insight-summary");
+  if (insightNode) {
+    const diagnostic = localInsight(makeInsightInput(state.journal));
+    insightNode.textContent = `${diagnostic.sample} measured system exits. ${diagnostic.flags.join(" ")}`;
+  }
   const list = el("journal-list");
   list.replaceChildren();
   const trades = [...state.journal].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 100);
@@ -2007,7 +2015,7 @@ function renderJournal() {
     const outcome = trade.status === "OPEN" ? "OPEN"
       : `${outcomeLabel} · ${percentLabel}${Number.isFinite(pnlR) ? ` · ${pnlR > 0 ? "+" : ""}${pnlR.toFixed(2)}R` : ""}`;
     row.append(
-      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `AURELIA ROBOT · ${trade.signalType || "signal"} · ` : "MANUAL PAPER · "}${trade.description} · ${localTime(trade.openedAt)}`),
+      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `GRACEX ROBOT · ${trade.signalType || "signal"} · ` : "MANUAL PAPER · "}${trade.description} · ${localTime(trade.openedAt)}`),
       makeCell(`${trade.side.toUpperCase()} · ${trade.status}`, `Entry ${priceText(trade.entry, trade.symbol, trade.assetClass)}${trade.riskAmount !== null && trade.riskAmount !== undefined && Number.isFinite(Number(trade.riskAmount)) ? ` · risk $${Number(trade.riskAmount).toFixed(2)}` : ""}${trade.sizeUnits !== null && trade.sizeUnits !== undefined && Number.isFinite(Number(trade.sizeUnits)) ? ` · ${Number(trade.sizeUnits).toPrecision(4)} units` : ""}`),
       makeCell("STOP", `${priceText(trade.stop, trade.symbol, trade.assetClass)} · ${trade.stopStage || "INITIAL"}`),
       makeCell("TARGET", priceText(trade.target, trade.symbol, trade.assetClass)),
@@ -2139,7 +2147,7 @@ function renderPaperOrderPreview() {
   }
   const budget = plan && asset ? paperRiskBudget(plan, state.paperRisk, { symbol: asset.name, type: asset.type }) : null;
   el("paper-order-risk").textContent = budget
-    ? `Practice risk ${budget.riskAmount.toLocaleString(undefined, { style: "currency", currency: "USD" })} · ${budget.sizeUnits === null ? "size not estimated for this pair" : `${budget.sizeUnits.toPrecision(4)} base units`} · ${mirror ? "Aurelia stop/target rules" : "custom stop/target"}.`
+    ? `Practice risk ${budget.riskAmount.toLocaleString(undefined, { style: "currency", currency: "USD" })} · ${budget.sizeUnits === null ? "size not estimated for this pair" : `${budget.sizeUnits.toPrecision(4)} base units`} · ${mirror ? "GRACEX stop/target rules" : "custom stop/target"}.`
     : "Waiting for a fresh quote, valid risk settings, and closed-candle ATR.";
   const openForSymbol = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   const dailyPaused = dailyPaperLossGuard(state.journal, state.paperRisk.dailyLossLimitPct).paused;
@@ -2210,7 +2218,7 @@ async function activatePaperKillSwitch(flattenAll = false) {
   }
   if (state.analysis) applyAnalysis();
   try {
-    const background = await window.aureliaSyncPushConfig?.(state.pushConfig);
+    const background = await window.gracexSyncPushConfig?.(state.pushConfig);
     const backgroundMessage = background?.error ? ` Background sync failed: ${background.error}.`
       : background ? ` Background: ${Number(background.flattened) || 0} flattened, ${Number(background.remaining) || 0} still monitored.`
         : " Background robot control is available only while BiQuote alerts are enabled.";
@@ -2248,7 +2256,7 @@ function resumePaperRobot() {
 
 function announceSignal(side, barTime, current = false) {
   const interval = el("market-interval").value;
-  window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+  window.dispatchEvent(new CustomEvent("gracex:signal", { detail: {
     type: "SIGNAL",
     title: `${state.symbol} ${side.toUpperCase()} fresh EMA signal`,
     body: `${current ? "Current" : "New"} ${interval} closed-candle EMA signal. Paper only, not a prediction or order.`,
@@ -2260,7 +2268,7 @@ function announceTradeEvent(type, trade, detail, label = type.replaceAll("_", " 
   const signalTime = Number(String(trade.signalId || "").split(":")[2]);
   const openedTime = Date.parse(trade.openedAt || "");
   const eventKey = Number.isFinite(signalTime) && signalTime > 0 ? signalTime : openedTime;
-  window.dispatchEvent(new CustomEvent("aurelia:signal", { detail: {
+  window.dispatchEvent(new CustomEvent("gracex:signal", { detail: {
     type,
     title: `${trade.symbol} ${trade.side} ${label}`,
     body: `${detail} · paper only; no real order was placed.`,
@@ -2597,7 +2605,7 @@ function bindControls() {
       document.querySelectorAll("[data-trade-interval]").forEach(button => {
         button.setAttribute("aria-pressed", String(button.dataset.tradeInterval === timeframeButton.dataset.scanInterval));
       });
-      window.dispatchEvent(new CustomEvent("aurelia:navigate", { detail: { page: "trade" } }));
+      window.dispatchEvent(new CustomEvent("gracex:navigate", { detail: { page: "trade" } }));
       loadAnalysis();
       return;
     }
@@ -2613,7 +2621,7 @@ function bindControls() {
     el("asset-search").value = "";
     renderCategories();
     renderSymbols(watchButton.dataset.openSymbol);
-    window.dispatchEvent(new CustomEvent("aurelia:navigate", { detail: { page: "trade" } }));
+    window.dispatchEvent(new CustomEvent("gracex:navigate", { detail: { page: "trade" } }));
   });
   document.querySelectorAll(".asset-tab").forEach(button => button.addEventListener("click", () => {
     if (button.dataset.asset === state.assetClass) return;
@@ -2756,18 +2764,18 @@ function initMarketDesk() {
   renderJournal();
   renderHistoricalReplay();
   loadAssets();
-  window.addEventListener("aurelia:signal-mode-change", event => {
+  window.addEventListener("gracex:signal-mode-change", event => {
     if (!["trend", "strict"].includes(event.detail?.mode)) return;
     state.signalMode = event.detail.mode;
     if (state.analysis) applyAnalysis();
     runHistoricalReplay();
     runTimeframeScan(true);
   });
-  window.addEventListener("aurelia:page-change", event => {
+  window.addEventListener("gracex:page-change", event => {
     if (event.detail?.page === "analyzer") runTimeframeScan();
     if (event.detail?.page === "journal") renderJournal();
   });
-  window.addEventListener("aurelia:alerts-enabled", () => {
+  window.addEventListener("gracex:alerts-enabled", () => {
     const side = state.analysis?.signalSide || "none";
     if (["long", "short"].includes(side)) {
       const barTime = Number(state.analysis?.lastClosedBar?.time);
@@ -2775,7 +2783,7 @@ function initMarketDesk() {
     }
   });
   let initialJournalSynced = false;
-  window.addEventListener("aurelia:push-state", event => {
+  window.addEventListener("gracex:push-state", event => {
     const backgroundEvents = Array.isArray(event.detail?.events) ? event.detail.events : [];
     let trades = state.journal;
     if (backgroundEvents.length) {
@@ -2799,13 +2807,13 @@ function initMarketDesk() {
       runLearning(true);
     }
   });
-  window.addEventListener("aurelia:push-state", () => {
+  window.addEventListener("gracex:push-state", () => {
     if (initialJournalSynced) return;
     initialJournalSynced = true;
-    void window.aureliaSyncJournal?.(state.journal);
+    void window.gracexSyncJournal?.(state.journal);
   }, { once: true });
-  const loadServerJournal = () => void window.aureliaLoadJournal?.();
-  window.addEventListener("aurelia:journal-client-ready", loadServerJournal, { once: true });
+  const loadServerJournal = () => void window.gracexLoadJournal?.();
+  window.addEventListener("gracex:journal-client-ready", loadServerJournal, { once: true });
   loadServerJournal();
   window.addEventListener("resize", () => {
     if (state.analysis) drawCurrentChart();

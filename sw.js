@@ -1,4 +1,4 @@
-const CACHE = "aurelia-shell-v4";
+const CACHE = "aurelia-shell-v5";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -61,12 +61,12 @@ async function offerPushToVisiblePage(payload) {
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data?.json() || {}; }
-  catch { payload = { body: event.data?.text() || "A new Aurelia market update is ready." }; }
+  catch { payload = { body: event.data?.text() || "A new GRACEX market update is ready." }; }
   if (!["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS"].includes(payload.type)) return;
   const url = payload.url || self.registration.scope;
   event.waitUntil((async () => {
     if (await offerPushToVisiblePage(payload)) return;
-    await self.registration.showNotification(payload.title || "Aurelia market update", {
+    await self.registration.showNotification(payload.title || "GRACEX market update", {
       body: payload.body || "Review the latest closed-candle setup.",
       icon: new URL("./icon-512.png", self.registration.scope).href,
       badge: new URL("./icon-512.png", self.registration.scope).href,

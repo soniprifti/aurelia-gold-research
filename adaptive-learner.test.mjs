@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  advanceTrailingStop, DEFAULT_MODEL, indicatorSeries, inspectLatestSetup, learnAureliaFeedback,
+  advanceTrailingStop, DEFAULT_MODEL, indicatorSeries, inspectLatestSetup, learnGracexFeedback,
   learnStrategy, modelKey, recoveryDelay, replayPaperSignals, strategyBrief, timeframeModel,
   trendConfirmationMinimum, validModel, wilsonInterval,
-} from "./aurelia.mjs";
+} from "./gracex.mjs";
 
 const start = Date.UTC(2026, 0, 1);
 
@@ -136,7 +136,7 @@ test("context feedback learns only automatic stop and target outcomes", () => {
     automatic: true, status: "CLOSED", interval: "5m", pnlR, exitReason,
     marketContext: { volatilityAtrPct: 0.5, trendStrength: 0.7, bias: "bullish" },
   });
-  const feedback = learnAureliaFeedback([
+  const feedback = learnGracexFeedback([
     robotTrade(1), robotTrade(-1, "STOP LOSS"), robotTrade(1, "KILL SWITCH"),
     { ...robotTrade(1), automatic: false },
     { ...robotTrade(1), interval: "1h", marketContext: { volatilityAtrPct: null, trendStrength: null } },

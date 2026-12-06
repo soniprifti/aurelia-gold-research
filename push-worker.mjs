@@ -1,9 +1,10 @@
-import { AURELIA, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./aurelia.mjs";
+import { GRACEX, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./gracex.mjs";
 
 const ALLOWED_INTERVALS = new Set(["1m", "5m", "15m", "1h", "4h"]);
 const STOP_EXIT_REASONS = new Set(["STOP LOSS", "BREAKEVEN STOP", "TRAILING STOP"]);
 const encoder = new TextEncoder();
 const JOURNAL_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const MAX_REQUEST_BYTES = 1024 * 1024;
 
 function bytesToBase64Url(bytes) {
   let binary = "";
@@ -93,7 +94,7 @@ async function encryptWebPushPayload(subscription, payload) {
 
 function normalizedConfig(value = {}) {
   const interval = ALLOWED_INTERVALS.has(value.interval) ? value.interval : "15m";
-  const model = AURELIA.modelFor(interval, validModel(value.model) ? value.model : {});
+  const model = GRACEX.modelFor(interval, validModel(value.model) ? value.model : {});
   const side = ["long", "short"].includes(value.currentSide) ? value.currentSide : "none";
   const lastBarTime = Number(value.lastBarTime);
   const killSwitch = value.killSwitch === true;
@@ -253,12 +254,39 @@ function validJournalToken(value) {
   return typeof value === "string" && JOURNAL_TOKEN_PATTERN.test(value);
 }
 
-async function resolveJournalId(value, env) {
-  if (validJournalToken(value?.journalToken)) return hashId(value.journalToken);
-  if (!validSubscription(value?.subscription)) return "";
-  const subscriptionId = await hashId(value.subscription.endpoint);
-  const row = await env.DB.prepare("SELECT journal_id FROM push_subscriptions WHERE id = ?1").bind(subscriptionId).first();
-  return row?.journal_id || subscriptionId;
+async function resolveJournalId(value) {
+  return validJournalToken(value?.journalToken) ? hashId(value.journalToken) : "";
+}
+
+// Bound requests before JSON parsing; do not trust Content-Length alone.
+async function readJsonBody(request) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
+    return { error: "json_required", status: 415 };
+  }
+  if (Number(request.headers.get("Content-Length")) > MAX_REQUEST_BYTES) return { error: "body_too_large", status: 413 };
+  if (!request.body) return { error: "json_invalid", status: 400 };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_REQUEST_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { error: "body_too_large", status: 413 };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "json_invalid", status: 400 };
+    return { value };
+  } catch { return { error: "json_invalid", status: 400 }; }
+  finally { reader.releaseLock(); }
 }
 
 function intervalMs(interval) {
@@ -344,7 +372,7 @@ export function dailyPaperLossPaused(state, now = Date.now()) {
       status: "CLOSED", closedAt: new Date(Number(event.time)).toISOString(), pnlR: Number(event.pnlR) || 0,
       riskPercentAtEntry: Number(event.riskPercentAtEntry) || Number(state?.riskPercent) || 0.5,
     }));
-  return AURELIA.dailyLossGuard(trades, Number(state?.dailyLossLimitPct) || 2, now).paused;
+  return GRACEX.dailyLossGuard(trades, Number(state?.dailyLossLimitPct) || 2, now).paused;
 }
 
 function positionSourceId(position, symbol, interval) {
@@ -358,7 +386,7 @@ function flattenAtQuote(position, symbol, interval, quote, now = Date.now()) {
   const exit = Number(side === "long" ? quote.bid || quote.mid : quote.ask || quote.mid);
   if (![entry, risk, exit].every(Number.isFinite) || entry <= 0 || risk <= 0 || exit <= 0) return null;
   const sourceId = positionSourceId(position, symbol, interval);
-  const result = AURELIA.paperPnl({ ...position, side, entry, initialRisk: risk }, exit);
+  const result = GRACEX.paperPnl({ ...position, side, entry, initialRisk: risk }, exit);
   return {
     type: "KILL_SWITCH", side, cursorTime: now, time: now, symbol, interval,
     title: `${symbol} paper position flattened`,
@@ -416,15 +444,18 @@ async function sendPush(subscription, payload, env) {
   });
 }
 
-async function persistSubscription(request, env) {
-  const value = await request.json();
+async function persistSubscription(request, env, value) {
   const subscription = value.subscription;
   if (!validSubscription(subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
-  const config = normalizedConfig(value.config);
+  const journalId = await resolveJournalId(value);
+  if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
+  const config = normalizedConfig(value.config || {});
   const id = await hashId(subscription.endpoint);
   const existing = await env.DB.prepare("SELECT symbol, interval, mode, model_json, auto_paper_enabled, direction, paper_state_json, journal_id FROM push_subscriptions WHERE id = ?1")
     .bind(id).first();
-  const journalId = validJournalToken(value.journalToken) ? await hashId(value.journalToken) : existing?.journal_id || id;
+  // Legacy/unbound rows require an independently verified recovery process.
+  // Never bind an existing endpoint to an arbitrary new token.
+  if (existing && existing.journal_id !== journalId) return jsonResponse(request, env, { error: "subscription_not_authorized" }, 403);
   const oldState = parsePaperState(existing?.paper_state_json);
   const marketChanged = existing && (existing.symbol !== config.symbol || existing.interval !== config.interval);
   const strategyChanged = existing && (existing.mode !== config.mode || existing.model_json !== JSON.stringify(config.model)
@@ -471,7 +502,7 @@ async function persistSubscription(request, env) {
     events: [...oldState.events, ...killEvents].slice(-100), killSwitch: config.killSwitch,
     riskPercent: config.riskPercent, dailyLossLimitPct: config.dailyLossLimitPct,
   });
-  await env.DB.prepare(
+  const writeResult = await env.DB.prepare(
     "INSERT INTO push_subscriptions (id, subscription_json, symbol, interval, mode, model_json, auto_paper_enabled, direction, " +
     "last_side, last_bar_time, paper_state_json, updated_at, journal_id) " +
     "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13) " +
@@ -482,10 +513,12 @@ async function persistSubscription(request, env) {
     "OR push_subscriptions.mode != excluded.mode OR push_subscriptions.model_json != excluded.model_json " +
     "OR push_subscriptions.auto_paper_enabled != excluded.auto_paper_enabled OR push_subscriptions.direction != excluded.direction " +
     "THEN excluded.last_bar_time ELSE COALESCE(push_subscriptions.last_bar_time, excluded.last_bar_time) END, " +
-    "paper_state_json=excluded.paper_state_json, updated_at=excluded.updated_at, journal_id=excluded.journal_id",
+    "paper_state_json=excluded.paper_state_json, updated_at=excluded.updated_at " +
+    "WHERE push_subscriptions.journal_id = excluded.journal_id",
   ).bind(id, JSON.stringify(subscription), config.symbol, config.interval, config.mode, JSON.stringify(config.model),
     Number(config.autoPaperEnabled), config.direction, config.currentSide, config.lastBarTime,
     paperState, new Date().toISOString(), journalId).run();
+  if (writeResult?.meta?.changes !== 1) return jsonResponse(request, env, { error: "subscription_not_authorized" }, 403);
   await persistJournalTrades(env, journalId, [
     ...positions.map(position => journalTradeFromPosition(position, config)).filter(Boolean),
     ...killEvents.map(event => journalTradeFromEvent(event)).filter(Boolean),
@@ -493,16 +526,17 @@ async function persistSubscription(request, env) {
   return jsonResponse(request, env, { ok: true, flattened, remaining });
 }
 
-async function removeSubscription(request, env) {
-  const value = await request.json();
+async function removeSubscription(request, env, value) {
   if (!validSubscription(value.subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
-  await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?1").bind(await hashId(value.subscription.endpoint)).run();
+  const journalId = await resolveJournalId(value);
+  if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
+  const result = await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?1 AND journal_id = ?2").bind(await hashId(value.subscription.endpoint), journalId).run();
+  if (result?.meta?.changes !== 1) return jsonResponse(request, env, { error: "subscription_not_authorized" }, 403);
   return jsonResponse(request, env, { ok: true });
 }
 
-async function persistJournalChanges(request, env) {
-  const value = await request.json();
-  const journalId = await resolveJournalId(value, env);
+async function persistJournalChanges(request, env, value) {
+  const journalId = await resolveJournalId(value);
   if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
   if (value.clear === true) {
     await env.DB.prepare("DELETE FROM paper_trades WHERE journal_id = ?1").bind(journalId).run();
@@ -541,12 +575,12 @@ function cachedBars(cache, symbol, interval) {
 }
 
 function quoteIsFresh(quote) {
-  return AURELIA.quoteIsFresh(quote);
+  return GRACEX.quoteIsFresh(quote);
 }
 
 export function unifiedSignalSide(rows, mode = "trend", selectedInterval = "5m") {
   const selected = rows?.find(row => row.interval === selectedInterval);
-  return AURELIA.combineTimeframes(rows, {
+  return GRACEX.combineTimeframes(rows, {
     mode, selectedInterval,
     analysis: { signalSide: selected?.signalSide, watchSide: selected?.watchSide },
     quoteFresh: true,
@@ -556,7 +590,7 @@ export function unifiedSignalSide(rows, mode = "trend", selectedInterval = "5m")
 export function canRunAutomaticEntry({ enabled, direction, killSwitch = false, dailyLossPaused = false, oneBar, quoteFresh, consensusSide, candidateSide, pendingSide }) {
   const allowedSide = ["long", "short"].includes(consensusSide)
     && (pendingSide ? pendingSide === consensusSide : candidateSide === consensusSide);
-  return allowedSide && AURELIA.canEnter({
+  return allowedSide && GRACEX.canEnter({
     enabled: enabled === true && killSwitch !== true, direction, signalSide: consensusSide,
     barTime: oneBar === true ? Date.now() : Number.NaN, quoteFresh, dailyLossPaused,
   });
@@ -580,8 +614,8 @@ async function unifiedSnapshot(symbol, mode, selectedInterval, model, barCache) 
       const [base, higher] = await Promise.all([
         cachedBars(barCache, symbol, interval), cachedBars(barCache, symbol, higherInterval),
       ]);
-      const intervalModel = AURELIA.modelFor(interval, interval === selectedInterval ? model : TIMEFRAME_PROFILES[interval]);
-      const setup = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
+      const intervalModel = GRACEX.modelFor(interval, interval === selectedInterval ? model : TIMEFRAME_PROFILES[interval]);
+      const setup = GRACEX.inspect(base, higher, intervalModel, interval, higherInterval);
       const bars = closedBarRows(base, interval);
       const last = bars.at(-1);
       const fresh = Boolean(last && Date.now() - last.closeTime <= 2 * intervalMs(interval));
@@ -619,8 +653,8 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
     cachedBars(barCache, first.symbol, interval), cachedBars(barCache, first.symbol, higherInterval),
   ]);
   const model = JSON.parse(first.model_json);
-   const intervalModel = AURELIA.modelFor(interval, model);
-   const readout = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
+   const intervalModel = GRACEX.modelFor(interval, model);
+   const readout = GRACEX.inspect(base, higher, intervalModel, interval, higherInterval);
   if (!readout) return;
   const barTime = readout.lastClosedBar.time;
   const autoRows = rows.filter(row => Number(row.auto_paper_enabled) === 1 && row.direction === "auto");
@@ -629,7 +663,7 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
 
   for (const row of rows) {
     const config = JSON.parse(row.model_json);
-     const latest = AURELIA.inspect(base, higher, config, interval, higherInterval);
+     const latest = GRACEX.inspect(base, higher, config, interval, higherInterval);
     if (!latest) continue;
     const side = row.mode === "trend" ? latest.watchSide : latest.signalSide;
     const isNewBar = Number.isFinite(Number(barTime)) && Number(barTime) > Number(row.last_bar_time || 0);
@@ -662,7 +696,7 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
         pendingSide: state.pending?.side,
       });
       const browserPositions = state.positions.filter(position => position.source === "browser");
-       const replay = AURELIA.replay(base, higher, {
+       const replay = GRACEX.replay(base, higher, {
         interval, higherInterval, signalMode: row.mode, model: config,
         fromTime: cursor,
         initialPositions: state.positions,
@@ -775,12 +809,17 @@ export default {
         if (!env.VAPID_PUBLIC_KEY) return jsonResponse(request, env, { error: "push_not_configured" }, 503);
         return jsonResponse(request, env, { publicKey: env.VAPID_PUBLIC_KEY });
       }
-      if (request.method === "POST" && url.pathname === "/push/subscribe") return await persistSubscription(request, env);
-      if (request.method === "POST" && url.pathname === "/push/unsubscribe") return await removeSubscription(request, env);
-      if (request.method === "POST" && url.pathname === "/push/journal") return await persistJournalChanges(request, env);
+      let value;
+      if (request.method === "POST" && ["/push/subscribe", "/push/unsubscribe", "/push/journal", "/push/state"].includes(url.pathname)) {
+        const parsed = await readJsonBody(request);
+        if (parsed.error) return jsonResponse(request, env, { error: parsed.error }, parsed.status);
+        value = parsed.value;
+      }
+      if (request.method === "POST" && url.pathname === "/push/subscribe") return await persistSubscription(request, env, value);
+      if (request.method === "POST" && url.pathname === "/push/unsubscribe") return await removeSubscription(request, env, value);
+      if (request.method === "POST" && url.pathname === "/push/journal") return await persistJournalChanges(request, env, value);
       if (request.method === "POST" && url.pathname === "/push/state") {
-        const value = await request.json();
-        const journalId = await resolveJournalId(value, env);
+        const journalId = await resolveJournalId(value);
         if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
         const subscriptionId = validSubscription(value.subscription) ? await hashId(value.subscription.endpoint) : "";
         const since = typeof value.since === "string" && Number.isFinite(Date.parse(value.since))
@@ -790,7 +829,7 @@ export default {
           : env.DB.prepare("SELECT trade_json, updated_at FROM paper_trades WHERE journal_id = ?1 ORDER BY opened_at ASC LIMIT 5000").bind(journalId);
         const [row, journalRows] = await Promise.all([
           subscriptionId
-            ? env.DB.prepare("SELECT paper_state_json FROM push_subscriptions WHERE id = ?1").bind(subscriptionId).first()
+            ? env.DB.prepare("SELECT paper_state_json FROM push_subscriptions WHERE id = ?1 AND journal_id = ?2").bind(subscriptionId, journalId).first()
             : Promise.resolve(null),
           journalQuery.all(),
         ]);
@@ -803,7 +842,7 @@ export default {
       }
       return jsonResponse(request, env, { error: "not_found" }, 404);
     } catch (error) {
-      console.error("push_request_failed", error instanceof Error ? error.message : "unknown");
+      console.error("push_request_failed");
       return jsonResponse(request, env, { error: "push_request_failed" }, 500);
     }
   },

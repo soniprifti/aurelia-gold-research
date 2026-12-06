@@ -7,6 +7,7 @@ on:
       - "push-worker.mjs"
       - "push-worker.toml"
       - "aurelia.mjs"
+      - "gracex.mjs"
       - "push-worker.test.mjs"
       - "push-schema.sql"
       - "migrations/**"
