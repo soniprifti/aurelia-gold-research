@@ -181,12 +181,55 @@ test("historical replay enters only on the candle after a closed-candle signal",
   for (const trade of result.trades) {
     assert.ok(trade.openedAt > trade.signalAt);
     assert.equal(trade.entry, base.find(row => Date.parse(row.openTime) === trade.openedAt).open);
-    assert.ok(["OPEN", "WIN", "LOSS", "FLAT"].includes(trade.result));
+    assert.ok(["OPEN", "WIN", "BREAKEVEN", "LOSS"].includes(trade.result));
   }
   assert.equal(result.bars, 240);
   const closed = result.trades.filter(trade => trade.status === "CLOSED");
   assert.ok(closed.length > 0);
   assert.equal(result.cooldownUntil, Math.max(...closed.map(trade => trade.closedAt)) + 3 * interval);
+});
+
+test("historical replay classifies results within 0.05R as breakeven and excludes them from win rate", () => {
+  const interval = 15 * 60_000;
+  const base = Array.from({ length: 100 }, (_, i) => ({
+    openTime: new Date(start + i * interval).toISOString(),
+    open: 100.3, high: 100.4, low: 100.2, close: 100.3,
+  }));
+  const higher = bars(50, 4 * interval);
+  const result = replayPaperSignals(base, higher, {
+    interval: "15m", higherInterval: "1h", allowEntries: false,
+    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 2 },
+    initialPositions: [{
+      side: "long", signalAt: start + 39 * interval, openedAt: start + 40 * interval,
+      entry: 100, stop: 90, target: 200, risk: 10,
+    }],
+  });
+  assert.equal(result.trades[0].result, "BREAKEVEN");
+  assert.ok(Math.abs(result.trades[0].pnlR - 0.02) < 1e-9);
+  assert.deepEqual(
+    { wins: result.summary.wins, breakeven: result.summary.breakeven, losses: result.summary.losses, winRate: result.summary.winRate },
+    { wins: 0, breakeven: 1, losses: 0, winRate: null },
+  );
+});
+
+test("historical replay labels a profitable stop as a trailing stop", () => {
+  const interval = 15 * 60_000;
+  const base = Array.from({ length: 100 }, (_, i) => ({
+    openTime: new Date(start + i * interval).toISOString(),
+    open: 105, high: 106, low: 104.5, close: 105,
+  }));
+  base[50] = { ...base[50], low: 104 };
+  const result = replayPaperSignals(base, bars(50, 4 * interval), {
+    interval: "15m", higherInterval: "1h", allowEntries: false,
+    model: { ...DEFAULT_MODEL, fast: 3, slow: 8, stopAtrMultiple: 1, rewardRisk: 2 },
+    initialPositions: [{
+      side: "long", signalAt: start + 39 * interval, openedAt: start + 40 * interval,
+      entry: 100, stop: 104.25, target: 120, risk: 5, initialStop: 95,
+      initialRisk: 5, stopStage: "TRAILING",
+    }],
+  });
+  assert.equal(result.trades[0].exitReason, "TRAILING STOP");
+  assert.ok(Math.abs(result.trades[0].pnlR - 0.83) < 1e-9);
 });
 
 test("replay resumes a saved cooldown and suppresses entries and signals until it expires", () => {
