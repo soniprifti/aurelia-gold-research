@@ -1,0 +1,53 @@
+'use strict';
+(()=>{
+ const id=x=>document.getElementById(x),status=x=>id('status').textContent=x;
+ let reg=null,key=null,busy=false;
+ const unlock=()=>{for(const x of ['enroll','test','remove'])id(x).disabled=busy||!reg||!key;};
+ const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+ async function call(action,sub,owner){
+  const r=await fetch('/api/push/'+action,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+owner},body:JSON.stringify({subscription:sub.toJSON(),watchlist:id('watch').value})});
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error==='not_authorized'?'Incorrect owner code.':d.error==='wait_one_minute'?'Wait one minute before another test.':d.error==='not_enrolled'?'Register this phone first.':d.error==='push_provider_rejected'?'Push service rejected the message (HTTP '+d.providerStatus+').':'Server could not complete this request: '+(d.error||r.status));
+  return d;
+ }
+ async function action(name){
+  if(busy||!reg||!key)return;
+  const owner=id('owner').value.trim();
+  if(!/^[A-Za-z0-9_-]{43}$/.test(owner)){status('Paste your saved owner code first.');return}
+  if(name==='enroll'&&!confirm('Register this device? This replaces any previous GRACEX phone registration.'))return;
+  busy=true;unlock();
+  try{
+   if(name==='enroll'){
+    const permission=await Notification.requestPermission();
+    if(permission!=='granted')throw Error('Notifications were not allowed. Check your browser or phone notification settings.');
+   }
+   let sub=await reg.pushManager.getSubscription();
+   if(name==='enroll'){
+    if(sub){
+     const old=sub.options.applicationServerKey;
+     if(!old||new Uint8Array(old).length!==key.length||new Uint8Array(old).some((v,i)=>v!==key[i]))throw Error('Existing push subscription uses a different key. Remove it before registering.');
+    }
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+   }
+   if(!sub)throw Error('No subscription on this device. Register first.');
+   const result=await call(name,sub,owner);
+   if(name==='remove'){await sub.unsubscribe();status('Phone registration removed.');}
+   else if(name==='enroll')status('Phone registered. Watchlist: '+result.watchlist.join(', ')+'. Now send a test notification.');
+   else status('Push service accepted the test. Check your phone notifications. Actual arrival is not guaranteed by this response.');
+  }catch(e){status(e.message||'Request failed.')}
+  finally{busy=false;unlock()}
+ }
+ for(const [button,name] of [['enroll','enroll'],['test','test'],['remove','remove']])id(button).addEventListener('click',()=>action(name));
+ (async()=>{
+  try{
+   if(!isSecureContext||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('Push unavailable here. Open in Chrome or the installed iPhone web app.');
+   const response=await fetch('/api/push-key',{cache:'no-store'});if(!response.ok)throw Error('Server public key unavailable.');
+   key=bytes((await response.json()).publicKey);
+   if(key.length!==65||key[0]!==4)throw Error('Invalid server key.');
+   await navigator.serviceWorker.register('/gracex-sw.js',{scope:'/',updateViaCache:'none'});
+   reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Service worker not ready. Reopen in Chrome.')),12000))]);
+   status('Ready. Paste your owner code, then register this phone.');unlock();
+  }catch(e){status(e.message||'Setup unavailable.')}
+ })();
+ window.addEventListener('pagehide',()=>{id('owner').value=''});
+})();

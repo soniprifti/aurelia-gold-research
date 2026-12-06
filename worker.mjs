@@ -1,3 +1,4 @@
+import {validSubscription,deliver} from './webpush.mjs';
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export async function credentialsReady(env) {
   try {
@@ -16,16 +17,69 @@ export async function credentialsReady(env) {
     return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,signature,message);
   } catch { return false; }
 }
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/api/background-health') {
-      const ready = Boolean(env.DB && typeof env.DB.prepare === 'function');
-      return new Response(JSON.stringify({databaseBinding: ready, credentialsReady: await credentialsReady(env), monitoring: false, notifications: false}), {
-        status: ready ? 200 : 503,
-        headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}
-      });
-    }
-    return env.ASSETS.fetch(request);
+const ORIGIN='https://gracex.soniprifti77.workers.dev';
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+export async function authorized(req,secret){
+ if(typeof secret!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(secret))return false;
+ const a=req.headers.get('Authorization')||'';
+ if(!/^Bearer [A-Za-z0-9_-]{43}$/.test(a))return false;
+ const enc=new TextEncoder();
+ const x=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(a.slice(7))));
+ const y=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(secret)));
+ let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;
+}
+async function boundedJson(req){
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||'')||Number(req.headers.get('Content-Length'))>8192||!req.body)throw Error('bad body');
+ const reader=req.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let n=0,txt='';
+ try{while(true){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>8192){await reader.cancel();throw Error('too large')}txt+=decoder.decode(value,{stream:true})}return JSON.parse(txt+decoder.decode())}finally{reader.releaseLock()}
+}
+const readyBinding=env=>Boolean(env.DB&&typeof env.DB.prepare==='function');
+export async function api(req,env,send=deliver){
+ const path=new URL(req.url).pathname;
+ if(path==='/api/background-health'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  return json({databaseBinding:readyBinding(env),credentialsReady:await credentialsReady(env),monitoring:false,notifications:false,enrollmentAvailable:true},readyBinding(env)?200:503);
+ }
+ if(path==='/api/push-key'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!/^[A-Za-z0-9_-]{87}$/.test(env.VAPID_PUBLIC_KEY||''))return json({error:'not_ready'},503);
+  return json({publicKey:env.VAPID_PUBLIC_KEY});
+ }
+ if(!['/api/push/enroll','/api/push/test','/api/push/remove'].includes(path))return json({error:'not_found'},404);
+ if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);
+ if(!await authorized(req,env.OWNER_CODE))return json({error:'not_authorized'},401);
+ if(!readyBinding(env)||!env.VAPID_PRIVATE_JWK||!env.VAPID_PUBLIC_KEY)return json({error:'not_ready'},503);
+ try{
+  const data=await boundedJson(req);
+  if(!validSubscription(data.subscription))return json({error:'invalid_subscription'},400);
+  const s=data.subscription;
+  const clean=JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}});
+  if(path==='/api/push/enroll'){
+   const watchlist=typeof data.watchlist==='string'&&data.watchlist.length<=100?[...new Set(data.watchlist.toUpperCase().split(',').map(x=>x.trim()).filter(Boolean))]:[];
+   if(!watchlist.length||watchlist.length>5||watchlist.some(x=>!(/^[A-Z0-9]{5,15}$/).test(x)))return json({error:'invalid_watchlist'},400);
+   // Validate the device ECDH key before storage.
+   const p=Uint8Array.from(atob(s.keys.p256dh.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+   await crypto.subtle.importKey('raw',p,{name:'ECDH',namedCurve:'P-256'},false,[]);
+   await env.DB.prepare('INSERT INTO device(id,subscription,watchlist,updated_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription=excluded.subscription,watchlist=excluded.watchlist,updated_at=excluded.updated_at').bind(clean,watchlist.join(','),Date.now()).run();
+   return json({ok:true,watchlist,monitoring:false});
   }
+  if(path==='/api/push/remove'){
+   await env.DB.prepare('DELETE FROM device WHERE id=1 AND subscription=?').bind(clean).run();return json({ok:true});
+  }
+  const row=await env.DB.prepare('SELECT subscription FROM device WHERE id=1 AND subscription=?').bind(clean).first();
+  if(!row)return json({error:'not_enrolled'},404);
+  // One test per minute globally, atomic even with simultaneous requests.
+  const now=Date.now();
+  const claim=await env.DB.prepare("INSERT INTO alerts(tag,created_at,lease_until) VALUES('manual-test',?,?) ON CONFLICT(tag) DO UPDATE SET created_at=excluded.created_at,lease_until=excluded.lease_until WHERE alerts.lease_until IS NULL OR alerts.lease_until<=?").bind(now,now+60000,now).run();
+  if(claim?.meta?.changes!==1)return json({error:'wait_one_minute'},429);
+  const res=await send(s,{type:'gracex-signal-v1',title:'GRACEX · Test notification',body:'Your phone can receive GRACEX alerts. Test only — no trading signal.',tag:'gracex-manual-test'},env);
+  if(!res.ok)return json({error:'push_provider_rejected',providerStatus:res.status},502);
+  return json({ok:true,acceptedByPushService:true});
+ }catch{return json({error:'request_failed'},400)}
+}
+export default {
+ async fetch(req,env){
+  if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
+  return env.ASSETS.fetch(req);
+ }
 };

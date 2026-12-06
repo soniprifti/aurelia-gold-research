@@ -1,14 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-// Permit only the tested database-binding stage; no cron or push activation.
-assert.equal(createHash('sha1').update('blob '+readFileSync('wrangler.toml').length+'\0').update(readFileSync('wrangler.toml')).digest('hex'),'40b054444c034a4d1ead45bb70a72a0bb3b978c0');
-for (const [path,hash] of Object.entries({'worker.mjs':'56b26a936716d511ba84928e50b9949f2cba7462','worker.test.mjs':'aeb8b1b141bb634618a5d0b9003c992cb5c4148b'})) {
+// Enforce exact tested enrollment release. No scheduled scanner enabled.
+for(const [path,hash] of Object.entries({"wrangler.toml":"76144d74aa72681e62c6ba83598489a49c5d51e1","worker.mjs":"46258218c8099630c29034a7284a5c83656e89ed","worker.test.mjs":"30cc1fd6221d27674c3114e439b73f5ded94481d","webpush.mjs":"5494b3d96700a38af78a8eda0a4ac117d2b181c0"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
 const {execFileSync}=await import('node:child_process');
 execFileSync(process.execPath,['--test','worker.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--check','public/phone-alerts.js'],{stdio:'inherit'});
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());
 for(const [name,sha] of Object.entries(expected)){
