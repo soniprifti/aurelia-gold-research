@@ -497,7 +497,7 @@ function renderSignalFeed() {
     title.textContent = `${trade.side} ${trade.symbol} · ${trade.status}`;
     const detail = document.createElement("small");
     const result = trade.status === "OPEN" ? "open position" : `${trade.exitReason || "closed"} · ${Number.isFinite(tradeResultR(trade)) ? `${tradeResultR(trade) > 0 ? "+" : ""}${tradeResultR(trade).toFixed(2)}R` : "result unavailable"}`;
-    detail.textContent = `${trade.automatic ? "AURELIA" : "MANUAL"} · ${localTime(trade.openedAt)} · entry ${priceText(trade.entry, trade.symbol, trade.assetClass)} · ${result}`;
+    detail.textContent = `${trade.automatic ? "GRACEX" : "MANUAL"} · ${localTime(trade.openedAt)} · entry ${priceText(trade.entry, trade.symbol, trade.assetClass)} · ${result}`;
     row.append(title, detail);
     feed.append(row);
   }
@@ -509,7 +509,7 @@ function renderJournalEquity() {
   const values = summarizeJournal(state.journal).robot.equityCurve.map(row => row.equityR);
   const chart = linePath(values, 320, 82, 5);
   path.setAttribute("d", chart.d);
-  el("journal-equity-note").textContent = values.length ? `${values.length} AURELIA system exits · cumulative R · manual trades excluded` : "No AURELIA robot exits with R values yet.";
+  el("journal-equity-note").textContent = values.length ? `${values.length} GRACEX system exits · cumulative R · manual trades excluded` : "No GRACEX robot exits with R values yet.";
 }
 
 function loadJournal() {
@@ -845,7 +845,7 @@ function renderAutoPaperStatus() {
   el("kill-keep-manual").hidden = paused;
   el("kill-flatten-all").hidden = paused;
   el("kill-resume-robot").hidden = !paused;
-  el("kill-switch-title").textContent = paused ? "Resume AURELIA" : "Stop AURELIA";
+  el("kill-switch-title").textContent = paused ? "Resume GRACEX" : "Stop GRACEX";
   const status = el("paper-kill-status");
   if (status && !button?.dataset.busy) status.textContent = state.autoPaper.killSwitch
     ? "Robot entries are stopped. Resume to restart automatic paper monitoring."
@@ -1192,7 +1192,7 @@ function renderStrategyBrief(analysis = state.analysis) {
     AURELIA_CORE.learnFeedback(state.journal));
   el("strategy-confidence").textContent = analysis?.readout ? `${brief.confidence}/100` : "—";
   el("strategy-verdict").textContent = analysis?.readout ? brief.line1 : "Waiting for closed candles";
-  el("strategy-context").textContent = analysis?.readout ? brief.line2 : "AURELIA is standing aside until the feed and timeframe context are ready.";
+  el("strategy-context").textContent = analysis?.readout ? brief.line2 : "GRACEX is standing aside until the feed and timeframe context are ready.";
   el("strategy-posture").textContent = analysis?.readout ? brief.posture : "No prediction is implied.";
   const panel = document.querySelector(".strategy-brief");
   if (panel) panel.dataset.side = brief.side;
@@ -2007,7 +2007,7 @@ function renderJournal() {
     const outcome = trade.status === "OPEN" ? "OPEN"
       : `${outcomeLabel} · ${percentLabel}${Number.isFinite(pnlR) ? ` · ${pnlR > 0 ? "+" : ""}${pnlR.toFixed(2)}R` : ""}`;
     row.append(
-      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `AURELIA ROBOT · ${trade.signalType || "signal"} · ` : "MANUAL PAPER · "}${trade.description} · ${localTime(trade.openedAt)}`),
+      makeCell(`${trade.symbol} · ${trade.assetClass}`, `${trade.automatic ? `GRACEX ROBOT · ${trade.signalType || "signal"} · ` : "MANUAL PAPER · "}${trade.description} · ${localTime(trade.openedAt)}`),
       makeCell(`${trade.side.toUpperCase()} · ${trade.status}`, `Entry ${priceText(trade.entry, trade.symbol, trade.assetClass)}${trade.riskAmount !== null && trade.riskAmount !== undefined && Number.isFinite(Number(trade.riskAmount)) ? ` · risk $${Number(trade.riskAmount).toFixed(2)}` : ""}${trade.sizeUnits !== null && trade.sizeUnits !== undefined && Number.isFinite(Number(trade.sizeUnits)) ? ` · ${Number(trade.sizeUnits).toPrecision(4)} units` : ""}`),
       makeCell("STOP", `${priceText(trade.stop, trade.symbol, trade.assetClass)} · ${trade.stopStage || "INITIAL"}`),
       makeCell("TARGET", priceText(trade.target, trade.symbol, trade.assetClass)),
@@ -2139,7 +2139,7 @@ function renderPaperOrderPreview() {
   }
   const budget = plan && asset ? paperRiskBudget(plan, state.paperRisk, { symbol: asset.name, type: asset.type }) : null;
   el("paper-order-risk").textContent = budget
-    ? `Practice risk ${budget.riskAmount.toLocaleString(undefined, { style: "currency", currency: "USD" })} · ${budget.sizeUnits === null ? "size not estimated for this pair" : `${budget.sizeUnits.toPrecision(4)} base units`} · ${mirror ? "Aurelia stop/target rules" : "custom stop/target"}.`
+    ? `Practice risk ${budget.riskAmount.toLocaleString(undefined, { style: "currency", currency: "USD" })} · ${budget.sizeUnits === null ? "size not estimated for this pair" : `${budget.sizeUnits.toPrecision(4)} base units`} · ${mirror ? "GRACEX stop/target rules" : "custom stop/target"}.`
     : "Waiting for a fresh quote, valid risk settings, and closed-candle ATR.";
   const openForSymbol = state.journal.some(trade => trade.status === "OPEN" && trade.symbol === state.symbol);
   const dailyPaused = dailyPaperLossGuard(state.journal, state.paperRisk.dailyLossLimitPct).paused;

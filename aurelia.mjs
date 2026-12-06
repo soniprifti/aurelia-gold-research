@@ -1056,14 +1056,14 @@ export function strategyBrief(analysis, consensus, interval = "15m", feedback = 
   const higher = readout?.indicators?.higher || "higher-timeframe context unavailable";
   const invalidationText = Number.isFinite(invalidationPrice) ? `invalidation ${invalidationPrice.toPrecision(6)}` : "invalidation level pending";
   const line2 = `${structure} · ${momentum} momentum · ${higher} · ${invalidationText}`;
-  const posture = side === "none" ? `AURELIA is standing aside: ${quality?.reason || consensus?.reason || "confluence is incomplete"} on ${interval}`
-    : confidence >= 72 ? `AURELIA is actively hunting: aligned ${interval} structure with ${aligned}/${total} timeframe confirmation`
-      : `AURELIA is mapping the setup: ${confidence}/100 conviction on ${interval}`;
+  const posture = side === "none" ? `GRACEX is standing aside: ${quality?.reason || consensus?.reason || "confluence is incomplete"} on ${interval}`
+    : confidence >= 72 ? `GRACEX is actively hunting: aligned ${interval} structure with ${aligned}/${total} timeframe confirmation`
+      : `GRACEX is mapping the setup: ${confidence}/100 conviction on ${interval}`;
   return { side, confidence, line1, line2, posture, isCalibratedProbability: false, learnedTrades: learned?.count || 0 };
 }
 
 export const AURELIA = Object.freeze({
-  name: "AURELIA", analyze: analyzeMarket, modelFor: timeframeModel, inspect: inspectLatestSetup, replay: replayPaperSignals,
+  name: "GRACEX", analyze: analyzeMarket, modelFor: timeframeModel, inspect: inspectLatestSetup, replay: replayPaperSignals,
   plan: buildPlan, automaticPlan: automaticPaperPlan, combineTimeframes: combineTimeframeSignals,
   canEnter: canAutoPaperEnter, manageTrade: managePaperTrade, riskBudget: paperRiskBudget,
   dailyLossGuard: dailyPaperLossGuard, summarize: summarizeJournal, learn: learnStrategy,

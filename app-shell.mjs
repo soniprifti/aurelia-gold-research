@@ -50,18 +50,18 @@ function renderAlerts() {
   if (notificationState) {
     const exchangeOnly = currentSignalConfig && currentSignalConfig.marketDataSource !== "BiQuote";
     notificationState.textContent = !supported
-      ? "This browser cannot show notifications. On iPhone, first add Aurelia to the Home Screen and open it from its icon."
+      ? "This browser cannot show notifications. On iPhone, first add GRACEX to the Home Screen and open it from its icon."
       : permission === "denied" ? "Notifications are blocked by the browser. Use the steps below to allow this site, then return here."
         : pushError ? pushError
-          : alertsEnabled && exchangeOnly ? "On-screen alerts work while Aurelia is open. Background alerts currently support BiQuote markets only."
-            : alertsEnabled ? "Notifications are on. Aurelia checks your selected market every minute and can alert while this app is closed."
-          : permission === "granted" ? "Your browser allows notifications, but Aurelia alerts are currently off."
+          : alertsEnabled && exchangeOnly ? "On-screen alerts work while GRACEX is open. Background alerts currently support BiQuote markets only."
+            : alertsEnabled ? "Notifications are on. GRACEX checks your selected market every minute and can alert while this app is closed."
+          : permission === "granted" ? "Your browser allows notifications, but GRACEX alerts are currently off."
             : "Notifications are available but not enabled. Turn them on below, then choose Allow in the browser prompt.";
   }
   if (notificationInstructions) {
     const agent = navigator.userAgent;
     notificationInstructions.textContent = /iPhone|iPad|iPod/i.test(agent)
-      ? "iPhone: open this site in Safari, use Share → Add to Home Screen, then open Aurelia from its new icon and tap Turn on notifications. If previously blocked, check iPhone Settings → Notifications → Aurelia. iOS 16.4 or later is required."
+      ? "iPhone: open this site in Safari, use Share → Add to Home Screen, then open GRACEX from its new icon and tap Turn on notifications. If previously blocked, check iPhone Settings → Notifications → GRACEX. iOS 16.4 or later is required."
       : /Android/i.test(agent)
         ? "Android Chrome: open the three-dot menu → Settings → Site settings → Notifications → soniprifti.github.io → Allow. Return here and tap Turn on notifications. If Chrome itself is blocked, enable notifications for Chrome in Android Settings → Apps."
         : "Desktop Chrome or Edge: select the site-controls icon beside the address, open Site settings, set Notifications to Allow, then return and tap Turn on notifications.";
@@ -310,7 +310,7 @@ notificationToggle?.addEventListener("click", async () => {
       return;
     }
     const registration = await registrationPromise;
-    if (!registration?.pushManager) throw new Error("Background push is not supported here. Add Aurelia to your Home Screen and try again.");
+    if (!registration?.pushManager) throw new Error("Background push is not supported here. Add GRACEX to your Home Screen and try again.");
     let subscription = await registration.pushManager.getSubscription();
     if (!subscription) subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -336,7 +336,7 @@ async function showSignalNotification(detail = {}) {
     || !["SIGNAL", "ENTRY", "TAKE_PROFIT", "STOP_LOSS", "KILL_SWITCH"].includes(detail.type)) return false;
   const registration = await registrationPromise;
   try {
-    const title = detail.title || `Aurelia ${detail.type.toLowerCase().replaceAll("_", " ")}`;
+    const title = detail.title || `GRACEX ${detail.type.toLowerCase().replaceAll("_", " ")}`;
     const options = {
       body: detail.body || "A new closed-candle signal is available to review.",
       icon: "./icon-512.png",
@@ -428,7 +428,7 @@ function activatePage(value, { updateHistory = false, scroll = true } = {}) {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  document.title = `Aurelia | ${pageTitles.get(pageName)}`;
+  document.title = `GRACEX | ${pageTitles.get(pageName)}`;
   if (updateHistory && location.hash !== `#${pageName}`) history.pushState(null, "", `#${pageName}`);
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
   window.dispatchEvent(new CustomEvent("aurelia:page-change", { detail: { page: pageName } }));
