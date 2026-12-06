@@ -18,7 +18,13 @@ for(const [name,sha] of Object.entries(expected)){
 }
 const index=readFileSync('public/index.html','utf8');
 assert.ok(index.includes('href="/phone-alerts.html"'));
-const runtime=index.match(/<script id="gx-oneview-runtime">([\\s\\S]*?)<\\/script>/)?.[1];
+const marker = '<script id="gx-oneview-runtime">';
+const markerAt = index.indexOf(marker);
+assert.ok(markerAt >= 0 && index.indexOf(marker, markerAt + marker.length) === -1);
+const runtimeStart = markerAt + marker.length;
+const runtimeEnd = index.indexOf('</script>', runtimeStart);
+assert.ok(runtimeEnd > runtimeStart);
+const runtime = index.slice(runtimeStart, runtimeEnd);
 assert.ok(runtime);
 assert.ok(index.includes("'sha256-"+createHash('sha256').update(runtime).digest('base64')+"'"));
 const release=JSON.parse(readFileSync('public/release.json','utf8'));
