@@ -147,5 +147,10 @@ navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type=
 sheet.addEventListener('close',()=>{seq++;lastDetail=null});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
 window.addEventListener('online',refresh);
+el('gx12-open-replay').addEventListener('click',()=>{
+ const replay=el('historical-replay');
+ replay.open=true;
+ requestAnimationFrame(()=>replay.scrollIntoView({block:'start'}));
+});
 void refresh();setInterval(()=>{if(!document.hidden)void refresh()},30000);checkLink();
 })();

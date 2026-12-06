@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     import json
     key='gracex.private.live.v1.paperTrades.v1'
     ctx.add_init_script("if (!localStorage.getItem("+json.dumps(key)+")) localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(saved))+");")
-    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.11');")
+    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.12');")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
@@ -72,6 +72,14 @@ with sync_playwright() as pw:
     page.locator('#gx9-detail button[data-gx-close]').tap()
     page.get_by_role('link',name='History',exact=True).tap()
     expect(page.locator('#gx9-history button')).to_contain_text('Entry window expired.')
+    page.locator('.gx12-archive summary').tap()
+    expect(page.locator('.gx12-archive')).to_contain_text('8 completed trades across 288 five-minute candles')
+    expect(page.locator('.gx12-archive')).to_contain_text('4 / 4')
+    page.locator('#gx12-open-replay').tap()
+    expect(page.locator('#gx-analyzer-detail-0')).to_be_visible()
+    expect(page.locator('#historical-replay')).to_have_attribute('open','')
+    page.locator('#gx-analyzer-detail-0 button[data-gx-close]').first.tap()
+
     page.get_by_role('button',name='Older trades on this device').tap()
     expect(page.locator('#gx-trades-sheet')).to_be_visible()
     expect(page.locator('#journal-list')).to_contain_text('EURUSD')
