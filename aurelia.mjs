@@ -372,11 +372,11 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
     const costR = costPct / 100 * trade.entry / trade.risk;
     trade.exit = price;
     trade.closedAt = bar.closeTime;
-    trade.exitReason = reason;
     trade.pnlPct = grossPct - costPct;
     trade.pnlR = direction * (price - trade.entry) / trade.risk - costR;
+    trade.exitReason = reason === "STOP" ? paperStopExitReason(trade.pnlR, trade.stopStage) : reason;
     trade.status = "CLOSED";
-    trade.result = trade.pnlR > 0 ? "WIN" : trade.pnlR < 0 ? "LOSS" : "FLAT";
+    trade.result = classifyTradeOutcome(trade.pnlR)?.toUpperCase() || "UNAVAILABLE";
   };
 
   for (let index = startIndex; index < bars.length; index++) {
@@ -427,7 +427,7 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
       const exit = stopHit
         ? direction > 0 ? Math.min(bar.open, trade.stop) : Math.max(bar.open, trade.stop)
         : direction > 0 ? Math.max(bar.open, trade.target) : Math.min(bar.open, trade.target);
-      closeTrade(trade, exit, stopHit ? "STOP LOSS" : "TAKE PROFIT", bar);
+      closeTrade(trade, exit, stopHit ? "STOP" : "TAKE PROFIT", bar);
       cooldownUntil = Math.max(cooldownUntil, bar.closeTime + cooldownBars * barDuration);
       open.splice(i, 1);
     }
@@ -443,8 +443,11 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
   }
 
   const closed = trades.filter(trade => trade.status === "CLOSED");
-  const wins = closed.filter(trade => trade.pnlR > 0).length;
-  const losses = closed.filter(trade => trade.pnlR < 0).length;
+  const outcomes = closed.map(trade => classifyTradeOutcome(trade.pnlR));
+  const wins = outcomes.filter(outcome => outcome === "win").length;
+  const breakeven = outcomes.filter(outcome => outcome === "breakeven").length;
+  const losses = outcomes.filter(outcome => outcome === "loss").length;
+  const decisive = wins + losses;
   const netR = closed.reduce((sum, trade) => sum + trade.pnlR, 0);
   let equityR = 0, peakR = 0, maxDrawdownR = 0, gainR = 0, lossR = 0;
   for (const trade of [...closed].sort((a, b) => a.closedAt - b.closedAt)) {
@@ -473,10 +476,9 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
       risk: Number.isFinite(pending.risk) && pending.risk > 0 ? pending.risk : null,
     } : null,
     summary: {
-      total: trades.length, closed: closed.length, open: open.length, wins, losses,
-      flats: closed.length - wins - losses,
-      winRate: closed.length ? 100 * wins / closed.length : null,
-      winRate95: wilsonInterval(wins, closed.length),
+      total: trades.length, closed: closed.length, open: open.length, wins, breakeven, losses,
+      winRate: decisive ? 100 * wins / decisive : null,
+      winRate95: wilsonInterval(wins, decisive),
       totalR: netR, averageR: closed.length ? netR / closed.length : null,
       profitFactor: lossR ? gainR / lossR : gainR ? Infinity : null, maxDrawdownR,
     },
@@ -528,17 +530,22 @@ function simulate(bars, features, model, start, end) {
 
 function metrics(trades) {
   const net = trades.map(trade => trade.netR);
-  let equity = 0, peak = 0, maxDrawdownR = 0, wins = 0, gain = 0, loss = 0;
+  let equity = 0, peak = 0, maxDrawdownR = 0, wins = 0, breakeven = 0, losses = 0, gain = 0, loss = 0;
   for (const value of net) {
     equity += value;
     peak = Math.max(peak, equity);
     maxDrawdownR = Math.max(maxDrawdownR, peak - equity);
-    if (value > 0) { wins++; gain += value; }
+    const outcome = classifyTradeOutcome(value);
+    if (outcome === "win") wins++;
+    else if (outcome === "breakeven") breakeven++;
+    else if (outcome === "loss") losses++;
+    if (value > 0) gain += value;
     else if (value < 0) loss += Math.abs(value);
   }
+  const decisive = wins + losses;
   const expectancyR = net.length ? equity / net.length : null;
   return {
-    trades: net.length, wins, winRate: net.length ? wins / net.length : null,
+    trades: net.length, wins, breakeven, losses, winRate: decisive ? wins / decisive : null,
     totalR: equity, expectancyR, maxDrawdownR,
     profitFactor: loss ? gain / loss : gain ? Infinity : null,
     score: expectancyR === null ? Number.NEGATIVE_INFINITY : expectancyR - 0.1 * maxDrawdownR / Math.sqrt(net.length),
@@ -654,11 +661,32 @@ export function candleHistoryCoverage(rows) {
   return bars.length ? { count: bars.length, startAt: bars[0].time, endAt: bars.at(-1).time } : null;
 }
 
+export function quoteAgeSeconds(quote, now = Date.now()) {
+  if (!quote) return null;
+  const rawAge = quote.quoteAgeSeconds;
+  const sourceAge = rawAge === null || rawAge === "" || rawAge === undefined ? NaN : Number(rawAge);
+  const receivedAt = Number(quote.localReceivedAt);
+  if (Number.isFinite(receivedAt) && receivedAt > 0) {
+    return Math.max(0, Number.isFinite(sourceAge) ? sourceAge : 0) + Math.max(0, now - receivedAt) / 1000;
+  }
+  const timestamp = Date.parse(quote.lastQuoteAt || quote.timestamp || "");
+  if (Number.isFinite(timestamp)) return Math.max(0, now - timestamp) / 1000;
+  return Number.isFinite(sourceAge) && sourceAge >= 0 ? sourceAge : null;
+}
+
+export function quoteMidpoint(quote) {
+  const mid = Number(quote?.mid);
+  if (Number.isFinite(mid) && mid > 0) return mid;
+  const bid = Number(quote?.bid), ask = Number(quote?.ask);
+  if (Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask >= bid) return (bid + ask) / 2;
+  if (Number.isFinite(bid) && bid > 0) return bid;
+  return Number.isFinite(ask) && ask > 0 ? ask : null;
+}
+
 export function quoteIsFresh(quote, now = Date.now()) {
-  const receivedAt = Number(quote?.localReceivedAt) || now;
-  const age = Number(quote?.quoteAgeSeconds) + Math.max(0, now - receivedAt) / 1000;
+  const age = quoteAgeSeconds(quote, now);
   return Boolean(quote && quote.marketState !== "closed" && quote.stale !== true
-    && Number.isFinite(age) && age <= 90 && Number(quote.mid || quote.bid || quote.ask) > 0);
+    && Number.isFinite(age) && age <= 90 && quoteMidpoint(quote) !== null);
 }
 
 export function buildPlan(side, quote, atrValue, stopAtrMultiple = 1.5, rewardRisk = 2) {
@@ -792,6 +820,19 @@ export function tradeResultR(trade) {
   return Number.isFinite(risk) && risk > 0 && Number.isFinite(exit) ? paperPnl(trade, exit).pnlR : null;
 }
 
+export function classifyTradeOutcome(resultR) {
+  const value = resultR === null || resultR === undefined || resultR === "" ? Number.NaN : Number(resultR);
+  if (!Number.isFinite(value)) return null;
+  return value > 0.05 ? "win" : value < -0.05 ? "loss" : "breakeven";
+}
+
+export function paperStopExitReason(resultR, stopStage) {
+  const value = resultR === null || resultR === undefined || resultR === "" ? Number.NaN : Number(resultR);
+  if (Number.isFinite(value) && (value > 0.05 || value > 0 && stopStage === "TRAILING")) return "TRAILING STOP";
+  if (classifyTradeOutcome(value) === "breakeven") return "BREAKEVEN STOP";
+  return "STOP LOSS";
+}
+
 export function managePaperTrade(trade, quote) {
   if (!quoteIsFresh(quote)) return null;
   const side = String(trade?.side || "").toLowerCase();
@@ -799,9 +840,13 @@ export function managePaperTrade(trade, quote) {
   const stop = Number(trade?.stop), target = Number(trade?.target);
   if (![exit, stop, target].every(Number.isFinite)) return null;
   const stopHit = side === "long" ? exit <= stop : exit >= stop, targetHit = side === "long" ? exit >= target : exit <= target;
-  if (stopHit || targetHit) return { updates: null, exit: {
-    exit, ...paperPnl(trade, exit), reason: stopHit ? "STOP LOSS" : "TAKE PROFIT", closedAt: quote.timestamp || new Date().toISOString(),
-  } };
+  if (stopHit || targetHit) {
+    const pnl = paperPnl(trade, exit);
+    return { updates: null, exit: {
+      exit, ...pnl, reason: stopHit ? paperStopExitReason(pnl.pnlR, trade.stopStage) : "TAKE PROFIT",
+      closedAt: quote.timestamp || new Date().toISOString(),
+    } };
+  }
   const updates = advanceTrailingStop({ ...trade, side }, exit, ROUND_TRIP_COST_PCT);
   return updates ? { updates, exit: null } : null;
 }
@@ -863,7 +908,11 @@ export function resolvePrimarySignalState({ analysis, trades = [], quote, symbol
 
 export function summarizeJournal(trades = []) {
   const rows = Array.isArray(trades) ? trades : [], closed = rows.filter(trade => trade.status !== "OPEN");
-  const wins = closed.filter(trade => Number(trade.pnlPct) > 0).length, losses = closed.filter(trade => Number(trade.pnlPct) < 0).length;
+  const outcomes = closed.map(trade => classifyTradeOutcome(tradeResultR(trade)));
+  const wins = outcomes.filter(outcome => outcome === "win").length;
+  const breakeven = outcomes.filter(outcome => outcome === "breakeven").length;
+  const losses = outcomes.filter(outcome => outcome === "loss").length;
+  const decisive = wins + losses;
   const robotTrades = rows.filter(trade => trade.automatic === true);
   const robotManualClosed = robotTrades.filter(trade => trade.status !== "OPEN" && trade.exitReason === "MANUAL CLOSE").length;
   const robotControlClosed = robotTrades.filter(trade => trade.status !== "OPEN" && trade.exitReason === "KILL SWITCH").length;
@@ -876,14 +925,18 @@ export function summarizeJournal(trades = []) {
     if (row.r > 0) gainR += row.r; else if (row.r < 0) lossR += Math.abs(row.r);
     return { closedAt: row.trade.closedAt, equityR };
   });
-  const robotWins = robotReturns.filter(row => row.r > 0).length, robotLosses = robotReturns.filter(row => row.r < 0).length;
+  const robotWins = robotReturns.filter(row => classifyTradeOutcome(row.r) === "win").length;
+  const robotBreakeven = robotReturns.filter(row => classifyTradeOutcome(row.r) === "breakeven").length;
+  const robotLosses = robotReturns.filter(row => classifyTradeOutcome(row.r) === "loss").length;
+  const robotDecisive = robotWins + robotLosses;
   return {
-    closed: closed.length, wins, losses, winRate: closed.length ? 100 * wins / closed.length : null,
+    closed: closed.length, wins, breakeven, losses, winRate: decisive ? 100 * wins / decisive : null,
     netPct: closed.reduce((sum, trade) => sum + (Number(trade.pnlPct) || 0), 0), open: rows.filter(trade => trade.status === "OPEN").length,
     robot: {
       total: robotTrades.length, open: robotTrades.filter(trade => trade.status === "OPEN").length,
-      closed: robotClosed.length, manualClosed: robotManualClosed, controlClosed: robotControlClosed, wins: robotWins, losses: robotLosses,
-      winRate: robotClosed.length ? 100 * robotWins / robotClosed.length : null,
+      closed: robotClosed.length, manualClosed: robotManualClosed, controlClosed: robotControlClosed,
+      wins: robotWins, breakeven: robotBreakeven, losses: robotLosses,
+      winRate: robotDecisive ? 100 * robotWins / robotDecisive : null,
       averageR: robotReturns.length ? equityR / robotReturns.length : null,
       profitFactor: lossR ? gainR / lossR : gainR ? Infinity : null, maxDrawdownR, equityCurve,
     },
@@ -924,11 +977,14 @@ export function reconcileBackgroundPaperTrades(trades, events) {
     const exit = Number(event.exit), entry = Number(trade.entry), risk = initialRiskFor(trade);
     if (![exit, entry, risk].every(Number.isFinite) || risk <= 0) continue;
     const result = paperPnl(trade, exit);
+    const pnlPct = event.pnlPct !== null && Number.isFinite(Number(event.pnlPct)) ? Number(event.pnlPct) : result.pnlPct;
+    const pnlR = event.pnlR !== null && Number.isFinite(Number(event.pnlR)) ? Number(event.pnlR) : result.pnlR;
+    const stopReason = ["STOP LOSS", "BREAKEVEN STOP", "TRAILING STOP"].includes(event.exitReason)
+      ? event.exitReason : paperStopExitReason(pnlR, event.stopStage || trade.stopStage);
     Object.assign(trade, {
       exit, closedAt: new Date(Number(event.time)).toISOString(), status: "CLOSED",
-      pnlPct: event.pnlPct !== null && Number.isFinite(Number(event.pnlPct)) ? Number(event.pnlPct) : result.pnlPct,
-      pnlR: event.pnlR !== null && Number.isFinite(Number(event.pnlR)) ? Number(event.pnlR) : result.pnlR,
-      exitReason: event.type === "TAKE_PROFIT" ? "TAKE PROFIT" : event.type === "KILL_SWITCH" ? "KILL SWITCH" : "STOP LOSS",
+      pnlPct, pnlR,
+      exitReason: event.type === "TAKE_PROFIT" ? "TAKE PROFIT" : event.type === "KILL_SWITCH" ? "KILL SWITCH" : stopReason,
     });
     changed = true;
   }
@@ -960,8 +1016,9 @@ export function learnAureliaFeedback(trades = []) {
     const key = `${interval}:${volatilityBand}:${trendBand}`;
     if (!groups.has(key)) groups.set(key, { interval, volatilityBand, trendBand, wins: 0, losses: 0, sumR: 0 });
     const group = groups.get(key), resultR = tradeResultR(trade);
-    if (resultR > 0) group.wins++;
-    else if (resultR < 0) group.losses++;
+    const outcome = classifyTradeOutcome(resultR);
+    if (outcome === "win") group.wins++;
+    else if (outcome === "loss") group.losses++;
     group.sumR += resultR;
   }
   const regimes = [...groups.values()].map(group => {
@@ -969,8 +1026,10 @@ export function learnAureliaFeedback(trades = []) {
     return { ...group, count, posteriorWinRate, weight: Math.max(0.75, Math.min(1.25, 1 + (posteriorWinRate - 0.5) * 0.5)) };
   });
   const byTimeframe = Object.fromEntries(TIMEFRAME_PROFILES && Object.keys(TIMEFRAME_PROFILES).map(interval => {
-    const rows = eligible.filter(trade => trade.interval === interval), wins = rows.filter(trade => tradeResultR(trade) > 0).length;
-    const rate = (wins + 2) / (rows.length + 4);
+    const rows = eligible.filter(trade => trade.interval === interval);
+    const wins = rows.filter(trade => classifyTradeOutcome(tradeResultR(trade)) === "win").length;
+    const losses = rows.filter(trade => classifyTradeOutcome(tradeResultR(trade)) === "loss").length;
+    const rate = (wins + 2) / (wins + losses + 4);
     return [interval, { count: rows.length, weight: Math.max(0.75, Math.min(1.25, 1 + (rate - 0.5) * 0.5)), adjustment: rows.length >= 3 ? Math.max(-8, Math.min(8, (rate - 0.5) * 24)) : 0 }];
   }));
   return { trades: eligible.length, byTimeframe, regimes };
@@ -1009,7 +1068,8 @@ export const AURELIA = Object.freeze({
   canEnter: canAutoPaperEnter, manageTrade: managePaperTrade, riskBudget: paperRiskBudget,
   dailyLossGuard: dailyPaperLossGuard, summarize: summarizeJournal, learn: learnStrategy,
   learnFeedback: learnAureliaFeedback, strategyBrief, indicatorSeries,
-  closedBars, candleHistoryCoverage, quoteIsFresh, higherTimeframeFor, liveCandleBars,
+  closedBars, candleHistoryCoverage, quoteAgeSeconds, quoteMidpoint, quoteIsFresh, higherTimeframeFor, liveCandleBars,
   autoPaperSignalSide, unifiedAutoPaperSide, paperExit, paperUnrealizedR, paperCooldownUntil,
-  resolvePrimarySignalState, reconcileBackgroundPaperTrades, paperPnl, tradeResultR, initialRiskFor,
+  resolvePrimarySignalState, reconcileBackgroundPaperTrades, paperPnl, tradeResultR, classifyTradeOutcome,
+  paperStopExitReason, initialRiskFor,
 });
