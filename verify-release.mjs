@@ -16,8 +16,14 @@ for(const [name,sha] of Object.entries(expected)){
  const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
  assert.equal(actual,sha,name+' checksum');
 }
+const index=readFileSync('public/index.html','utf8');
+assert.ok(index.includes('href="/phone-alerts.html"'));
+const runtime=index.match(/<script id="gx-oneview-runtime">([\\s\\S]*?)<\\/script>/)?.[1];
+assert.ok(runtime);
+assert.ok(index.includes("'sha256-"+createHash('sha256').update(runtime).digest('base64')+"'"));
 const release=JSON.parse(readFileSync('public/release.json','utf8'));
 assert.match(release.version,/^\d{4}\.\d{2}\.\d{2}\.\d+$/);
 assert.equal(release.path,'index.html');
+assert.ok(index.includes("const VERSION='"+release.version+"'"));
 assert.equal(JSON.parse(readFileSync('public/push-config.json','utf8')).enabled,false,'Background push requires a separately tested server release');
 console.log('Verified GRACEX database-binding stage for release '+release.version);

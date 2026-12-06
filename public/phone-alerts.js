@@ -14,12 +14,12 @@
   if(busy||!reg||!key)return;
   const owner=id('owner').value.trim();
   if(!/^[A-Za-z0-9_-]{43}$/.test(owner)){status('Paste your saved owner code first.');return}
-  if(name==='enroll'&&!confirm('Register this device? This replaces any previous GRACEX phone registration.'))return;
   busy=true;unlock();
   try{
    if(name==='enroll'){
-    const permission=await Notification.requestPermission();
-    if(permission!=='granted')throw Error('Notifications were not allowed. Check your browser or phone notification settings.');
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(permission!=='granted')throw Error('Notification permission: '+permission+'. Open this screen from the installed GRACEX app and enable Android notifications for GRACEX.');
+    if(!confirm('Register this device? This replaces any previous GRACEX phone registration.'))return;
    }
    let sub=await reg.pushManager.getSubscription();
    if(name==='enroll'){
@@ -32,7 +32,7 @@
    if(!sub)throw Error('No subscription on this device. Register first.');
    const result=await call(name,sub,owner);
    if(name==='remove'){await sub.unsubscribe();status('Phone registration removed.');}
-   else if(name==='enroll')status('Phone registered. Watchlist: '+result.watchlist.join(', ')+'. Now send a test notification.');
+   else if(name==='enroll')status('Phone registered for the private test. Now send a test notification.');
    else status('Push service accepted the test. Check your phone notifications. Actual arrival is not guaranteed by this response.');
   }catch(e){status(e.message||'Request failed.')}
   finally{busy=false;unlock()}
@@ -46,7 +46,7 @@
    if(key.length!==65||key[0]!==4)throw Error('Invalid server key.');
    await navigator.serviceWorker.register('/gracex-sw.js',{scope:'/',updateViaCache:'none'});
    reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Service worker not ready. Reopen in Chrome.')),12000))]);
-   status('Ready. Paste your owner code, then register this phone.');unlock();
+   status('Ready. Notification permission: '+Notification.permission+'. App mode: '+((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'installed':'browser')+'. Paste your owner code, then register this phone.');unlock();
   }catch(e){status(e.message||'Setup unavailable.')}
  })();
  window.addEventListener('pagehide',()=>{id('owner').value=''});

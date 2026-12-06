@@ -3,13 +3,13 @@
   "gracex-sw.js": "31558d714e5b4dcd2c5a6dac25e3bb880a23274c",
   "icon-192.png": "47e83dd1bce6860ec5840be85c84d4fae259a9f8",
   "icon-512.png": "a622cbb2269d6fd69e4d1c197caeba15bb3e19f6",
-  "index.html": "99baef2d6f3aa703b61ff387e4f77be73b250ccf",
+  "index.html": "a8341aede3e053ebcdb9e6db17f9689dbe3e108f",
   "install.js": "b5363a4e9393b273667044d21035bb3d029a8f9a",
   "manifest.json": "f29ba0ed2c2f158225da532c4b800dbf4adc9921",
   "notification-setup.html": "53ed4d7af1befff3d939fa0bc9fce874ca28808f",
   "notification-setup.js": "ea10499cff23a2ccaf15c2dc02252fe63ed9b2ca",
-  "phone-alerts.html": "233272a78fae35899178380bc6d69e2611b82c39",
-  "phone-alerts.js": "8d725066d0a741f695991149419953ccb58e11c1",
+  "phone-alerts.html": "3ce0f51eda3d7507d8f1147243123474904b0d19",
+  "phone-alerts.js": "339a264fb6aad648be50b25823b499341860f98e",
   "push-config.json": "a71e64d117ffe43ccc1f0eb211a96521ea336c50",
-  "release.json": "7b1c7dbd6ad98a7cb86d87df954543f64b25875d"
+  "release.json": "925c5951a9d5d8305c9b394d35a5f7c05ebff7e1"
 }
