@@ -13,3 +13,6 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "gracex-alerts"
 database_id = "d33987c6-2c60-4cb8-924e-198c7f53ea75"
+
+[triggers]
+crons = ["* * * * *"]

@@ -1,13 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-// Enforce exact tested enrollment release. No scheduled scanner enabled.
-for(const [path,hash] of Object.entries({"wrangler.toml":"76144d74aa72681e62c6ba83598489a49c5d51e1","worker.mjs":"29aecd3b9e9214c41860336660574192412ec2a7","worker.test.mjs":"ae3f432be24d25fe061eabd0ebbcc3728e2dcf5e","webpush.mjs":"955defc552e237e938eb65a9ee69373491a3b28d"})){
+// Enforce exact tested scanner release.
+for(const [path,hash] of Object.entries({"wrangler.toml":"8abc15ed5fe4f7bbe8433e83c04028f79f58b880","worker.mjs":"8a494300868e3e5acf5edd5fccd4911d8b534568","worker.test.mjs":"205988281dc7f4daf4cd183a719767307eeee058","webpush.mjs":"955defc552e237e938eb65a9ee69373491a3b28d","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
 const {execFileSync}=await import('node:child_process');
-execFileSync(process.execPath,['--test','worker.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','worker.test.mjs','monitor.test.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['--check','public/phone-alerts.js'],{stdio:'inherit'});
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());
@@ -31,5 +31,5 @@ const release=JSON.parse(readFileSync('public/release.json','utf8'));
 assert.match(release.version,/^\d{4}\.\d{2}\.\d{2}\.\d+$/);
 assert.equal(release.path,'index.html');
 assert.ok(index.includes("const VERSION='"+release.version+"'"));
-assert.equal(JSON.parse(readFileSync('public/push-config.json','utf8')).enabled,false,'Background push requires a separately tested server release');
-console.log('Verified GRACEX database-binding stage for release '+release.version);
+assert.equal(JSON.parse(readFileSync('public/push-config.json','utf8')).enabled,false,'Legacy browser enrollment remains disabled; actual enrollment uses same-origin API');
+console.log('Verified GRACEX scheduled scanner release '+release.version);

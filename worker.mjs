@@ -1,3 +1,4 @@
+import {runMonitor,monitorStatus,supported} from './monitor.mjs';
 import {validSubscription,deliver,PushDeliveryError} from './webpush.mjs';
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export async function credentialsReady(env) {
@@ -38,14 +39,14 @@ export async function api(req,env,send=deliver){
  const path=new URL(req.url).pathname;
  if(path==='/api/background-health'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
-  return json({databaseBinding:readyBinding(env),credentialsReady:await credentialsReady(env),monitoring:false,notifications:false,enrollmentAvailable:true},readyBinding(env)?200:503);
+  const credentials=await credentialsReady(env);let scans=[];if(readyBinding(env)){try{const device=await env.DB.prepare('SELECT watchlist,updated_at FROM device WHERE id=1').first();scans=await monitorStatus(env.DB,device);}catch{}}const monitoring=credentials&&scans.some(r=>r.recent);return json({databaseBinding:readyBinding(env),credentialsReady:credentials,monitoring,notifications:credentials&&scans.some(r=>r.recent&&r.delivery==='accepted'),enrollmentAvailable:true},readyBinding(env)?200:503);
  }
  if(path==='/api/push-key'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   if(!/^[A-Za-z0-9_-]{87}$/.test(env.VAPID_PUBLIC_KEY||''))return json({error:'not_ready'},503);
   return json({publicKey:env.VAPID_PUBLIC_KEY});
  }
- if(!['/api/push/enroll','/api/push/test','/api/push/remove'].includes(path))return json({error:'not_found'},404);
+ if(!['/api/push/enroll','/api/push/test','/api/push/remove','/api/push/status'].includes(path))return json({error:'not_found'},404);
  if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);
  if(!await authorized(req,env.OWNER_CODE))return json({error:'not_authorized'},401);
  if(!readyBinding(env)||!env.VAPID_PRIVATE_JWK||!env.VAPID_PUBLIC_KEY)return json({error:'not_ready'},503);
@@ -56,12 +57,17 @@ export async function api(req,env,send=deliver){
   const clean=JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}});
   if(path==='/api/push/enroll'){
    const watchlist=typeof data.watchlist==='string'&&data.watchlist.length<=100?[...new Set(data.watchlist.toUpperCase().split(',').map(x=>x.trim()).filter(Boolean))]:[];
-   if(!watchlist.length||watchlist.length>5||watchlist.some(x=>!(/^[A-Z0-9]{5,15}$/).test(x)))return json({error:'invalid_watchlist'},400);
+   if(!watchlist.length||watchlist.length>5||watchlist.some(x=>!supported(x)))return json({error:'invalid_watchlist'},400);
    // Validate the device ECDH key before storage.
    const p=Uint8Array.from(atob(s.keys.p256dh.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
    await crypto.subtle.importKey('raw',p,{name:'ECDH',namedCurve:'P-256'},false,[]);
    await env.DB.prepare('INSERT INTO device(id,subscription,watchlist,updated_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET subscription=excluded.subscription,watchlist=excluded.watchlist,updated_at=excluded.updated_at').bind(clean,watchlist.join(','),Date.now()).run();
-   return json({ok:true,watchlist,monitoring:false});
+   return json({ok:true,watchlist,monitoringScheduled:true});
+  }
+  if(path==='/api/push/status'){
+   const device=await env.DB.prepare('SELECT watchlist,updated_at FROM device WHERE id=1 AND subscription=?').bind(clean).first();
+   if(!device)return json({error:'not_enrolled'},404);
+   return json({ok:true,watchlist:device.watchlist.split(','),scan:await monitorStatus(env.DB,device)});
   }
   if(path==='/api/push/remove'){
    await env.DB.prepare('DELETE FROM device WHERE id=1 AND subscription=?').bind(clean).run();return json({ok:true});
@@ -84,6 +90,7 @@ export async function api(req,env,send=deliver){
  }catch{return json({error:'request_failed'},400)}
 }
 export default {
+ async scheduled(_event,env,ctx){ctx.waitUntil(runMonitor(env));},
  async fetch(req,env){
   if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
   return env.ASSETS.fetch(req);
