@@ -24,6 +24,7 @@ test('near-trigger heads-up, then one confirmation on a new close, private opt-i
  response={watch:{side:'short',trigger:100,observed:100.1,expiresAt:base+step,barTime,plan:levels}};
  await scan();await scan();
  assert.equal(sends.length,1);assert.equal(sends[0].s,a.endpoint);assert.match(sends[0].p.title,/Potential .* SELL/);assert.match(sends[0].p.body,/Watching 100.*Stop 104.*Target 92/);
+ assert.equal((await centralStatus(DB,now)).watchingCount,1);
  assert.equal((await centralStatus(DB,now)).signals.length,0);
  const watchId=sends[0].p.signalId,req=id=>new Request('https://gracex.soniprifti77.workers.dev/api/robot/signal/'+id);
  const watch=await (await api(req(watchId),env)).json();assert.equal(watch.stage,'watch');assert.equal(watch.symbol,'BTCUSD');assert.deepEqual(watch.candles,[]);
@@ -31,7 +32,7 @@ test('near-trigger heads-up, then one confirmation on a new close, private opt-i
  response={side:'short',plan:levels,confirmation:{reason:'Closed below prior low.',checks:[{interval:'5m',aligned:true}]}};
  await scan();await scan();
  assert.equal(sends.length,3);const confirmed=sends.filter(x=>x.p.title.startsWith('GRACEX · Confirmed'));assert.deepEqual(new Set(confirmed.map(x=>x.s)),new Set([a.endpoint,d.endpoint]));assert.match(confirmed[0].p.title,/Confirmed .* SELL/);assert.match(confirmed[0].p.body,/Paper entry 100.*Stop 104.*Target 92/);
- const [active]=(await centralStatus(DB,now)).signals;assert.equal(active.status,'confirmed');assert.equal(active.reason,'Closed below prior low.');
+ const [active]=(await centralStatus(DB,now)).signals;assert.equal(active.status,'confirmed');assert.equal((await centralStatus(DB,now)).activeConfirmedCount,1);assert.equal(active.reason,'Closed below prior low.');
  assert.equal((await (await api(req(watchId),env)).json()).confirmedId,active.id);
  assert.equal((await (await api(req(active.id),env)).json()).checks[0].interval,'5m');
  now+=60000;response={state:'feed_error'};await scan();

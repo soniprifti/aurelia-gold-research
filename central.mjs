@@ -163,8 +163,9 @@ export async function centralStatus(db,now=Date.now()){
  const p=await first(db,'SELECT data FROM gx10_home_preview WHERE id=1');
  const preview=parse(p?.data,null);
  const watchRows=control.enabled===1?await all(db,'SELECT data FROM gx9_watches WHERE expires_at>? ORDER BY expires_at DESC LIMIT 12',now):[];
- const watching=watchRows.map(r=>parse(r.data,null)).filter(Boolean).find(r=>{const s=bySymbol.get(r.symbol);return s?.state==='ready'&&now-s.checked_at<=180000})||null;
- return {preview,watching,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute, with slots for watch follow-up, open positions and catalog coverage.'};
+ const activeWatches=watchRows.map(r=>parse(r.data,null)).filter(Boolean).filter(r=>{const s=bySymbol.get(r.symbol);return s?.state==='ready'&&now-s.checked_at<=180000});
+ const watching=activeWatches[0]||null;
+ return {preview,watching,watchingCount:activeWatches.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute, with slots for watch follow-up, open positions and catalog coverage.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

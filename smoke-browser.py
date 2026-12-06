@@ -24,7 +24,8 @@ requests=[]
 def route(r):
     u=r.request.url
     if u==addr+'/api/robot':
-        return r.fulfill(json=dict(enabled=True,marketCount=750,lastScan=now,totals={},signals=state['signals'],preview=state['preview'],scans=[dict(symbol='ETHUSD',state=state['scan'],checked_at=now)]))
+        requests.append('dashboard-data')
+        return r.fulfill(json=dict(enabled=True,marketCount=750,scannedCount=71,catalog='ready',watchingCount=2,activeConfirmedCount=1,trades=[],lastScan=now,totals={},signals=state['signals'],preview=state['preview'],scans=[dict(symbol='ETHUSD',state=state['scan'],checked_at=now)]))
     if '/api/robot/signal/' in u:
         return r.fulfill(json={x['id']:x for x in [eth,old,watch]}[u.split('/')[-1]])
     if u.startswith(addr):return r.continue_()
@@ -47,7 +48,7 @@ with sync_playwright() as pw:
     import json
     key='gracex.private.live.v1.paperTrades.v1'
     ctx.add_init_script("if (!localStorage.getItem("+json.dumps(key)+")) localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(saved))+");")
-    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.12');")
+    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.13');")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
@@ -57,6 +58,7 @@ with sync_playwright() as pw:
     done=page.locator('#gx-update-sheet[open] [data-gx-close]')
     if done.count(): done.first.click()
     expect(page.get_by_role('heading',name='Latest Signals')).to_be_visible()
+    expect(page.locator('#gx13-activity')).to_have_text('Watching 2 · 1 currently confirmed')
     expect(page.locator('.rail-label')).to_have_text(['Signals','History','Practice'])
     expect(page.locator('#gx10-spotlight svg')).to_be_visible()
     expect(page.locator('#gx10-spotlight')).to_contain_text('Latest confirmed signal')
@@ -147,6 +149,14 @@ with sync_playwright() as pw:
     expect(page.locator('#gx9-detail-title')).to_have_text('ADAUSD · SELL')
     expect(page.locator('#gx9-detail-body')).to_contain_text('not a valid entry')
     assert not errors,errors
+    page.clock.install()
+    page.goto(addr+'/central.html')
+    expect(page.locator('#scanner-activity')).to_have_text('Watching 2 · 1 currently confirmed')
+    api_before=len([x for x in requests if x=='dashboard-data'])
+    with page.expect_request(lambda r: r.url==addr+'/api/robot'):
+        page.clock.run_for(61000)
+    expect(page.locator('#scanner-activity')).to_have_text('Watching 2 · 1 currently confirmed')
+    assert len([x for x in requests if x=='dashboard-data'])>api_before
     print('Mobile Chromium PASS: feed, details/checks/chart, history, practice, search request, scanner states, and watch deep link')
     browser.close()
 server.shutdown()

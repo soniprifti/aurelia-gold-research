@@ -120,7 +120,7 @@ function spotlight(d,rows){
 }
 function render(d){
  window.dispatchEvent(new CustomEvent("gracex:robot-status",{detail:d}));
- const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;
+ const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;el('gx13-activity').textContent=Number.isInteger(d?.watchingCount)&&Number.isInteger(d?.activeConfirmedCount)?'Watching '+d.watchingCount+' · '+d.activeConfirmedCount+' currently confirmed':'';
  const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)):[];
  spotlight(d,rows);
  cards('gx9-feed',rows.filter(r=>r.status==='confirmed'),kind==='ok'?'No confirmed signals yet.':'No current signal could be verified.');
