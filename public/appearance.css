@@ -31,3 +31,8 @@
 [data-gx-appearance=day] #gx8-launch{color:var(--mint)}
 
 [data-gx-appearance=day] :is(#gx9-feed,#gx9-history,#gx9-unverified) .gx9-card{background:var(--panel)!important;color:var(--ink)!important}
+[data-gx-appearance=day] #journal-page :is(.robot-performance,.robot-stats article,.equity-wrap){background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] #journal-page :is(.robot-stats article strong,.robot-stats article span,.equity-wrap p,.robot-performance-head h3,.robot-performance-head span,.robot-note){color:var(--ink)!important}
+[data-gx-appearance=day] #notification-settings :is(.gx-install-card,#notification-state,#notification-toggle,form button){background:var(--panel2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-gx-appearance=day] #notification-settings :is(small,p,.signal-mode-field){color:var(--muted)!important}
+#notification-settings .signal-mode-field,#notification-settings #signal-mode{width:100%;max-width:100%;min-width:0}

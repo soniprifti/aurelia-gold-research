@@ -9,11 +9,11 @@ const side=r=>r.side==='long'?'BUY':'SELL';
 const statusNames={confirmed:'Confirmed',unverified:'Status unverified',history:'History',watching:'Watching',watch_closed:'Watch ended'};
 const sheet=el('gx9-detail'),body=el('gx9-detail-body');
 let seq=0,loading=false,lastDetail=null;
-function chart(rows){
+function chart(rows,label){
  const valid=(Array.isArray(rows)?rows:[]).slice(-30).filter(r=>['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0));
- if(valid.length<2)return make('p','No confirmation chart was saved for this signal.');
+ if(valid.length<2)return label?null:make('p','No confirmation chart was saved for this signal.');
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 320 126');svg.setAttribute('role','img');svg.setAttribute('aria-label','Closed candles through signal confirmation');
+ svg.setAttribute('viewBox','0 0 320 126');svg.setAttribute('role','img');svg.setAttribute('aria-label',label||'Closed candles through signal confirmation');
  const low=Math.min(...valid.map(r=>r.low)),high=Math.max(...valid.map(r=>r.high)),px=v=>116-(v-low)/(high-low||1)*106;
  const step=302/valid.length;
  valid.forEach((r,i)=>{
@@ -22,7 +22,7 @@ function chart(rows){
   for(const [k,v] of Object.entries({x:x-step*.28,y:Math.min(px(r.open),px(r.close)),width:step*.56,height:Math.max(1,Math.abs(px(r.open)-px(r.close))),fill:color}))rect.setAttribute(k,v);
   svg.append(wick,rect);
  });
- const out=make('figure');out.append(make('figcaption','5-minute candles at confirmation · not a live chart'),svg);return out;
+ const out=make('figure');out.append(make('figcaption',label||'5-minute candles at confirmation · not a live chart'),svg);return out;
 }
 function renderDetail(r){
  lastDetail=r;
@@ -89,9 +89,39 @@ function scanner(d){
  if(!recent||recent.state!=='ready')return ['Latest scan couldn’t verify '+(recent?.symbol||'the market')+' · '+age,'warning'];
  return ['Last checked '+recent.symbol+' · '+age+(d.enabled?'':' · entries paused'),'ok'];
 }
+function spotlight(d,rows){
+ const host=el('gx10-spotlight');
+ const confirmed=rows.find(r=>r.status==='confirmed');
+ const watching=d?.watching?.expiresAt>Date.now()?d.watching:null;
+ const preview=d?.preview;
+ const scan=d?.scans?.find(r=>r.state==='ready');
+ const choice=confirmed||watching||preview||(scan?{symbol:scan.symbol,checkedAt:scan.checked_at,reason:scan.detail}:null);
+ if(!choice){host.hidden=true;return;}
+ host.hidden=false;
+ const fresh=Number.isFinite(preview?.checkedAt)&&Date.now()-preview.checkedAt<180000;
+ const type=confirmed?'Latest confirmed signal':watching?'Watching · not confirmed':fresh?'Market preview · not a signal':'Last market checked · not a signal';
+ const key=[choice.id,choice.symbol,choice.checkedAt,type,preview?.checkedAt].join('|');
+ if(host.dataset.key===key)return;host.dataset.key=key;
+ const header=make('div');header.className='gx9-line';
+ const name=make('strong',choice.symbol);name.className='gx10-ticker';
+ const shown=confirmed?choice.plan?.entry:watching?choice.observed:choice.price;
+ const price=make('strong',Number.isFinite(shown)?fmt(shown):'');
+ header.append(name,price);
+ const priceLabel=confirmed?(choice.entered?'Confirmed paper entry':'Paper reference'):watching?'Price when setup was spotted':fresh?'Last checked price':'Last available price';
+ const line=make('small',(Number.isFinite(shown)?priceLabel+' · ':'')+time(choice.checkedAt||choice.createdAt));
+ const note=make('p',confirmed?(choice.reason||'Passed GRACEX’s confirmed checks.'):watching?'Watching '+fmt(choice.trigger)+'. Not an entry.':choice.reason);
+ const graph=chart(choice.candles,confirmed?'5-minute candles at confirmation':watching?'5-minute candles when setup was spotted':'Recent 5-minute candles · scanner snapshot');
+ const button=make('button','Open market chart');button.type='button';button.className='gx-sheet-button';
+ button.onclick=()=>window.dispatchEvent(new CustomEvent('gracex:open-market',{detail:{symbol:choice.symbol}}));
+ const kicker=make('small',type);kicker.className='gx10-posture';
+ host.replaceChildren(kicker,header,line,note);
+ if(graph)host.append(graph);
+ host.append(button);
+}
 function render(d){
  const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;
  const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)):[];
+ spotlight(d,rows);
  cards('gx9-feed',rows.filter(r=>r.status==='confirmed'),kind==='ok'?'No confirmed signals yet.':'No current signal could be verified.');
  cards('gx9-unverified',rows.filter(r=>r.status==='unverified'),'');
  el('gx9-unverified-block').hidden=!rows.some(r=>r.status==='unverified');

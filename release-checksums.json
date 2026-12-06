@@ -1,6 +1,6 @@
 {
   "_headers": "3ca24d300b0bc3a822766e20566059d58dec3d41",
-  "appearance.css": "edde24d9e6997ea7bd7431638a1eba0dc56e17f8",
+  "appearance.css": "f6b2958eb4c7a0fe5d99cc5f32e2da48d1d413c8",
   "appearance.js": "35cde8a145a44de701873787f1cbfc1ab1bc806d",
   "central.css": "553917363765fd31bffdb865d54155448d77c8d3",
   "central.html": "3f400f61108517b639fb5ba441bd891997961e4f",
@@ -8,7 +8,7 @@
   "gracex-sw.js": "693c24babccdfce98196eb1fe1a21a6b2f6dea00",
   "icon-192.png": "47e83dd1bce6860ec5840be85c84d4fae259a9f8",
   "icon-512.png": "a622cbb2269d6fd69e4d1c197caeba15bb3e19f6",
-  "index.html": "be6dfdd0b3d47349a953a7469f467af770aa10c9",
+  "index.html": "0adcbab6119980820116931e90858d9f6bf55e04",
   "install.js": "b5363a4e9393b273667044d21035bb3d029a8f9a",
   "manifest.json": "f29ba0ed2c2f158225da532c4b800dbf4adc9921",
   "notification-setup.html": "53ed4d7af1befff3d939fa0bc9fce874ca28808f",
@@ -16,8 +16,8 @@
   "phone-alerts.html": "7110f5ff090dcc668c7a84ab21349161c1774be4",
   "phone-alerts.js": "e6d388135e5d282428e4c99957879feb01eb4aea",
   "push-config.json": "a71e64d117ffe43ccc1f0eb211a96521ea336c50",
-  "release.json": "e74868285817dd413f6cb9b303455fa7e65394ff",
+  "release.json": "ffcbae52dacde1efa95d0b8a17b475f88fccdb97",
   "shared-summary.js": "b7c26f1335abdd2a04493705475c8865f7211f62",
-  "signal-home.css": "8e488c632300eee12845bb1585ec73b11eaab8e0",
-  "signal-home.js": "7504ce8697e59ef736fcec13b5d4f4fd1074eb65"
+  "signal-home.css": "c620c0865a3df84d420aeef01eb24c033def0564",
+  "signal-home.js": "3d98ff2a9d0220b50f28bc759e9567b72bf0de65"
 }

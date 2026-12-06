@@ -18,12 +18,12 @@ candles=[dict(time=now+i*300000,open=101+i,high=103+i,low=100+i,close=102+i) for
 eth=dict(id='gx8-ETHUSD-5m-1777777777000-long',symbol='ETHUSD',side='long',status='confirmed',createdAt=now,entered=True,plan=dict(entry=102,stop=98,target=110),reason='The 5-minute candle closed above the prior high; 4/5 checks align.',checks=[dict(interval='1h',aligned=True),dict(interval='4h',aligned=True)],candles=candles)
 old=dict(eth,id='gx8-SOLUSD-5m-1777777777000-short',symbol='SOLUSD',side='short',status='history',archiveReason='Entry window expired.')
 watch=dict(id='gx9-watch-ADAUSD-1777777777000-short',symbol='ADAUSD',side='short',stage='watch',status='watching',createdAt=now,expiresAt=now+300000,trigger=100,plan=dict(entry=100,stop=105,target=90))
-state={'scan':'ready','signals':[eth,old]}
+state={'scan':'ready','signals':[eth,old],'preview':dict(symbol='SOLUSD',price=123.45,candles=candles,checkedAt=now,reason='No aligned watch yet.')}
 requests=[]
 def route(r):
     u=r.request.url
     if u==addr+'/api/robot':
-        return r.fulfill(json=dict(enabled=True,marketCount=750,lastScan=now,totals={},signals=state['signals'],scans=[dict(symbol='ETHUSD',state=state['scan'],checked_at=now)]))
+        return r.fulfill(json=dict(enabled=True,marketCount=750,lastScan=now,totals={},signals=state['signals'],preview=state['preview'],scans=[dict(symbol='ETHUSD',state=state['scan'],checked_at=now)]))
     if '/api/robot/signal/' in u:
         return r.fulfill(json={x['id']:x for x in [eth,old,watch]}[u.split('/')[-1]])
     if u.startswith(addr):return r.continue_()
@@ -39,6 +39,10 @@ def route(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('GRACEX_BROWSER'),args=['--no-sandbox'])
     ctx=browser.new_context(viewport={'width':390,'height':780},is_mobile=True,has_touch=True)
+    saved=[dict(id='legacy-case-1',symbol='EURUSD',assetClass='Forex',interval='5m',side='LONG',status='CLOSED',automatic=True,entry=1.1,stop=1.09,target=1.12,initialStop=1.09,initialRisk=.01,exit=1.12,exitReason='TAKE PROFIT',pnlR=2,pnlPct=1,openedAt='2026-11-01T00:00:00Z',closedAt='2026-11-01T00:05:00Z'), {'id':'unreadable-old-record'}]
+    import json
+    key='gracex.private.live.v1.paperTrades.v1'
+    ctx.add_init_script("if (!localStorage.getItem("+json.dumps(key)+")) localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(saved))+");")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
@@ -49,6 +53,8 @@ with sync_playwright() as pw:
     if done.count(): done.first.click()
     expect(page.get_by_role('heading',name='Latest Signals')).to_be_visible()
     expect(page.locator('.rail-label')).to_have_text(['Signals','History','Practice'])
+    expect(page.locator('#gx10-spotlight svg')).to_be_visible()
+    expect(page.locator('#gx10-spotlight')).to_contain_text('Latest confirmed signal')
     expect(page.locator('#gx9-feed button')).to_have_count(1)
     expect(page.locator('#gx9-feed button').first).to_contain_text('ETHUSD')
     expect(page.locator('#gx9-feed .gx9-line').first).to_have_css('display','flex')
@@ -61,6 +67,12 @@ with sync_playwright() as pw:
     page.locator('#gx9-detail button[data-gx-close]').tap()
     page.get_by_role('link',name='History',exact=True).tap()
     expect(page.locator('#gx9-history button')).to_contain_text('Entry window expired.')
+    page.get_by_role('button',name='Older trades on this device').tap()
+    expect(page.locator('#gx-trades-sheet')).to_be_visible()
+    expect(page.locator('#journal-list')).to_contain_text('EURUSD')
+    expect(page.locator('#journal-list')).to_contain_text('original data was left untouched')
+    assert json.loads(page.evaluate('(key)=>localStorage.getItem(key)',key))==saved
+    page.locator('#gx-trades-sheet [data-gx-close]').tap()
     page.get_by_role('link',name='Practice',exact=True).tap()
     expect(page.get_by_role('heading',name='Practice',exact=True)).to_be_visible()
     page.locator('.rail').get_by_role('link',name='Signals',exact=True).tap()
@@ -90,6 +102,9 @@ with sync_playwright() as pw:
     state['signals']=[]
     page.goto(addr+'/index.html')
     expect(page.locator('#gx9-feed')).to_contain_text('No confirmed signals yet.')
+    expect(page.locator('#gx10-spotlight')).to_contain_text('SOLUSD')
+    expect(page.locator('#gx10-spotlight')).to_contain_text('123.45')
+    expect(page.locator('#gx10-spotlight svg')).to_be_visible()
     state['scan']='feed_error'
     page.goto(addr+'/index.html')
     expect(page.locator('#gx9-scan')).to_contain_text('couldn’t verify')

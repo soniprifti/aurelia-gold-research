@@ -16,3 +16,8 @@
 .market-picker-content:has(.gx9-market-results:not([hidden])) :is(.picker-instrument,.picker-category,.picker-favorites,.picker-universe){display:none}
 
 .gx9-meta{margin:8px 0 12px}.gx9-meta .gx9-status{margin:3px 0}.gx9-meta #gx9-coverage{font-size:.76rem}
+.gx10-spotlight{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:12px;margin:0 0 12px;display:grid;gap:5px;color:var(--ink)}
+.gx10-spotlight[hidden]{display:none}.gx10-spotlight .gx10-posture{color:var(--mint);font-size:.8rem;font-weight:700}.gx10-ticker{font-size:1.28rem}.gx10-spotlight .gx9-line>strong:last-child{font-size:1.18rem}
+.gx10-spotlight p,.gx10-spotlight small,.gx10-spotlight figcaption,.gx10-device-history small{color:var(--muted);font-size:.82rem;margin:0}
+.gx10-spotlight figure{margin:0}.gx10-spotlight svg{display:block;width:100%;height:clamp(102px,19dvh,180px);background:#11221d;border-radius:8px;margin-top:4px}
+.gx10-spotlight button{justify-self:start;min-height:40px}.gx10-device-history{display:grid;gap:4px;margin:8px 0 12px}

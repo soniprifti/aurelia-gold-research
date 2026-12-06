@@ -26,7 +26,7 @@ test('near-trigger heads-up, then one confirmation on a new close, private opt-i
  assert.equal(sends.length,1);assert.equal(sends[0].s,a.endpoint);assert.match(sends[0].p.title,/Potential .* SELL/);assert.match(sends[0].p.body,/Watching 100.*Stop 104.*Target 92/);
  assert.equal((await centralStatus(DB,now)).signals.length,0);
  const watchId=sends[0].p.signalId,req=id=>new Request('https://gracex.soniprifti77.workers.dev/api/robot/signal/'+id);
- const watch=await (await api(req(watchId),env)).json();assert.equal(watch.stage,'watch');assert.equal(watch.symbol,'BTCUSD');assert.equal(watch.candles,undefined);
+ const watch=await (await api(req(watchId),env)).json();assert.equal(watch.stage,'watch');assert.equal(watch.symbol,'BTCUSD');assert.deepEqual(watch.candles,[]);
  now=base+step+1000;barTime=base;
  response={side:'short',plan:levels,confirmation:{reason:'Closed below prior low.',checks:[{interval:'5m',aligned:true}]}};
  await scan();await scan();
@@ -76,5 +76,19 @@ test('scanner reserves a follow-up slot for a watched market instead of an unsca
  await runCentral(env,options(now));
  await runCentral(env,options(now+60000));
  assert.deepEqual(seen,['ETHUSD','BTCUSD']);
+ sql.close();
+});
+
+test('first market visit publishes a real chart and can confirm only a genuinely fresh close',async()=>{
+ const {DB,env,sql}=fixture(),now=Date.now(),plan={entry:102,stop:99,target:108,risk:3};
+ const c=[{time:now-600000,open:100,high:103,low:99,close:101},{time:now-315000,open:101,high:104,low:100,close:103}];
+ const fixtureResult={state:'ready',side:'long',plan,confirmation:{reason:'All checks confirmed.'},quote:{bid:102,ask:104},bars:c};
+ await runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({...fixtureResult,barTime:now- 510000})});
+ let s=await centralStatus(DB,now);
+ assert.equal(s.signals.length,0);assert.equal(s.preview.symbol,'BTCUSD');assert.equal(s.preview.price,103);assert.equal(s.preview.candles.length,2);
+ const other=[['ETHUSD','kraken','ETHUSD']];
+ await runCentral(env,{now:now+60000,catalog:async()=>other,analyze:async()=>({...fixtureResult,barTime:now+60000-315000})});
+ s=await centralStatus(DB,now+60000);
+ assert.equal(s.preview.symbol,'ETHUSD');assert.equal(s.signals[0].symbol,'ETHUSD');
  sql.close();
 });
