@@ -70,3 +70,31 @@ test("unrelated origin data is not touched", () => {
   assert.equal(s.getItem("another.app"), "keep");
   assert.equal(s.getItem("aurelia.unknown"), "keep");
 });
+
+import { storageKey, activateStorageMigration, NAMESPACE_MARKER } from "./gracex-storage.mjs";
+
+test("legacy namespace remains the default until explicit activation", () => {
+  const s = fixture({ "aurelia.killSwitch.v1": "true" });
+  assert.equal(storageKey("killSwitch.v1", s), "aurelia.killSwitch.v1");
+  assert.equal(activateStorageMigration(s).ok, true);
+  assert.equal(storageKey("killSwitch.v1", s), "gracex.killSwitch.v1");
+  assert.equal(s.getItem("gracex.killSwitch.v1"), "true");
+  assert.equal(s.getItem("aurelia.killSwitch.v1"), "true");
+  assert.equal(activateStorageMigration(s).alreadyActive, true);
+});
+
+test("conflicting values cannot activate namespace", () => {
+  const s = fixture({ "aurelia.killSwitch.v1": "true", "gracex.killSwitch.v1": "false" });
+  assert.equal(activateStorageMigration(s).ok, false);
+  assert.equal(s.getItem(NAMESPACE_MARKER), null);
+  assert.equal(storageKey("killSwitch.v1", s), "aurelia.killSwitch.v1");
+});
+
+test("marker write failure does not switch namespace", () => {
+  const s = fixture({ "aurelia.paperTrades.v1": "[]" });
+  const set = s.setItem;
+  s.setItem = (k,v) => { if (k === NAMESPACE_MARKER) throw Error("blocked"); set(k,v); };
+  assert.equal(activateStorageMigration(s).ok, false);
+  assert.equal(storageKey("paperTrades.v1", s), "aurelia.paperTrades.v1");
+  assert.equal(s.getItem("aurelia.paperTrades.v1"), "[]");
+});

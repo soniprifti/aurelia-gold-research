@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#090a0f">
   <meta name="description" content="GRACEX provides live crypto and forex signals, closed-candle analysis, historical replay, and a local paper journal.">
   <link rel="manifest" href="./manifest.json" type="application/manifest+json">
+  <link rel="icon" type="image/png" href="./icon-512.png">
   <link rel="apple-touch-icon" href="./icon-512.png">
-  <title>GRACEX | Crypto Manager</title>
+  <title>GRACEX | Market Intelligence</title>
   <style>
     :root{color-scheme:dark;--bg:#070a0e;--panel:#0d1319;--panel2:#101920;--line:#202c34;--ink:#eef4f2;--muted:#87959d;--soft:#b2c0c2;--mint:#72f2c1;--gold:#e8bb70;--red:#ff867c;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--sans:"Space Grotesk",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 76% -10%,#16332f 0,transparent 32%),radial-gradient(ellipse at 4% 28%,#12202c 0,transparent 30%),var(--bg);color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh}
@@ -308,7 +309,7 @@
     </header>
     <main>
       <section class="app-page is-active" id="home-page" data-page="home" aria-labelledby="home-title">
-        <header class="home-top"><div class="home-status">Paper only · no broker connection</div><h1 id="home-title">Crypto Manager</h1></header>
+        <header class="home-top"><div class="home-status">Paper only · no broker connection</div><h1 id="home-title">GRACEX</h1></header>
         <a class="live-home-card" href="#trade" data-page="trade" aria-label="Open Trade screen">
           <div class="home-card-top"><span id="home-market-label">Loading selected market</span><strong>Trade ›</strong></div>
           <strong class="home-price" id="home-price">—</strong>
@@ -361,6 +362,7 @@
         <div class="journal-stats" aria-label="Saved paper-trade results"><article><span>Saved closed trades</span><strong id="journal-closed">0</strong></article><article><span>Saved wins</span><strong id="journal-wins">0</strong></article><article><span>Saved breakeven</span><strong id="journal-breakeven">0</strong></article><article><span>Saved losses</span><strong id="journal-losses">0</strong></article><article><span>Win rate (W / (W + L))</span><strong id="journal-rate">—</strong></article><article><span>Simple return sum</span><strong id="journal-pnl">0.00%</strong></article></div>
         <div class="equity-wrap" aria-label="Cumulative saved paper results in R"><div class="micro-label">Saved paper equity · R</div><svg id="journal-equity" viewBox="0 0 320 82" role="img" aria-label="Cumulative closed paper results"><path id="journal-equity-path" d=""></path></svg><p class="scan-note" id="journal-equity-note">No closed paper results yet.</p></div>
         <section class="robot-performance" id="robot-performance" aria-labelledby="robot-performance-title"><header class="robot-performance-head"><h3 id="robot-performance-title">Automatic paper results</h3><span>Manual entries, manual closes, and kill-switch exits excluded</span></header><div class="journal-stats robot-stats" aria-label="Automatic paper-trade performance"><article><span>System exits</span><strong id="robot-closed">0</strong></article><article><span>Robot open</span><strong id="robot-open">0</strong></article><article><span>Manual / kill exits</span><strong id="robot-manual-closed">0</strong></article><article><span>Wins</span><strong id="robot-wins">0</strong></article><article><span>Breakeven</span><strong id="robot-breakeven">0</strong></article><article><span>Losses</span><strong id="robot-losses">0</strong></article><article><span>Win rate (W / (W + L))</span><strong id="robot-rate">—</strong></article><article><span>Average result</span><strong id="robot-average-r">—</strong></article><article><span>Profit factor</span><strong id="robot-profit-factor">—</strong></article><article><span>Max drawdown</span><strong id="robot-drawdown">0.00R</strong></article></div><p class="robot-note" id="robot-note">Only automatic stop/target exits count toward robot performance; manual and kill-switch exits are reported separately.</p></section>
+        <section class="robot-performance" aria-labelledby="gracex-insight-title"><header class="robot-performance-head"><h3 id="gracex-insight-title">GRACEX performance review</h3><span>Local analysis · no external AI calls</span></header><p class="scan-note" id="gracex-insight-summary">Waiting for paper journal data. No live trading instructions.</p></section>
         <div class="journal-list-head"><span>Saved paper trades</span><span id="journal-open-count">0 open positions</span></div>
         <div class="journal-list" id="journal-list"><div class="journal-empty">No paper trades yet. Analyze an instrument, then choose “Log paper trade” to start a local practice record.</div></div>
         <p class="journal-footnote">Results are simulated from feed quotes and levels at entry. The return is a simple sum of each trade’s percentage, not an account return; commissions and slippage are excluded. Outcomes update while this page is open and quote polling can miss brief level touches.</p>
@@ -408,7 +410,7 @@
     try{btcEndpoint.value=localStorage.getItem("aurelia.goldsky.endpoint")||"";}catch{}
     window.loadBtcStatus=async()=>{};
   </script>
-  <script type="module" src="./app-shell.mjs?v=journal-d1-v1"></script>
-  <script type="module" src="./market-desk.mjs?v=market-structure-v1"></script>
+  <script type="module" src="./app-shell.mjs?v=gracex-review-v1"></script>
+  <script type="module" src="./market-desk.mjs?v=gracex-review-v1"></script>
 </body>
 </html>

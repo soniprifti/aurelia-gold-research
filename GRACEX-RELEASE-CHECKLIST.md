@@ -1,23 +1,23 @@
-# GRACEX release gates — draft only
+# GRACEX release candidate — review only
 
-Do not merge, deploy, incur costs, or touch live trading systems without further explicit owner approval. This document is not a release authorization.
+**Do not merge, deploy, incur costs, or alter live trading without separate explicit release approval.**
 
-## Verified work
-- Mobile manifest and fallback notification text: prior offline service-worker suite, 4/4 passed.
-- Dashboard and engine display strings: 39 replacements, Git tree scope checked; runtime regression outstanding.
-- Browser storage migration utility: 13 discovered keys, eight offline fixture tests passed. Exact tested source and test Git hashes verified before commit. Utility is intentionally not invoked by the running application.
-- Original image assets inspected: historical results chart contains no old brand; original mobile icon is an A. Editable GX SVG candidate is included. PNG replacement remains blocked by checksum mismatch; current app icon is not replaced.
+## Verified offline
+- 93/93 Node tests pass with external fetch/socket calls blocked; 84/84 tests passed on the uploaded draft baseline. The candidate adds three storage-cutover tests and six local insights tests.
+- 31/31 additional fixture/static checks pass, including four SQL migrations, preservation of an existing subscription, journal identity separation, duplicate protection, rollback, SQLite integrity, JavaScript syntax, unchanged history and service configuration, and valid 512×512 PNG.
+- GRACEX engine, active imports, same-page event and window bridge identifiers, dashboard copy, mobile manifest, favicon and icon are rebranded. Existing cache/wire identifiers, notification event tags, disabled connector, old module shim, browser key fallback, historic classifications and current infrastructure names are deliberately retained for compatibility.
+- Browser cutover is explicit, never automatically invoked; original values are preserved and conflicts stop activation. All legacy writers must be quiesced before changing namespaces. Confirm storage availability and check all tabs on actual devices.
+- Local performance review uses aggregate-only paper data, no network, no provider credentials, and no order/risk-control interface. Future AI adapter input is prepared, not connected. Synthetic 5,000-entry journal: 30 runs, median 2.84 ms, p95 3.61 ms, max 4.65 ms. Not a browser or live benchmark.
+- Historical results JSON, PNG, backtest script, SQL migrations and live Worker config remain byte-for-byte unchanged.
 
-## Required before approval
-- [ ] Run the complete Node test baseline and candidate suites from pinned commits, offline with external network and production credentials disabled. Compare actual pass/fail output. Expected commands include node --test *.test.mjs (inspect network dependencies first).
-- [ ] Verify desktop and mobile layouts, navigation, kill switch, signal mode, journal, worker and PWA lifecycle with synthetic inputs.
-- [ ] Replace PNG icon with checksum-verified GX raster and test maskable / Apple touch / notification icons. Keep historical results intact.
-- [ ] Inventory legacy engine module path, exports, feedback function, app events and window bridge functions. Migrate together with cache compatibility and a tested rollback, not as a blind text replacement.
-- [ ] Test storage copy against all 13 old keys with controlled old-tab shutdown; resolve conflicts without selecting a risk or journal value automatically; verify journal identity and data. Switch all consumers atomically after migration succeeds. Do not delete originals until separate cleanup approval and retention/rollback checks. Do not expose stored tokens or journal content.
-- [ ] Verify notification tag/deduplication, old/new page and worker protocol compatibility, and existing subscription identity. Preserve in-flight event IDs. Test stale tabs and cached bundles.
-- [ ] Prepare coordinated infrastructure change: existing Pages path, Cloudflare worker address, D1 binding/database identity, VAPID subject and allowed origin, workflow filters and release ordering. Do not rename/provision remotely or change secrets. Repository and Cloudflare admin capability and external dependencies still require verification.
-- [ ] Audit all tracked files and built output again; distinguish visible brand, compatibility identifiers, historical data and Git history. Document explicit retirement gates for each legacy reference.
-- [ ] Verify identical signal/risk/backtest behavior before considering AI features. Any AI integration must be analysis-only with mock responses, not live execution or paid calls; obtain further approval before enabling an external API.
+## Unresolved / release gates
+- Full interactive browser/PWA test blocked by browser administrator policy when loading the local site. Static preview is actual markup with scripts disabled, not proof of working navigation or chart behavior.
+- Verify stale tabs/cached assets, service worker update, notifications and deduplication on real devices; existing protocol/tag retained until compatibility is established.
+- Database tests use local SQLite and mocked Worker endpoints only; no D1 data or live journal was accessed. Backup and verify actual D1 before a cutover. Do not remove legacy keys or historical data yet.
+- Security review is preliminary, not a penetration test. The legacy Worker accepts subscription endpoint identity as a fallback for journal access; validate ownership proof, token binding, rate limiting and request limits before relying on it. CORS is not authentication. Do not change authorization blindly without client compatibility tests. Audit secrets in an authorized environment; do not expose values.
+- Complete external dependency inventory and confirm Pages base path, Worker/D1 identity, VAPID subject, GitHub workflow triggers and deployment/rollback ordering. Current service configuration is unchanged. Renaming public endpoints requires a separately approved coordinated cutover.
+- Finish full browser and accessibility/performance tests, provider security/evaluation and explicit cost budget if any future external AI is enabled. Use server-side credentials only; no provider key in browser code.
+- Candidate ZIP is the authoritative local package until GitHub blob hashes and draft branch contents match it. Never treat partially synchronized commits as the full candidate.
 
-## Release decision
-NOT READY TO MERGE. The main branch deploy workflow can apply remote D1 migrations and deploy the push worker. Full regression and external integration checks have not run. Offline runner cannot clone the repo because GitHub DNS/network is unavailable in that environment. Use a complete checksum-verifiable source archive for offline execution; do not run deployment workflows to substitute for tests.
+## Decision
+NOT READY FOR PRODUCTION RELEASE. The main-branch workflow can deploy the Worker and apply remote migrations, so merging is a deployment-sensitive action. Keep PR in draft and verify all gates first.

@@ -1,4 +1,4 @@
-import { AURELIA, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./aurelia.mjs";
+import { GRACEX, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./gracex.mjs";
 
 const ALLOWED_INTERVALS = new Set(["1m", "5m", "15m", "1h", "4h"]);
 const STOP_EXIT_REASONS = new Set(["STOP LOSS", "BREAKEVEN STOP", "TRAILING STOP"]);
@@ -93,7 +93,7 @@ async function encryptWebPushPayload(subscription, payload) {
 
 function normalizedConfig(value = {}) {
   const interval = ALLOWED_INTERVALS.has(value.interval) ? value.interval : "15m";
-  const model = AURELIA.modelFor(interval, validModel(value.model) ? value.model : {});
+  const model = GRACEX.modelFor(interval, validModel(value.model) ? value.model : {});
   const side = ["long", "short"].includes(value.currentSide) ? value.currentSide : "none";
   const lastBarTime = Number(value.lastBarTime);
   const killSwitch = value.killSwitch === true;
@@ -344,7 +344,7 @@ export function dailyPaperLossPaused(state, now = Date.now()) {
       status: "CLOSED", closedAt: new Date(Number(event.time)).toISOString(), pnlR: Number(event.pnlR) || 0,
       riskPercentAtEntry: Number(event.riskPercentAtEntry) || Number(state?.riskPercent) || 0.5,
     }));
-  return AURELIA.dailyLossGuard(trades, Number(state?.dailyLossLimitPct) || 2, now).paused;
+  return GRACEX.dailyLossGuard(trades, Number(state?.dailyLossLimitPct) || 2, now).paused;
 }
 
 function positionSourceId(position, symbol, interval) {
@@ -358,7 +358,7 @@ function flattenAtQuote(position, symbol, interval, quote, now = Date.now()) {
   const exit = Number(side === "long" ? quote.bid || quote.mid : quote.ask || quote.mid);
   if (![entry, risk, exit].every(Number.isFinite) || entry <= 0 || risk <= 0 || exit <= 0) return null;
   const sourceId = positionSourceId(position, symbol, interval);
-  const result = AURELIA.paperPnl({ ...position, side, entry, initialRisk: risk }, exit);
+  const result = GRACEX.paperPnl({ ...position, side, entry, initialRisk: risk }, exit);
   return {
     type: "KILL_SWITCH", side, cursorTime: now, time: now, symbol, interval,
     title: `${symbol} paper position flattened`,
@@ -541,12 +541,12 @@ function cachedBars(cache, symbol, interval) {
 }
 
 function quoteIsFresh(quote) {
-  return AURELIA.quoteIsFresh(quote);
+  return GRACEX.quoteIsFresh(quote);
 }
 
 export function unifiedSignalSide(rows, mode = "trend", selectedInterval = "5m") {
   const selected = rows?.find(row => row.interval === selectedInterval);
-  return AURELIA.combineTimeframes(rows, {
+  return GRACEX.combineTimeframes(rows, {
     mode, selectedInterval,
     analysis: { signalSide: selected?.signalSide, watchSide: selected?.watchSide },
     quoteFresh: true,
@@ -556,7 +556,7 @@ export function unifiedSignalSide(rows, mode = "trend", selectedInterval = "5m")
 export function canRunAutomaticEntry({ enabled, direction, killSwitch = false, dailyLossPaused = false, oneBar, quoteFresh, consensusSide, candidateSide, pendingSide }) {
   const allowedSide = ["long", "short"].includes(consensusSide)
     && (pendingSide ? pendingSide === consensusSide : candidateSide === consensusSide);
-  return allowedSide && AURELIA.canEnter({
+  return allowedSide && GRACEX.canEnter({
     enabled: enabled === true && killSwitch !== true, direction, signalSide: consensusSide,
     barTime: oneBar === true ? Date.now() : Number.NaN, quoteFresh, dailyLossPaused,
   });
@@ -580,8 +580,8 @@ async function unifiedSnapshot(symbol, mode, selectedInterval, model, barCache) 
       const [base, higher] = await Promise.all([
         cachedBars(barCache, symbol, interval), cachedBars(barCache, symbol, higherInterval),
       ]);
-      const intervalModel = AURELIA.modelFor(interval, interval === selectedInterval ? model : TIMEFRAME_PROFILES[interval]);
-      const setup = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
+      const intervalModel = GRACEX.modelFor(interval, interval === selectedInterval ? model : TIMEFRAME_PROFILES[interval]);
+      const setup = GRACEX.inspect(base, higher, intervalModel, interval, higherInterval);
       const bars = closedBarRows(base, interval);
       const last = bars.at(-1);
       const fresh = Boolean(last && Date.now() - last.closeTime <= 2 * intervalMs(interval));
@@ -619,8 +619,8 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
     cachedBars(barCache, first.symbol, interval), cachedBars(barCache, first.symbol, higherInterval),
   ]);
   const model = JSON.parse(first.model_json);
-   const intervalModel = AURELIA.modelFor(interval, model);
-   const readout = AURELIA.inspect(base, higher, intervalModel, interval, higherInterval);
+   const intervalModel = GRACEX.modelFor(interval, model);
+   const readout = GRACEX.inspect(base, higher, intervalModel, interval, higherInterval);
   if (!readout) return;
   const barTime = readout.lastClosedBar.time;
   const autoRows = rows.filter(row => Number(row.auto_paper_enabled) === 1 && row.direction === "auto");
@@ -629,7 +629,7 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
 
   for (const row of rows) {
     const config = JSON.parse(row.model_json);
-     const latest = AURELIA.inspect(base, higher, config, interval, higherInterval);
+     const latest = GRACEX.inspect(base, higher, config, interval, higherInterval);
     if (!latest) continue;
     const side = row.mode === "trend" ? latest.watchSide : latest.signalSide;
     const isNewBar = Number.isFinite(Number(barTime)) && Number(barTime) > Number(row.last_bar_time || 0);
@@ -662,7 +662,7 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
         pendingSide: state.pending?.side,
       });
       const browserPositions = state.positions.filter(position => position.source === "browser");
-       const replay = AURELIA.replay(base, higher, {
+       const replay = GRACEX.replay(base, higher, {
         interval, higherInterval, signalMode: row.mode, model: config,
         fromTime: cursor,
         initialPositions: state.positions,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import pushService, { canRunAutomaticEntry, createVapidJwt, dailyPaperLossPaused, encryptWebPushPayload, normalizedConfig, replayAlertEvents, unifiedSignalSide } from "./push-worker.mjs";
-import { DEFAULT_MODEL } from "./aurelia.mjs";
+import { DEFAULT_MODEL } from "./gracex.mjs";
 
 const encoder = new TextEncoder();
 const decode = value => Uint8Array.from(atob(value.replaceAll("-", "+").replaceAll("_", "/")

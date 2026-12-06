@@ -1,6 +1,7 @@
-const ALERT_KEY = "aurelia.signalAlerts.v1";
-const JOURNAL_TOKEN_KEY = "aurelia.paperJournalToken.v1";
-const JOURNAL_CURSOR_KEY = "aurelia.paperJournalCursor.v1";
+import { storageKey } from "./gracex-storage.mjs";
+const ALERT_KEY = storageKey("signalAlerts.v1");
+const JOURNAL_TOKEN_KEY = storageKey("paperJournalToken.v1");
+const JOURNAL_CURSOR_KEY = storageKey("paperJournalCursor.v1");
 const PUSH_API_URL = "https://aurelia-push.soniprifti77.workers.dev";
 const installButton = document.getElementById("install-app");
 const alertsButton = document.getElementById("signal-alerts");
@@ -31,7 +32,7 @@ try { journalSyncCursor = localStorage.getItem(JOURNAL_CURSOR_KEY) || ""; } catc
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
     && "Notification" in window && Notification.permission === "granted";
-  signalModeSelect.value = localStorage.getItem("aurelia.signalMode.v1") === "strict" ? "strict" : "trend";
+  signalModeSelect.value = localStorage.getItem(storageKey("signalMode.v1")) === "strict" ? "strict" : "trend";
 } catch { if (signalModeSelect) signalModeSelect.value = "trend"; }
 
 function renderAlerts() {
@@ -147,7 +148,7 @@ async function loadServerPushState(subscription = null) {
       journalSyncCursor = state.journalCursor;
       try { localStorage.setItem(JOURNAL_CURSOR_KEY, journalSyncCursor); } catch {}
     }
-    window.dispatchEvent(new CustomEvent("aurelia:push-state", { detail: state }));
+    window.dispatchEvent(new CustomEvent("gracex:push-state", { detail: state }));
   } catch {} finally { pushStateBusy = false; }
 }
 
@@ -193,13 +194,13 @@ function queueServerJournal(detail = {}) {
   });
 }
 
-window.aureliaSyncJournal = trades => queueServerJournal({ trades: Array.isArray(trades) ? trades : [] });
-window.aureliaLoadJournal = async () => {
+window.gracexSyncJournal = trades => queueServerJournal({ trades: Array.isArray(trades) ? trades : [] });
+window.gracexLoadJournal = async () => {
   const registration = await registrationPromise;
   const subscription = alertsEnabled ? await registration?.pushManager?.getSubscription() : null;
   return loadServerPushState(subscription);
 };
-window.addEventListener("aurelia:journal-save", event => {
+window.addEventListener("gracex:journal-save", event => {
   void queueServerJournal(event.detail || {});
 });
 
@@ -228,7 +229,7 @@ async function updateServerPushConfig(config) {
   return pushSyncPromise;
 }
 
-window.aureliaSyncPushConfig = async config => {
+window.gracexSyncPushConfig = async config => {
   currentSignalConfig = config || currentSignalConfig;
   return updateServerPushConfig(currentSignalConfig);
 };
@@ -322,7 +323,7 @@ notificationToggle?.addEventListener("click", async () => {
     alertsEnabled = true;
     pushError = "";
     try { localStorage.setItem(ALERT_KEY, "true"); } catch {}
-    window.dispatchEvent(new CustomEvent("aurelia:alerts-enabled"));
+    window.dispatchEvent(new CustomEvent("gracex:alerts-enabled"));
   } catch (error) {
     pushError = error instanceof TypeError ? "Could not reach the background push service. Check your connection and try again." : error.message;
   } finally {
@@ -352,23 +353,23 @@ async function showSignalNotification(detail = {}) {
   } catch { return false; }
 }
 
-window.addEventListener("aurelia:signal", event => {
+window.addEventListener("gracex:signal", event => {
   void showSignalNotification(event.detail || {});
 });
 
 navigator.serviceWorker?.addEventListener("message", event => {
-  if (event.data?.type !== "AURELIA_PUSH") return;
+  if (!["GRACEX_PUSH", "AURELIA_PUSH"].includes(event.data?.type)) return;
   void showSignalNotification(event.data.payload || {}).then(handled => {
     event.ports?.[0]?.postMessage({ handled });
   });
 });
 
 signalModeSelect?.addEventListener("change", () => {
-  try { localStorage.setItem("aurelia.signalMode.v1", signalModeSelect.value); } catch {}
-  window.dispatchEvent(new CustomEvent("aurelia:signal-mode-change", { detail: { mode: signalModeSelect.value } }));
+  try { localStorage.setItem(storageKey("signalMode.v1"), signalModeSelect.value); } catch {}
+  window.dispatchEvent(new CustomEvent("gracex:signal-mode-change", { detail: { mode: signalModeSelect.value } }));
 });
 
-window.addEventListener("aurelia:push-config", event => {
+window.addEventListener("gracex:push-config", event => {
   currentSignalConfig = event.detail || null;
   if (!currentSignalConfig) return;
   const signature = JSON.stringify({ ...currentSignalConfig, currentSide: undefined, lastBarTime: undefined });
@@ -431,7 +432,7 @@ function activatePage(value, { updateHistory = false, scroll = true } = {}) {
   document.title = `GRACEX | ${pageTitles.get(pageName)}`;
   if (updateHistory && location.hash !== `#${pageName}`) history.pushState(null, "", `#${pageName}`);
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
-  window.dispatchEvent(new CustomEvent("aurelia:page-change", { detail: { page: pageName } }));
+  window.dispatchEvent(new CustomEvent("gracex:page-change", { detail: { page: pageName } }));
   if (pageName === "trade") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   return true;
 }
@@ -442,10 +443,10 @@ document.addEventListener("click", event => {
   event.preventDefault();
   activatePage(link.dataset.page, { updateHistory: true });
 });
-window.addEventListener("aurelia:navigate", event => activatePage(event.detail?.page, { updateHistory: true }));
+window.addEventListener("gracex:navigate", event => activatePage(event.detail?.page, { updateHistory: true }));
 window.addEventListener("popstate", () => activatePage(location.hash, { scroll: true }));
 activatePage(location.hash || "home", { scroll: false });
 
 renderAlerts();
-window.dispatchEvent(new Event("aurelia:journal-client-ready"));
+window.dispatchEvent(new Event("gracex:journal-client-ready"));
 void syncBackgroundState();

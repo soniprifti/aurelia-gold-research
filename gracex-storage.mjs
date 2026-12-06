@@ -52,3 +52,28 @@ export function stageStorageMigration(storage) {
     return { ok: false, reason: "copy-failed", rollbackComplete };
   }
 }
+
+// Controlled cutover only after all legacy tabs/workers are quiesced. The
+// default remains the existing namespace, so preparing the release is safe.
+export const NAMESPACE_MARKER = "gracex.storageNamespace.v1";
+export function storageKey(suffix, storage) {
+  if (!STORAGE_SUFFIXES.includes(suffix)) throw Error("Unknown storage key");
+  let current = false;
+  try { current = (storage ?? globalThis.localStorage)?.getItem(NAMESPACE_MARKER) === "gracex"; } catch {}
+  return `${current ? "gracex" : "aurelia"}.${suffix}`;
+}
+
+// This is never called by the application. The release operator invokes it
+// once in a controlled browser maintenance window, then reloads every tab.
+export function activateStorageMigration(storage) {
+  try {
+    if (storage.getItem(NAMESPACE_MARKER) === "gracex") return { ok: true, alreadyActive: true };
+    const staged = stageStorageMigration(storage);
+    if (!staged.ok) return staged;
+    storage.setItem(NAMESPACE_MARKER, "gracex");
+    if (storage.getItem(NAMESPACE_MARKER) !== "gracex") throw Error("marker verification failed");
+    return { ok: true, copied: staged.copied };
+  } catch {
+    return { ok: false, reason: "activation-failed", inspectMarker: true };
+  }
+}
