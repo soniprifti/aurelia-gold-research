@@ -1,3 +1,4 @@
+import {runCentral,centralStatus,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
 import {runMonitor,monitorStatus,supported} from './monitor.mjs';
 import {validSubscription,deliver,PushDeliveryError} from './webpush.mjs';
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -37,9 +38,47 @@ async function boundedJson(req){
 const readyBinding=env=>Boolean(env.DB&&typeof env.DB.prepare==='function');
 export async function api(req,env,send=deliver){
  const path=new URL(req.url).pathname;
+ if(path==='/api/robot'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{return json(await centralStatus(env.DB))}catch{return json({error:'robot_status_unavailable'},503)}
+ }
+ if(path.startsWith('/api/v2/')){
+  if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{
+   const data=await boundedJson(req);
+   if(path==='/api/v2/control'){
+    if(!await authorized(req,env.OWNER_CODE))return json({error:'not_authorized'},401);
+    return json(await setEnabled(env.DB,data.enabled));
+   }
+   await initCentral(env.DB);
+   const token=req.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
+   const sub=data.subscription;
+   if(!validSubscription(sub))return json({error:'invalid_subscription'},400);
+   if(path==='/api/v2/enroll')return json(await enrollCentral(env.DB,sub,token,data.filter));
+   const row=await subscriber(env.DB,sub,token);
+   if(!row)return json({error:'not_registered'},401);
+   if(path==='/api/v2/remove'){
+    // Remove legacy owner registration only when the same endpoint was opted into v2.
+    const legacy=await env.DB.prepare('SELECT subscription FROM device WHERE id=1').first();
+    if(legacy){try{if(JSON.parse(legacy.subscription).endpoint===sub.endpoint)await env.DB.prepare('DELETE FROM device WHERE id=1 AND subscription=?').bind(legacy.subscription).run()}catch{}}
+    return json(await removeCentral(env.DB,sub,token));
+   }
+   if(path==='/api/v2/status')return json({ok:true,filter:row.filter});
+   if(path==='/api/v2/test'){
+    const now=Date.now();const claim=await env.DB.prepare("INSERT INTO alerts(tag,created_at,lease_until) VALUES(?,?,?) ON CONFLICT(tag) DO UPDATE SET created_at=excluded.created_at,lease_until=excluded.lease_until WHERE alerts.lease_until IS NULL OR alerts.lease_until<=?").bind('v2-test-'+row.id,now,now+60000,now).run();
+    if(claim.meta?.changes!==1)return json({error:'wait_one_minute'},429);
+    const res=await send(JSON.parse(row.subscription),{type:'gracex-signal-v1',title:'GRACEX · Test notification',body:'Your personal GRACEX alerts work. Test only.',tag:'gx8-test'},env);
+    return json(res.ok?{ok:true}:{error:'push_provider_rejected',providerStatus:res.status},res.ok?200:502);
+   }
+   return json({error:'not_found'},404);
+  }catch(e){const allowed=['invalid_registration','registration_conflict','invalid_filter','registration_limit_or_conflict','not_registered','invalid_setting'];return json({error:allowed.includes(e.message)?e.message:'request_failed'},400)}
+ }
+
  if(path==='/api/background-health'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
-  const credentials=await credentialsReady(env);let scans=[];if(readyBinding(env)){try{const device=await env.DB.prepare('SELECT watchlist,updated_at FROM device WHERE id=1').first();scans=await monitorStatus(env.DB,device);}catch{}}const monitoring=credentials&&scans.some(r=>r.recent);return json({databaseBinding:readyBinding(env),credentialsReady:credentials,monitoring,notifications:credentials&&scans.some(r=>r.recent&&r.delivery==='accepted'),enrollmentAvailable:true},readyBinding(env)?200:503);
+  const credentials=await credentialsReady(env);let scans=[];if(readyBinding(env)){try{const data=await centralStatus(env.DB);scans=(data.scans||[]).map(r=>({...r,recent:Date.now()-r.checked_at<180000}));}catch{}}const monitoring=credentials&&scans.some(r=>r.recent);return json({databaseBinding:readyBinding(env),credentialsReady:credentials,monitoring,notifications:credentials&&scans.some(r=>r.recent&&r.delivery==='accepted'),enrollmentAvailable:true},readyBinding(env)?200:503);
  }
  if(path==='/api/push-key'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
@@ -90,7 +129,7 @@ export async function api(req,env,send=deliver){
  }catch{return json({error:'request_failed'},400)}
 }
 export default {
- async scheduled(_event,env,ctx){ctx.waitUntil(runMonitor(env));},
+ async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));},
  async fetch(req,env){
   if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
   return env.ASSETS.fetch(req);
