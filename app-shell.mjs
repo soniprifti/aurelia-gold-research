@@ -1,4 +1,6 @@
 const ALERT_KEY = "aurelia.signalAlerts.v1";
+const JOURNAL_TOKEN_KEY = "aurelia.paperJournalToken.v1";
+const JOURNAL_CURSOR_KEY = "aurelia.paperJournalCursor.v1";
 const PUSH_API_URL = "https://aurelia-push.soniprifti77.workers.dev";
 const installButton = document.getElementById("install-app");
 const alertsButton = document.getElementById("signal-alerts");
@@ -20,6 +22,11 @@ let lastConfigSignature = "";
 let pushStateBusy = false;
 let backgroundAlertsDetached = false;
 let pushSyncPromise = null;
+let journalSyncPromise = Promise.resolve();
+let journalSyncCursor = "";
+let journalRevision = 0;
+
+try { journalSyncCursor = localStorage.getItem(JOURNAL_CURSOR_KEY) || ""; } catch {}
 
 try {
   alertsEnabled = localStorage.getItem(ALERT_KEY) === "true"
@@ -77,6 +84,26 @@ function decodeApplicationServerKey(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
+function encodeBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+async function getJournalToken() {
+  try {
+    const saved = localStorage.getItem(JOURNAL_TOKEN_KEY);
+    if (/^[A-Za-z0-9_-]{43}$/.test(saved || "")) return saved;
+  } catch {}
+  const token = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  try {
+    localStorage.setItem(JOURNAL_TOKEN_KEY, token);
+    localStorage.removeItem(JOURNAL_CURSOR_KEY);
+    journalSyncCursor = "";
+  } catch {}
+  return token;
+}
+
 async function serverPushConfig() {
   const response = await fetch(`${PUSH_API_URL}/push/config`, { cache: "no-store", credentials: "omit" });
   const data = await response.json();
@@ -85,28 +112,96 @@ async function serverPushConfig() {
 }
 
 async function saveServerSubscription(subscription, config) {
+  const journalToken = await getJournalToken();
   const response = await fetch(`${PUSH_API_URL}/push/subscribe`, {
     method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-    body: JSON.stringify({ subscription: subscription.toJSON(), config }),
+    body: JSON.stringify({ subscription: subscription.toJSON(), journalToken, config }),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || `Could not save background alerts (${response.status}).`);
   return data;
 }
 
-async function loadServerPushState(subscription) {
+async function loadServerPushState(subscription = null) {
   if (pushStateBusy) return;
   pushStateBusy = true;
   try {
+    let revision;
+    do {
+      revision = journalRevision;
+      await journalSyncPromise.catch(() => null);
+    } while (revision !== journalRevision);
+    const journalToken = await getJournalToken();
     const response = await fetch(`${PUSH_API_URL}/push/state`, {
       method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-      body: JSON.stringify({ subscription: subscription.toJSON() }),
+      body: JSON.stringify({
+        journalToken,
+        ...(subscription ? { subscription: subscription.toJSON() } : {}),
+        ...(journalSyncCursor ? { since: journalSyncCursor } : {}),
+      }),
     });
     if (!response.ok) return;
     const state = await response.json();
+    if (revision !== journalRevision) return;
+    if (typeof state.journalCursor === "string" && state.journalCursor > journalSyncCursor) {
+      journalSyncCursor = state.journalCursor;
+      try { localStorage.setItem(JOURNAL_CURSOR_KEY, journalSyncCursor); } catch {}
+    }
     window.dispatchEvent(new CustomEvent("aurelia:push-state", { detail: state }));
   } catch {} finally { pushStateBusy = false; }
 }
+
+async function writeServerJournal({ trades = [], clear = false } = {}) {
+  const journalToken = await getJournalToken();
+  const write = async payload => {
+    const response = await fetch(`${PUSH_API_URL}/push/journal`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+      body: JSON.stringify({ journalToken, ...payload }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Could not save paper journal (${response.status}).`);
+    return data;
+  };
+  if (clear) {
+    const result = await write({ clear: true });
+    journalSyncCursor = "";
+    try { localStorage.removeItem(JOURNAL_CURSOR_KEY); } catch {}
+    return result;
+  }
+  let saved = 0;
+  for (let index = 0; index < trades.length; index += 100) {
+    const result = await write({ trades: trades.slice(index, index + 100) });
+    saved += Number(result.saved) || 0;
+  }
+  return { synced: true, saved };
+}
+
+function queueServerJournal(detail = {}) {
+  journalRevision++;
+  journalSyncPromise = journalSyncPromise.catch(() => null).then(() => writeServerJournal(detail));
+  return journalSyncPromise.then(result => {
+    if (result?.error) throw new Error(result.error);
+    if (pushError.startsWith("Paper journal backup failed")) {
+      pushError = "";
+      renderAlerts();
+    }
+    return result;
+  }).catch(error => {
+    pushError = `Paper journal backup failed; this browser copy is still saved. ${error.message}`;
+    renderAlerts();
+    return { error: pushError };
+  });
+}
+
+window.aureliaSyncJournal = trades => queueServerJournal({ trades: Array.isArray(trades) ? trades : [] });
+window.aureliaLoadJournal = async () => {
+  const registration = await registrationPromise;
+  const subscription = alertsEnabled ? await registration?.pushManager?.getSubscription() : null;
+  return loadServerPushState(subscription);
+};
+window.addEventListener("aurelia:journal-save", event => {
+  void queueServerJournal(event.detail || {});
+});
 
 async function syncServerSubscription(config) {
   const registration = await registrationPromise;
@@ -163,7 +258,6 @@ window.addEventListener("appinstalled", () => {
   installPrompt = null;
   installButton.textContent = "App installed";
 });
-
 installButton?.addEventListener("click", async () => {
   if (!installPrompt) {
     installHelp?.showModal();
@@ -310,10 +404,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function syncBackgroundState() {
-  if (!alertsEnabled) return;
   const registration = await registrationPromise;
-  const subscription = await registration?.pushManager?.getSubscription();
-  if (subscription) await loadServerPushState(subscription);
+  const subscription = alertsEnabled ? await registration?.pushManager?.getSubscription() : null;
+  await loadServerPushState(subscription);
 }
 
 setInterval(() => {
@@ -354,3 +447,5 @@ window.addEventListener("popstate", () => activatePage(location.hash, { scroll: 
 activatePage(location.hash || "home", { scroll: false });
 
 renderAlerts();
+window.dispatchEvent(new Event("aurelia:journal-client-ready"));
+void syncBackgroundState();
