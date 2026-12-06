@@ -1,9 +1,9 @@
 {
-  "index.html": "0b5dff6f026af95d1de47e15d95bdf43e689b193",
+  "index.html": "a0b389796a395bfcacff15845a032135c4b8a240",
   "gracex-sw.js": "31558d714e5b4dcd2c5a6dac25e3bb880a23274c",
   "manifest.json": "1b1ff20dcda579aa8c99ffa1a571d22596675eb3",
   "icon-512.png": "a622cbb2269d6fd69e4d1c197caeba15bb3e19f6",
   "push-config.json": "a71e64d117ffe43ccc1f0eb211a96521ea336c50",
-  "release.json": "2eb77c56119fae3a214f748834f7eb2a0cbee414",
+  "release.json": "08b0ebe14ece3a7e57c3f08a195c41db6cb59d76",
   "_headers": "3ca24d300b0bc3a822766e20566059d58dec3d41"
 }
