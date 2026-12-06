@@ -1,7 +1,9 @@
 import { AURELIA, DEFAULT_MODEL, HIGHER_INTERVAL, SCAN_INTERVALS, TIMEFRAME_PROFILES, validModel } from "./aurelia.mjs";
 
 const ALLOWED_INTERVALS = new Set(["1m", "5m", "15m", "1h", "4h"]);
+const STOP_EXIT_REASONS = new Set(["STOP LOSS", "BREAKEVEN STOP", "TRAILING STOP"]);
 const encoder = new TextEncoder();
+const JOURNAL_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 function bytesToBase64Url(bytes) {
   let binary = "";
@@ -146,6 +148,119 @@ function normalizedPositions(value) {
   }).filter(Boolean);
 }
 
+function journalIsoTime(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const numeric = Number(value), time = Number.isFinite(numeric) ? numeric : Date.parse(value);
+  return Number.isFinite(time) && time > 0 ? new Date(time).toISOString() : "";
+}
+
+function normalizedJournalTrade(row) {
+  const id = String(row?.id || row?.sourceId || "").slice(0, 120);
+  const symbol = String(row?.symbol || "").toUpperCase();
+  const interval = String(row?.interval || "");
+  const side = String(row?.side || "").toUpperCase();
+  const status = String(row?.status || "").toUpperCase();
+  const entry = Number(row?.entry), stop = Number(row?.initialStop ?? row?.stop);
+  const target = Number(row?.target), risk = Number(row?.initialRisk ?? row?.risk) || Math.abs(entry - stop);
+  const openedAt = journalIsoTime(row?.openedAt), closedAt = journalIsoTime(row?.closedAt) || null;
+  const updatedAt = journalIsoTime(row?.updatedAt) || closedAt || openedAt;
+  const optionalNumber = value => value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+  if (!id || !/^[A-Z0-9]{5,20}$/.test(symbol) || !ALLOWED_INTERVALS.has(interval)
+    || !["LONG", "SHORT"].includes(side) || !["OPEN", "CLOSED"].includes(status)
+    || ![entry, stop, target, risk].every(Number.isFinite) || [entry, stop, target, risk].some(value => value <= 0)
+    || !openedAt || !updatedAt || status === "CLOSED" && (!closedAt || !Number.isFinite(Number(row?.exit)))) return null;
+  const context = row?.marketContext && typeof row.marketContext === "object" ? {
+    interval: String(row.marketContext.interval || "").slice(0, 4),
+    volatilityAtrPct: optionalNumber(row.marketContext.volatilityAtrPct),
+    trendStrength: optionalNumber(row.marketContext.trendStrength),
+    bias: ["bullish", "bearish"].includes(row.marketContext.bias) ? row.marketContext.bias : "neutral",
+  } : null;
+  const source = row?.quoteSource && typeof row.quoteSource === "object" ? {
+    provider: String(row.quoteSource.provider || "").slice(0, 40),
+    symbol: String(row.quoteSource.symbol || "").slice(0, 40),
+  } : null;
+  return {
+    id, symbol, description: String(row.description || symbol).slice(0, 120),
+    assetClass: ["Crypto", "Forex"].includes(row.assetClass) ? row.assetClass : "Crypto", quoteSource: source,
+    side, entry, stop, initialStop: stop, target, risk, initialRisk: risk,
+    atrAtEntry: optionalNumber(row.atrAtEntry), stopAtrMultiple: optionalNumber(row.stopAtrMultiple),
+    bestPrice: optionalNumber(row.bestPrice) || entry,
+    stopStage: ["INITIAL", "BREAK EVEN", "TRAILING"].includes(row.stopStage) ? row.stopStage : "INITIAL",
+    interval, signalId: String(row.signalId || "").slice(0, 180), signalType: String(row.signalType || "").slice(0, 100),
+    automatic: row.automatic === true, marketContext: context,
+    learningKey: String(row.learningKey || "").slice(0, 200),
+    learningParams: validModel(row.learningParams) ? row.learningParams : null,
+    accountSizeAtEntry: optionalNumber(row.accountSizeAtEntry), riskPercentAtEntry: optionalNumber(row.riskPercentAtEntry),
+    riskAmount: optionalNumber(row.riskAmount), sizeUnits: optionalNumber(row.sizeUnits),
+    openedAt, status, exit: optionalNumber(row.exit), closedAt,
+    pnlR: optionalNumber(row.pnlR), pnlPct: optionalNumber(row.pnlPct),
+    exitReason: String(row.exitReason || "").slice(0, 60), updatedAt,
+  };
+}
+
+function journalTradeFromPosition(position, row) {
+  if (!position || position.source !== "worker") return null;
+  const id = positionSourceId(position, row.symbol, row.interval);
+  return normalizedJournalTrade({
+    id, symbol: row.symbol, interval: row.interval, side: position.side,
+    entry: position.entry, stop: position.initialStop ?? position.stop, target: position.target,
+    risk: position.initialRisk ?? position.risk, initialRisk: position.initialRisk ?? position.risk,
+    atrAtEntry: position.atrAtEntry, stopAtrMultiple: position.stopAtrMultiple, bestPrice: position.bestPrice,
+    stopStage: position.stopStage, openedAt: position.openedAt, status: "OPEN", automatic: true,
+    marketContext: position.marketContext, riskPercentAtEntry: position.riskPercentAtEntry,
+    signalType: "background automatic paper", updatedAt: new Date().toISOString(),
+  });
+}
+
+function journalTradeFromEvent(event, position = null) {
+  if (!["ENTRY", "TAKE_PROFIT", "STOP_LOSS", "KILL_SWITCH"].includes(event?.type)) return null;
+  const closed = event.type !== "ENTRY", source = position || {};
+  return normalizedJournalTrade({
+    id: event.sourceId, symbol: event.symbol, interval: event.interval, side: event.side,
+    entry: event.entry ?? source.entry, stop: event.initialStop ?? event.stop ?? source.initialStop ?? source.stop,
+    target: event.target ?? source.target, risk: event.initialRisk ?? event.risk ?? source.initialRisk ?? source.risk,
+    initialRisk: event.initialRisk ?? event.risk ?? source.initialRisk ?? source.risk,
+    atrAtEntry: event.atrAtEntry ?? source.atrAtEntry, stopAtrMultiple: event.stopAtrMultiple ?? source.stopAtrMultiple,
+    bestPrice: event.bestPrice ?? source.bestPrice, stopStage: event.stopStage ?? source.stopStage,
+    openedAt: event.openedAt ?? source.openedAt ?? event.time, status: closed ? "CLOSED" : "OPEN",
+    automatic: true, marketContext: event.marketContext ?? source.marketContext,
+    riskPercentAtEntry: event.riskPercentAtEntry ?? source.riskPercentAtEntry,
+    exit: event.exit, closedAt: closed ? event.time : null, pnlR: event.pnlR, pnlPct: event.pnlPct,
+    exitReason: event.type === "TAKE_PROFIT" ? "TAKE PROFIT" : event.type === "STOP_LOSS"
+      ? STOP_EXIT_REASONS.has(event.exitReason) ? event.exitReason : "STOP LOSS" : event.type,
+    updatedAt: event.time,
+    signalId: `${event.symbol}:${event.interval}:${event.signalAt}:${String(event.side || "").toLowerCase()}`,
+    signalType: "background automatic paper",
+  });
+}
+
+async function persistJournalTrades(env, journalId, trades) {
+  const normalized = trades.map(normalizedJournalTrade).filter(Boolean);
+  if (!normalized.length) return 0;
+  const now = new Date().toISOString();
+  const statements = normalized.map(trade => env.DB.prepare(
+    "INSERT INTO paper_trades (journal_id, trade_id, symbol, interval, status, automatic, opened_at, updated_at, trade_json) " +
+    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) " +
+    "ON CONFLICT(journal_id, trade_id) DO UPDATE SET symbol=excluded.symbol, interval=excluded.interval, " +
+    "status=excluded.status, automatic=excluded.automatic, opened_at=excluded.opened_at, updated_at=excluded.updated_at, trade_json=excluded.trade_json " +
+    "WHERE excluded.updated_at >= paper_trades.updated_at",
+  ).bind(journalId, trade.id, trade.symbol, trade.interval, trade.status, Number(trade.automatic), trade.openedAt, trade.updatedAt || now, JSON.stringify(trade)));
+  await env.DB.batch(statements);
+  return normalized.length;
+}
+
+function validJournalToken(value) {
+  return typeof value === "string" && JOURNAL_TOKEN_PATTERN.test(value);
+}
+
+async function resolveJournalId(value, env) {
+  if (validJournalToken(value?.journalToken)) return hashId(value.journalToken);
+  if (!validSubscription(value?.subscription)) return "";
+  const subscriptionId = await hashId(value.subscription.endpoint);
+  const row = await env.DB.prepare("SELECT journal_id FROM push_subscriptions WHERE id = ?1").bind(subscriptionId).first();
+  return row?.journal_id || subscriptionId;
+}
+
 function intervalMs(interval) {
   const match = /^(\d+)(m|h|d)$/.exec(interval || "");
   if (!match) return 0;
@@ -183,17 +298,18 @@ export function replayAlertEvents(replay, row, duration = intervalMs(row.interva
     });
     if (trade.closedAt && trade.closedAt - duration > cursor) {
       const takeProfit = trade.exitReason === "TAKE PROFIT";
-      const type = takeProfit ? "TAKE_PROFIT" : trade.exitReason === "STOP LOSS" ? "STOP_LOSS" : null;
+      const exitReason = takeProfit ? "TAKE PROFIT" : STOP_EXIT_REASONS.has(trade.exitReason) ? trade.exitReason : null;
+      const type = takeProfit ? "TAKE_PROFIT" : exitReason ? "STOP_LOSS" : null;
       if (!type) continue;
       const pnl = Number.isFinite(trade.pnlPct) ? ` · ${trade.pnlPct > 0 ? "+" : ""}${trade.pnlPct.toFixed(2)}%` : "";
       events.push({
         type, side: trade.side, cursorTime: trade.closedAt - duration, time: trade.closedAt,
         symbol: row.symbol, interval: row.interval,
-        title: `${row.symbol} ${takeProfit ? "take profit" : "stop loss"}`,
-        body: `${row.interval} ${trade.exitReason.toLowerCase()} at ${Number(trade.exit).toPrecision(8)}${pnl}. Paper only; no order placed.`,
+        title: `${row.symbol} ${exitReason.toLowerCase()}`,
+        body: `${row.interval} ${exitReason.toLowerCase()} at ${Number(trade.exit).toPrecision(8)}${pnl}. Paper only; no order placed.`,
         tag: `aurelia-${row.symbol}-${row.interval}-${type.toLowerCase()}-${trade.signalAt}`,
         source: trade.source || "worker", sourceId: trade.sourceId || `worker:${row.symbol}:${row.interval}:${trade.signalAt}:${trade.side}`,
-        signalAt: trade.signalAt, openedAt: trade.openedAt, entry: trade.entry,
+        signalAt: trade.signalAt, openedAt: trade.openedAt, entry: trade.entry, exitReason,
         marketContext: trade.marketContext,
         stop: trade.stop, initialStop: trade.initialStop ?? trade.stop, target: trade.target,
         initialRisk: trade.initialRisk ?? trade.risk, atrAtEntry: trade.atrAtEntry,
@@ -248,8 +364,8 @@ function flattenAtQuote(position, symbol, interval, quote, now = Date.now()) {
     title: `${symbol} paper position flattened`,
     body: "Robot paper position flattened at the latest fresh quote. No real order was placed.",
     tag: `aurelia-${symbol}-${interval}-kill_switch-${position.signalAt}`, source: "worker", sourceId,
-    signalAt: position.signalAt, openedAt: position.openedAt, entry, stop: position.stop,
-    initialStop: position.initialStop, target: position.target, initialRisk: risk,
+    signalAt: position.signalAt, openedAt: position.openedAt, entry, stop: position.stop, target: position.target,
+    initialStop: position.initialStop, initialRisk: risk,
     atrAtEntry: position.atrAtEntry, stopAtrMultiple: position.stopAtrMultiple,
     bestPrice: position.bestPrice, stopStage: position.stopStage, exit,
     ...result,
@@ -306,8 +422,9 @@ async function persistSubscription(request, env) {
   if (!validSubscription(subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
   const config = normalizedConfig(value.config);
   const id = await hashId(subscription.endpoint);
-  const existing = await env.DB.prepare("SELECT symbol, interval, mode, model_json, auto_paper_enabled, direction, paper_state_json FROM push_subscriptions WHERE id = ?1")
+  const existing = await env.DB.prepare("SELECT symbol, interval, mode, model_json, auto_paper_enabled, direction, paper_state_json, journal_id FROM push_subscriptions WHERE id = ?1")
     .bind(id).first();
+  const journalId = validJournalToken(value.journalToken) ? await hashId(value.journalToken) : existing?.journal_id || id;
   const oldState = parsePaperState(existing?.paper_state_json);
   const marketChanged = existing && (existing.symbol !== config.symbol || existing.interval !== config.interval);
   const strategyChanged = existing && (existing.mode !== config.mode || existing.model_json !== JSON.stringify(config.model)
@@ -356,8 +473,8 @@ async function persistSubscription(request, env) {
   });
   await env.DB.prepare(
     "INSERT INTO push_subscriptions (id, subscription_json, symbol, interval, mode, model_json, auto_paper_enabled, direction, " +
-    "last_side, last_bar_time, paper_state_json, updated_at) " +
-    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) " +
+    "last_side, last_bar_time, paper_state_json, updated_at, journal_id) " +
+    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13) " +
     "ON CONFLICT(id) DO UPDATE SET subscription_json=excluded.subscription_json, symbol=excluded.symbol, " +
     "interval=excluded.interval, mode=excluded.mode, model_json=excluded.model_json, last_side=excluded.last_side, " +
     "auto_paper_enabled=excluded.auto_paper_enabled, direction=excluded.direction, " +
@@ -365,10 +482,14 @@ async function persistSubscription(request, env) {
     "OR push_subscriptions.mode != excluded.mode OR push_subscriptions.model_json != excluded.model_json " +
     "OR push_subscriptions.auto_paper_enabled != excluded.auto_paper_enabled OR push_subscriptions.direction != excluded.direction " +
     "THEN excluded.last_bar_time ELSE COALESCE(push_subscriptions.last_bar_time, excluded.last_bar_time) END, " +
-    "paper_state_json=excluded.paper_state_json, updated_at=excluded.updated_at",
+    "paper_state_json=excluded.paper_state_json, updated_at=excluded.updated_at, journal_id=excluded.journal_id",
   ).bind(id, JSON.stringify(subscription), config.symbol, config.interval, config.mode, JSON.stringify(config.model),
     Number(config.autoPaperEnabled), config.direction, config.currentSide, config.lastBarTime,
-    paperState, new Date().toISOString()).run();
+    paperState, new Date().toISOString(), journalId).run();
+  await persistJournalTrades(env, journalId, [
+    ...positions.map(position => journalTradeFromPosition(position, config)).filter(Boolean),
+    ...killEvents.map(event => journalTradeFromEvent(event)).filter(Boolean),
+  ]);
   return jsonResponse(request, env, { ok: true, flattened, remaining });
 }
 
@@ -377,6 +498,21 @@ async function removeSubscription(request, env) {
   if (!validSubscription(value.subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
   await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?1").bind(await hashId(value.subscription.endpoint)).run();
   return jsonResponse(request, env, { ok: true });
+}
+
+async function persistJournalChanges(request, env) {
+  const value = await request.json();
+  const journalId = await resolveJournalId(value, env);
+  if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
+  if (value.clear === true) {
+    await env.DB.prepare("DELETE FROM paper_trades WHERE journal_id = ?1").bind(journalId).run();
+    return jsonResponse(request, env, { ok: true, saved: 0, cleared: true });
+  }
+  if (!Array.isArray(value.trades) || value.trades.length > 100) return jsonResponse(request, env, { error: "journal_batch_invalid" }, 400);
+  const trades = value.trades.map(normalizedJournalTrade);
+  if (trades.some(trade => !trade)) return jsonResponse(request, env, { error: "journal_trade_invalid" }, 400);
+  const saved = await persistJournalTrades(env, journalId, trades);
+  return jsonResponse(request, env, { ok: true, saved });
 }
 
 async function fetchBars(symbol, interval) {
@@ -471,9 +607,10 @@ async function unifiedSnapshot(symbol, mode, selectedInterval, model, barCache) 
   };
 }
 
-async function updateSubscription(env, row, side, barTime, paperState) {
+async function updateSubscription(env, row, side, barTime, paperState, journalTrades = []) {
   await env.DB.prepare("UPDATE push_subscriptions SET last_side = ?2, last_bar_time = ?3, paper_state_json = ?4, updated_at = ?5 WHERE id = ?1")
     .bind(row.id, side, barTime, JSON.stringify(paperState), new Date().toISOString()).run();
+  await persistJournalTrades(env, row.journal_id || row.id, journalTrades);
 }
 
 async function monitorGroup(env, rows, barCache, quoteCache) {
@@ -585,6 +722,12 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
     for (const event of alerts) pushed.push({
       ...event, url: env.SITE_URL || "https://soniprifti.github.io/aurelia-gold-research/",
     });
+    const journalTrades = [
+      ...nextState.positions.map(position => journalTradeFromPosition(position, row)).filter(Boolean),
+      ...alerts.map(event => journalTradeFromEvent(event,
+        nextState.positions.find(position => positionSourceId(position, row.symbol, row.interval) === event.sourceId))).filter(Boolean),
+    ];
+    await updateSubscription(env, row, side, barTime, nextState, journalTrades);
     let removed = false;
     for (const payload of pushed) {
       try {
@@ -597,10 +740,9 @@ async function monitorGroup(env, rows, barCache, quoteCache) {
         if (!result.ok) throw new Error(`push_endpoint_http_${result.status}`);
       } catch (error) {
         console.error("push_delivery_failed", row.id, error instanceof Error ? error.message : "unknown");
-        return;
+        break;
       }
     }
-    if (!removed) await updateSubscription(env, row, side, barTime, nextState);
   }
 }
 
@@ -635,12 +777,29 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/push/subscribe") return await persistSubscription(request, env);
       if (request.method === "POST" && url.pathname === "/push/unsubscribe") return await removeSubscription(request, env);
+      if (request.method === "POST" && url.pathname === "/push/journal") return await persistJournalChanges(request, env);
       if (request.method === "POST" && url.pathname === "/push/state") {
         const value = await request.json();
-        if (!validSubscription(value.subscription)) return jsonResponse(request, env, { error: "subscription_invalid" }, 400);
-        const row = await env.DB.prepare("SELECT paper_state_json FROM push_subscriptions WHERE id = ?1")
-          .bind(await hashId(value.subscription.endpoint)).first();
-        return jsonResponse(request, env, { events: parsePaperState(row?.paper_state_json).events });
+        const journalId = await resolveJournalId(value, env);
+        if (!journalId) return jsonResponse(request, env, { error: "journal_token_invalid" }, 400);
+        const subscriptionId = validSubscription(value.subscription) ? await hashId(value.subscription.endpoint) : "";
+        const since = typeof value.since === "string" && Number.isFinite(Date.parse(value.since))
+          ? new Date(Date.parse(value.since)).toISOString() : "";
+        const journalQuery = since
+          ? env.DB.prepare("SELECT trade_json, updated_at FROM paper_trades WHERE journal_id = ?1 AND updated_at >= ?2 ORDER BY updated_at ASC LIMIT 5000").bind(journalId, since)
+          : env.DB.prepare("SELECT trade_json, updated_at FROM paper_trades WHERE journal_id = ?1 ORDER BY opened_at ASC LIMIT 5000").bind(journalId);
+        const [row, journalRows] = await Promise.all([
+          subscriptionId
+            ? env.DB.prepare("SELECT paper_state_json FROM push_subscriptions WHERE id = ?1").bind(subscriptionId).first()
+            : Promise.resolve(null),
+          journalQuery.all(),
+        ]);
+        const journal = (journalRows.results || []).flatMap(result => {
+          try { return [JSON.parse(result.trade_json)]; } catch { return []; }
+        });
+        const journalCursor = (journalRows.results || []).reduce((cursor, result) =>
+          result.updated_at > cursor ? result.updated_at : cursor, since);
+        return jsonResponse(request, env, { events: parsePaperState(row?.paper_state_json).events, journal, journalCursor });
       }
       return jsonResponse(request, env, { error: "not_found" }, 404);
     } catch (error) {
