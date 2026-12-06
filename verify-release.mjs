@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 // Permit only the tested database-binding stage; no cron or push activation.
 assert.equal(createHash('sha1').update('blob '+readFileSync('wrangler.toml').length+'\0').update(readFileSync('wrangler.toml')).digest('hex'),'40b054444c034a4d1ead45bb70a72a0bb3b978c0');
-for (const [path,hash] of Object.entries({'worker.mjs':'e12d4b1d1bf265f084e7ce2a29e7cea73b36e52e','worker.test.mjs':'e721c78390457f364aa8fe0b61876382aba3a049'})) {
+for (const [path,hash] of Object.entries({'worker.mjs':'56b26a936716d511ba84928e50b9949f2cba7462','worker.test.mjs':'aeb8b1b141bb634618a5d0b9003c992cb5c4148b'})) {
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
