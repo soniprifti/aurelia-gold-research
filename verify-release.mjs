@@ -1,11 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-// Ensure the first connected build deploys only the intended static test Worker.
-const config = readFileSync('wrangler.toml','utf8');
-assert.match(config, /^name = "gracex"$/m);
-assert.match(config, /^directory = "\.\/public"$/m);
-assert.doesNotMatch(config, /^\s*(?:main\s*=|\[\[?(?:triggers|d1_databases|kv_namespaces|services|durable_objects|r2_buckets|queues)\b)/m);
+// Permit only the tested database-binding stage; no cron or push activation.
+assert.equal(createHash('sha1').update('blob '+readFileSync('wrangler.toml').length+'\0').update(readFileSync('wrangler.toml')).digest('hex'),'40b054444c034a4d1ead45bb70a72a0bb3b978c0');
+for (const [path,hash] of Object.entries({'worker.mjs':'e12d4b1d1bf265f084e7ce2a29e7cea73b36e52e','worker.test.mjs':'e721c78390457f364aa8fe0b61876382aba3a049'})) {
+ const bytes=readFileSync(path);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
+}
+const {execFileSync}=await import('node:child_process');
+execFileSync(process.execPath,['--test','worker.test.mjs'],{stdio:'inherit'});
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());
 for(const [name,sha] of Object.entries(expected)){
@@ -17,4 +20,4 @@ const release=JSON.parse(readFileSync('public/release.json','utf8'));
 assert.match(release.version,/^\d{4}\.\d{2}\.\d{2}\.\d+$/);
 assert.equal(release.path,'index.html');
 assert.equal(JSON.parse(readFileSync('public/push-config.json','utf8')).enabled,false,'Background push requires a separately tested server release');
-console.log('Verified GRACEX static release '+release.version);
+console.log('Verified GRACEX database-binding stage for release '+release.version);

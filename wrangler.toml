@@ -1,6 +1,15 @@
 name = "gracex"
+main = "worker.mjs"
 compatibility_date = "2026-12-06"
 workers_dev = true
+keep_vars = true
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/background-health"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gracex-alerts"
+database_id = "d33987c6-2c60-4cb8-924e-198c7f53ea75"
