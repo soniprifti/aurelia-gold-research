@@ -1,4 +1,5 @@
 import { storageKey } from "./gracex-storage.mjs";
+import { journalIdentity } from "./gracex-journal-identity.mjs";
 const ALERT_KEY = storageKey("signalAlerts.v1");
 const JOURNAL_TOKEN_KEY = storageKey("paperJournalToken.v1");
 const JOURNAL_CURSOR_KEY = storageKey("paperJournalCursor.v1");
@@ -85,24 +86,12 @@ function decodeApplicationServerKey(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-function encodeBase64Url(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
 async function getJournalToken() {
-  try {
-    const saved = localStorage.getItem(JOURNAL_TOKEN_KEY);
-    if (/^[A-Za-z0-9_-]{43}$/.test(saved || "")) return saved;
-  } catch {}
-  const token = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-  try {
-    localStorage.setItem(JOURNAL_TOKEN_KEY, token);
-    localStorage.removeItem(JOURNAL_CURSOR_KEY);
-    journalSyncCursor = "";
-  } catch {}
-  return token;
+  let identity;
+  try { identity = journalIdentity(localStorage, JOURNAL_TOKEN_KEY, JOURNAL_CURSOR_KEY); }
+  catch { throw new Error("Journal identity unavailable. Browser backup is paused; keep your local records and check storage settings."); }
+  if (identity.created) journalSyncCursor = "";
+  return identity.token;
 }
 
 async function serverPushConfig() {

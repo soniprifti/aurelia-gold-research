@@ -21,3 +21,8 @@
 
 ## Decision
 NOT READY FOR PRODUCTION RELEASE. The main-branch workflow can deploy the Worker and apply remote migrations, so merging is a deployment-sensitive action. Keep PR in draft and verify all gates first.
+
+## Journal recovery preflight (next revision)
+- 107/107 offline Node tests passed, including six new browser identity fixture tests. Existing valid tokens are retained; invalid or unpersistable tokens stop server backup rather than silently creating a transient identity. Multiple-tab initialization remains a real-browser test requirement; the localStorage operations are not atomic across tabs.
+- `tools/journal-preflight.sql` returns aggregate counts only, verified on a synthetic SQLite database in query-only mode with unchanged contents. Run it on an authorized backup, not as a migration. Structurally bound does not prove ownership. Journal-only histories may legitimately have no subscription.
+- If legacy or malformed bindings exist, stop cutover. Preserve the backup and local journal; verify each owner using an independently authenticated recovery process. Never infer ownership from an endpoint or automatically merge journals. No live recovery is implemented or authorized by this checklist.
