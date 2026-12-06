@@ -1,6 +1,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+// Ensure the first connected build deploys only the intended static test Worker.
+const config = readFileSync('wrangler.toml','utf8');
+assert.match(config, /^name = "gracex"$/m);
+assert.match(config, /^directory = "\.\/public"$/m);
+assert.doesNotMatch(config, /^\s*(?:main\s*=|\[\[?(?:triggers|d1_databases|kv_namespaces|services|durable_objects|r2_buckets|queues)\b)/m);
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());
 for(const [name,sha] of Object.entries(expected)){
