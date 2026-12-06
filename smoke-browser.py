@@ -4,6 +4,7 @@ from threading import Thread
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import os, time
+from urllib.parse import urlparse, parse_qs
 
 root = Path(__file__).parent / 'public'
 class Handler(SimpleHTTPRequestHandler):
@@ -15,7 +16,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 addr = f'http://127.0.0.1:{server.server_port}'
 now = int(time.time()*1000)
 candles=[dict(time=now+i*300000,open=101+i,high=103+i,low=100+i,close=102+i) for i in range(10)]
-eth=dict(id='gx8-ETHUSD-5m-1777777777000-long',symbol='ETHUSD',side='long',status='confirmed',createdAt=now,entered=True,plan=dict(entry=102,stop=98,target=110),reason='The 5-minute candle closed above the prior high; 4/5 checks align.',checks=[dict(interval='1h',aligned=True),dict(interval='4h',aligned=True)],candles=candles)
+eth=dict(id='gx8-ETHUSD-5m-1777777777000-long',symbol='ETHUSD',side='long',status='confirmed',createdAt=now,expiresAt=now+300000,entered=True,plan=dict(entry=102,stop=98,target=110),reason='The 5-minute candle closed above the prior high; 4/5 checks align.',checks=[dict(interval='1h',aligned=True),dict(interval='4h',aligned=True)],candles=candles)
 old=dict(eth,id='gx8-SOLUSD-5m-1777777777000-short',symbol='SOLUSD',side='short',status='history',archiveReason='Entry window expired.')
 watch=dict(id='gx9-watch-ADAUSD-1777777777000-short',symbol='ADAUSD',side='short',stage='watch',status='watching',createdAt=now,expiresAt=now+300000,trigger=100,plan=dict(entry=100,stop=105,target=90))
 state={'scan':'ready','signals':[eth,old],'preview':dict(symbol='SOLUSD',price=123.45,candles=candles,checkedAt=now,reason='No aligned watch yet.')}
@@ -33,7 +34,10 @@ def route(r):
             return r.fulfill(headers=headers,json={'error':[],'result':{k:dict(status='online',wsname=f'{i}/USD',altname=k) for k,i in [('XBTUSD','XBT'),('ETHUSD','ETH'),('SOLUSD','SOL')]}})
         requests.append(u)
         if '/Ticker' in u:return r.fulfill(headers=headers,json={'error':[],'result':{'SOLUSD':{'a':['100.1'],'b':['100'],'c':['100']}}})
-        return r.fulfill(headers=headers,json={'error':[],'result':{'SOLUSD':[[int(time.time())-i*3600,'100','101','99','100','100','10','3'] for i in range(150,0,-1)],'last':1}})
+        minutes=int(parse_qs(urlparse(u).query).get('interval',['5'])[0])
+        step=minutes*60
+        t=int(time.time())//step*step
+        return r.fulfill(headers=headers,json={'error':[],'result':{'SOLUSD':[[t-i*step,'100','101','99','100','100','10','3'] for i in range(150,-1,-1)],'last':1}})
     if 'biquote.io' in u:return r.fulfill(headers=headers,json=[])
     return r.abort()
 with sync_playwright() as pw:
@@ -43,6 +47,7 @@ with sync_playwright() as pw:
     import json
     key='gracex.private.live.v1.paperTrades.v1'
     ctx.add_init_script("if (!localStorage.getItem("+json.dumps(key)+")) localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(saved))+");")
+    ctx.add_init_script("localStorage.setItem('gx8-welcome','2026.12.06.11');")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
@@ -62,7 +67,7 @@ with sync_playwright() as pw:
     page.locator('#gx9-feed button').first.tap()
     expect(page.locator('#gx9-detail-title')).to_have_text('ETHUSD · BUY')
     expect(page.locator('#gx9-detail-body figure svg')).to_be_visible()
-    page.get_by_text('Show all checks',exact=True).tap()
+    page.locator('#gx9-detail summary').tap()
     expect(page.get_by_text('4h: aligned',exact=True)).to_be_visible()
     page.locator('#gx9-detail button[data-gx-close]').tap()
     page.get_by_role('link',name='History',exact=True).tap()
@@ -81,6 +86,27 @@ with sync_playwright() as pw:
     page.get_by_role('button',name='SOLUSD · Crypto').tap()
     expect(page.get_by_role('heading',name='Market analysis',exact=True)).to_be_visible()
     expect(page.locator('#market-picker-open')).to_contain_text('SOL')
+    expect(page.locator('#gx11-market-focus')).to_be_visible()
+    expect(page.locator('#gx11-market-reason')).not_to_be_empty()
+    expect(page.locator('#gx11-market-focus')).not_to_contain_text('ETHUSD')
+    expect(page.locator('#gx11-market-focus')).not_to_contain_text('Confirmed BUY')
+    expect(page.locator('#market-price')).not_to_have_text('—', timeout=18000)
+    expect(page.locator('#market-chart svg').first).to_be_visible(timeout=18000)
+    expect(page.locator('#trade-flat-actions')).not_to_be_visible()
+    page.locator('#gx11-market-checks summary').tap()
+    expect(page.locator('#gx11-market-checks-list')).to_be_visible()
+    page.get_by_role('button',name='Paper practice tools',exact=True).tap()
+    expect(page.locator('#trade-flat-actions')).to_be_visible()
+    page.get_by_role('link',name='All signals',exact=False).tap()
+    expect(page.locator('#gx9-feed')).to_contain_text('ETHUSD')
+    page.get_by_role('button',name='Search crypto or forex').tap()
+    page.locator('#asset-search').fill('ETH')
+    page.get_by_role('button',name='ETHUSD · Crypto').tap()
+    expect(page.locator('#gx11-market-status')).to_have_text('Confirmed BUY')
+    expect(page.locator('#gx11-market-source')).to_have_text('Shared robot · paper')
+    expect(page.locator('#gx11-market-reason')).to_contain_text('closed above the prior high')
+    expect(page.locator('#trade-flat-actions')).not_to_be_visible()
+
     with page.expect_request(lambda r: 'pair=SOLUSD' in r.url, timeout=8000) if not any('pair=SOLUSD' in u for u in requests) else __import__('contextlib').nullcontext():
         pass
     page.locator('.rail').get_by_role('link',name='Signals',exact=True).tap()

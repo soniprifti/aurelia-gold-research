@@ -8,7 +8,7 @@
   "gracex-sw.js": "693c24babccdfce98196eb1fe1a21a6b2f6dea00",
   "icon-192.png": "47e83dd1bce6860ec5840be85c84d4fae259a9f8",
   "icon-512.png": "a622cbb2269d6fd69e4d1c197caeba15bb3e19f6",
-  "index.html": "0adcbab6119980820116931e90858d9f6bf55e04",
+  "index.html": "e030050d0b2b29f3cbccc03ea81057c3c974272e",
   "install.js": "b5363a4e9393b273667044d21035bb3d029a8f9a",
   "manifest.json": "f29ba0ed2c2f158225da532c4b800dbf4adc9921",
   "notification-setup.html": "53ed4d7af1befff3d939fa0bc9fce874ca28808f",
@@ -16,8 +16,8 @@
   "phone-alerts.html": "7110f5ff090dcc668c7a84ab21349161c1774be4",
   "phone-alerts.js": "e6d388135e5d282428e4c99957879feb01eb4aea",
   "push-config.json": "a71e64d117ffe43ccc1f0eb211a96521ea336c50",
-  "release.json": "ffcbae52dacde1efa95d0b8a17b475f88fccdb97",
+  "release.json": "9a8bea6477aab8108862f8f3e26016a2870f48b8",
   "shared-summary.js": "b7c26f1335abdd2a04493705475c8865f7211f62",
-  "signal-home.css": "c620c0865a3df84d420aeef01eb24c033def0564",
-  "signal-home.js": "3d98ff2a9d0220b50f28bc759e9567b72bf0de65"
+  "signal-home.css": "84c159d92d674e4fafe0a55945ee2c801387604f",
+  "signal-home.js": "a2b640bbab8a93d4bf18b6719b672f38cb7fdeac"
 }

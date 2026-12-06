@@ -21,3 +21,13 @@
 .gx10-spotlight p,.gx10-spotlight small,.gx10-spotlight figcaption,.gx10-device-history small{color:var(--muted);font-size:.82rem;margin:0}
 .gx10-spotlight figure{margin:0}.gx10-spotlight svg{display:block;width:100%;height:clamp(102px,19dvh,180px);background:#11221d;border-radius:8px;margin-top:4px}
 .gx10-spotlight button{justify-self:start;min-height:40px}.gx10-device-history{display:grid;gap:4px;margin:8px 0 12px}
+.gx11-market-focus{border:1px solid var(--line);background:var(--panel);padding:10px 12px;border-radius:12px;color:var(--ink);flex:0 0 auto}
+.gx11-market-focus p{margin:5px 0 4px;color:var(--ink);font-size:.9rem;line-height:1.35}
+.gx11-market-focus span,.gx11-market-focus li{color:var(--muted);font-size:.8rem}
+.gx11-market-focus summary{color:var(--mint);font-size:.83rem;padding:5px 0;min-height:30px;cursor:pointer}
+.gx11-market-focus ul{padding-left:22px;margin:0 0 4px}
+#trade-page .gx9-back{font-size:.78rem;white-space:nowrap}
+#trade-page.is-active{overflow-y:auto!important}
+#trade-page .trade-chart-panel{min-height:clamp(225px,44dvh,440px)!important}
+#trade-page #gx11-paper-tools{min-height:40px;flex:0 0 auto;margin:2px 0}
+#trade-page:not(.gx11-show-paper) :is(#trade-flat-actions,#trade-open-position,#trade-execution-bar,#gx-entry-reason,.gx-workspace-actions),#trade-page #trade-signal-pill{display:none!important}

@@ -119,6 +119,7 @@ function spotlight(d,rows){
  host.append(button);
 }
 function render(d){
+ window.dispatchEvent(new CustomEvent("gracex:robot-status",{detail:d}));
  const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;
  const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)):[];
  spotlight(d,rows);
