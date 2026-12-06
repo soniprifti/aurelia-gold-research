@@ -65,6 +65,12 @@ with sync_playwright() as pw:
     if done.count(): done.first.click()
     expect(page.get_by_role('heading',name='Latest Signals')).to_be_visible()
     expect(page.locator('#gx13-activity')).to_have_text('Watching 2 · 1 currently confirmed')
+    page.evaluate("window.__refreshDidNotReload = 'still-here'")
+    with page.expect_request(lambda r:r.url==addr+'/api/robot'):
+        page.get_by_role('button',name='Refresh data',exact=True).tap()
+    expect(page.locator('#gx15-refresh-note')).to_have_text('Refreshed here.')
+    assert page.evaluate("window.__refreshDidNotReload")== 'still-here'
+
     expect(page.locator('.rail-label')).to_have_text(['Signals','History','Practice'])
     expect(page.locator('#gx10-spotlight svg')).to_be_visible()
     expect(page.locator('#gx10-spotlight')).to_contain_text('Latest confirmed signal')
@@ -96,6 +102,11 @@ with sync_playwright() as pw:
     page.locator('#gx-trades-sheet [data-gx-close]').tap()
     page.get_by_role('link',name='Practice',exact=True).tap()
     expect(page.get_by_role('heading',name='Practice',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Refresh data',exact=True).tap()
+    expect(page.locator('#gx15-refresh-note')).to_have_text('Refreshed here.')
+    expect(page.get_by_role('heading',name='Practice',exact=True)).to_be_visible()
+    assert json.loads(page.evaluate('(key)=>localStorage.getItem(key)',key))==saved
+
     page.locator('.rail').get_by_role('link',name='Signals',exact=True).tap()
     page.get_by_role('button',name='Search crypto or forex').tap()
     page.locator('#asset-search').fill('SOL')
@@ -121,6 +132,20 @@ with sync_playwright() as pw:
     for delayed,headers,response in pending_higher:
         delayed.fulfill(headers=headers,json=response)
     print(f"5m chart visible after {chart_ms}ms in mocked mobile Chromium with confirmation still held")
+    expect(page.locator('#market-refresh')).to_be_enabled(timeout=20000)
+    page.locator('#market-chart').focus()
+    page.keyboard.press('=')
+    page.wait_for_timeout(100)
+    range_before=page.locator('#gx-chart-range').text_content()
+    assert 'visible' in range_before
+    with page.expect_request(lambda r:'pair=SOLUSD' in r.url and '/OHLC' in r.url and 'interval=5' in r.url,timeout=16000):
+        page.get_by_role('button',name='Refresh data',exact=True).tap()
+    expect(page.locator('#gx15-refresh-note')).to_have_text('Refreshed here.',timeout=22000)
+    expect(page.locator('#instrument-title')).to_contain_text('SOLUSD')
+    expect(page.locator('#gx-chart-range')).to_have_text(range_before)
+    assert page.evaluate("window.__refreshDidNotReload")== 'still-here'
+    assert json.loads(page.evaluate('(key)=>localStorage.getItem(key)',key))==saved
+
     expect(page.locator('#trade-flat-actions')).not_to_be_visible()
     page.locator('#gx11-market-checks summary').tap()
     expect(page.locator('#gx11-market-checks-list')).to_be_visible()

@@ -8,7 +8,7 @@ const time=n=>Number.isFinite(n)?new Date(n).toLocaleString():'Time unavailable'
 const side=r=>r.side==='long'?'BUY':'SELL';
 const statusNames={confirmed:'Confirmed',unverified:'Status unverified',history:'History',watching:'Watching',watch_closed:'Watch ended'};
 const sheet=el('gx9-detail'),body=el('gx9-detail-body');
-let seq=0,loading=false,lastDetail=null;
+let seq=0,fetchTask=null,lastDetail=null,hadSnapshot=false;
 function chart(rows,label){
  const valid=(Array.isArray(rows)?rows:[]).slice(-30).filter(r=>['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0));
  if(valid.length<2)return label?null:make('p','No confirmation chart was saved for this signal.');
@@ -134,10 +134,29 @@ function render(d){
   else if(lastDetail.stage==='watch'&&Date.now()>=lastDetail.expiresAt)void openDetail(lastDetail.id);
  }
 }
-async function refresh(){
- if(loading)return;loading=true;
- try{const response=await fetch('/api/robot',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();render(await response.json());}catch{render(null)}finally{loading=false;}
+function refresh(){
+ if(fetchTask)return fetchTask;
+ fetchTask=(async()=>{
+  try{
+   const response=await fetch('/api/robot',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error();
+   render(await response.json());hadSnapshot=true;return true;
+  }catch{
+   if(!hadSnapshot)render(null);
+   else{
+    el('gx9-scan').textContent='Scanner refresh unavailable · showing the last loaded view';
+    el('gx9-scan').dataset.kind='warning';
+    window.dispatchEvent(new CustomEvent('gracex:robot-status',{detail:null}));
+   }
+   return false;
+  }finally{fetchTask=null;}
+ })();
+ return fetchTask;
 }
+window.addEventListener('gracex:refresh-current-view',event=>{
+ const task=event.detail;
+ if(task?.page==='home'||task?.page==='history')task.jobs.push(refresh());
+});
 function checkLink(){
  const u=new URL(location.href),id=u.searchParams.get('signal');
  if(!known(id))return;
