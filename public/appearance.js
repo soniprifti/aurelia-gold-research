@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const key='gracex-appearance-v1',root=document.documentElement;
- const color={day:'#edf3f2',night:'#090d12'};
+ const color={day:'#eaf6f1',night:'#090d12'};
  function apply(mode){
   const chosen=mode==='day'?'day':'night';
   root.dataset.gxAppearance=chosen;

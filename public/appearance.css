@@ -4,7 +4,7 @@
 .gx-appearance input::before{content:'';position:absolute;inset:3px auto auto 3px;width:17px;height:17px;border-radius:50%;background:#eaf7f4}
 .gx-appearance input:checked{background:#146550}.gx-appearance input:checked::before{transform:translateX(19px)}
 .gx-appearance input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-:root[data-gx-appearance=day]{color-scheme:light;--bg:#edf3f2;--panel:#fff;--panel2:#e4eeeb;--card:#fff;--line:#b7cec7;--ink:#122822;--muted:#405d55;--soft:#304d44;--mint:#126851;--gx-day-red:#a33833;--gx-day-amber:#7c4b09}
+:root[data-gx-appearance=day]{color-scheme:light;--bg:#eaf6f1;--panel:#fff;--panel2:#e4eeeb;--card:#fff;--line:#b7cec7;--ink:#122822;--muted:#405d55;--soft:#304d44;--mint:#08735d;--gx-day-red:#a33833;--gx-day-amber:#7c4b09}
 [data-gx-appearance=day] body{background:var(--bg)!important;color:var(--ink)!important}
 [data-gx-appearance=day] :is(.shell,.topbar,.rail,.app-page){background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important}
 [data-gx-appearance=day] :is(.gx-brand strong,.trade-market-trigger,#instrument-title,.page-heading h1,.home-top h1){color:var(--ink)!important}
@@ -32,3 +32,9 @@
 [data-gx-appearance=day] #notification-settings :is(.gx-install-card,#notification-state,#notification-toggle,form button){background:var(--panel2)!important;color:var(--ink)!important;border-color:var(--line)!important}
 [data-gx-appearance=day] #notification-settings :is(small,p,.signal-mode-field){color:var(--muted)!important}
 #notification-settings .signal-mode-field,#notification-settings #signal-mode{width:100%;max-width:100%;min-width:0}
+
+#home-page .gx16-scanner{margin-block:9px 8px;border-radius:17px;padding:10px 11px}
+.gx-live-core{display:inline-flex;align-items:center;gap:6px}
+.gx-core-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 18%,transparent)}
+[data-gx-appearance=day] #home-page .gx16-scanner{background:#fff!important;border-color:#c4dcd2!important}
+[data-gx-appearance=day] .rail-nav a.active{background:#d9f1e9!important;color:#08735d!important}
