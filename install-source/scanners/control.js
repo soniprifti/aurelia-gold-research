@@ -1,41 +1,37 @@
-import {profiles,scanOverlay,waveStudies} from './scanner-model.js';
-export function bindChartScanner(doc,onChange,storage){
- const el=id=>doc.getElementById(id),select=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),legend=el('gx-scanner-legend'),reason=el('gx-scanner-reason'),studies=el('gx-wave-studies');
- let data=[],step=0,mode='loading',key='',memo=null;
- try{const saved=storage?.getItem('gracex.chart.scanner.v1');if(Object.hasOwn(profiles,saved))select.value=saved;}catch{}
+import {trendWaveChart} from './trendwave.js';
+export function bindChartScanner(doc,onChange,storage,now=Date.now){
+ const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks');
+ let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true;
+ try{enabled=storage?.getItem('gracex.chart.trendwave.v2')!=='off';}catch{}
  const write=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
- let cutoff=Infinity;
+ const fmt=n=>new Intl.NumberFormat(undefined,{minimumSignificantDigits:4,maximumSignificantDigits:9,maximumFractionDigits:14}).format(n);
+ const live=()=>['stream','live'].includes(mode);
  const update=()=>{
-  const p=profiles[select.value];info.hidden=!p;
-  studies.hidden=select.value!=='trend'||!['stream','live'].includes(mode);
- if(!p)return null;
-  info.dataset.scanner=select.value;
-  if(!['stream','live'].includes(mode)){
-   write(state,mode==='unavailable'?'Not verified':'Waiting for live data');write(legend,p[1]);write(reason,'Scanner overlays are paused until market candles are verified.');return null;
-  }
-  // Open-candle price ticks should not change closed-candle analysis or announce it again.
-  const first=data[0],last=data.at(-1),completed=last?.isOpen?data.at(-2):last;
-  const token=[key,select.value,first?.time,data.length,last?.time,completed?.time,completed?.open,completed?.high,completed?.low,completed?.close,completed?.trades].join('|');
-  const scoped=token+'|'+cutoff;
-  if(memo?.token!==scoped){
-   memo={token:scoped,model:scanOverlay(select.value,data,step,cutoff)};
-   if(!studies.hidden){
-    const seq=waveStudies(data,cutoff),y=v=>34-v*.30;
-    const row=(label,values,low,high)=>'<div><span>'+label+'</span><svg viewBox="0 0 400 38" aria-hidden="true"><path d="M0 '+y(low)+'H400 M0 '+y(high)+'H400"/><polyline points="'+values.map((v,i)=>(i*399/Math.max(1,values.length-1))+','+y(v)).join(' ')+'"/></svg></div>';
-    studies.hidden=seq.rsi.length<2;
-    if(!studies.hidden)studies.innerHTML=row('RSI 14',seq.rsi,30,70)+row('Stochastic 14',seq.stoch,20,80);
-   }
-  }
-  const model=memo.model;write(state,model.state+(cutoff===Infinity?'':' · earlier candles'));write(legend,p[1]);write(reason,model.reason);return model;
+  info.hidden=!enabled;toggle.setAttribute('aria-pressed',String(enabled));
+  if(!enabled)return null;
+  const last=data.at(-1),closed=last?.isOpen?data.at(-2):last,at=now();
+  const stale=!!closed&&cutoff===Infinity&&at-closed.time-step>step+30000;
+  if(!live()||stale){plan.hidden=checks.hidden=true;info.dataset.side='';write(state,mode==='unavailable'||stale?'Data unverified':'Waiting for data');write(reason,'No signal until live candles are verified.');return null;}
+  // Stream price/volume changes in the still-open candle cannot trigger TrendWave.
+  const token=[key,cutoff,step,last?.time,data.length,closed?.time,closed?.open,closed?.high,closed?.low,closed?.close,closed?.volume].join('|');
+  if(memo?.token!==token)memo={token,model:trendWaveChart(data,step,cutoff,at)};
+  const m=memo.model,s=m.signal,c=m.checks;
+  info.dataset.side=s?.side||'';plan.hidden=!s;checks.hidden=!c;
+  write(state,m.state+(cutoff===Infinity?'':' · Historical'));
+  write(reason,m.reason);
+  if(s)for(const k of ['entry','stop','tp1','tp2'])write(el('gx-wave-'+k),fmt(s[k]));
+  if(c)write(el('gx-wave-check-text'),(c.trend>0?'EMA uptrend':c.trend<0?'EMA downtrend':'EMA mixed')+' · Volume '+c.activity.toFixed(2)+'× median · RSI '+c.rsi.toFixed(1)+' · Stoch '+c.k.toFixed(1)+' / '+c.d.toFixed(1)+(s?' · '+s.targetMode+' · Closed '+new Date(s.confirmedAt).toISOString().slice(0,16).replace('T',' ')+' UTC · Analysis only.':''));
+  return m;
  };
- select.addEventListener('change',()=>{
-  try{storage?.setItem('gracex.chart.scanner.v1',select.value);}catch{}
+ toggle.addEventListener('click',()=>{
+  enabled=!enabled;
+  try{storage?.setItem('gracex.chart.trendwave.v2',enabled?'on':'off');}catch{}
   update();onChange();
  });
  update();
  return {
-  reset(next){key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;update();},
-  feed(next){if(mode===next)return false;mode=next;update();return !!profiles[select.value];},
+  reset(next){key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
+  feed(next){if(mode===next)return false;mode=next;update();return enabled;},
   read(rows,interval){data=rows;step=interval;return at=>{cutoff=at;return update();};}
  };
 }

@@ -6,14 +6,14 @@ export function installScanners({main,bundle,version}){
  assert.match(version,/^[0-9.]+$/);
  const tag=encodeURIComponent(version);
  main=update(main,'</head>','<link rel="stylesheet" href="/workspace/chart-scanners.css?v='+tag+'"></head>');
- main=update(main,'<button type="button" id="tools-open"',`<label class="gx-scanner-control"><span>Scanner</span><select id="gx-scanner-pick" aria-describedby="gx-scanner-legend"><option value="">Off</option><option value="trend">TrendWave</option><option value="clean">Clean Entry</option><option value="pattern">Pattern Map</option><option value="reversal">Reversal Lab</option><option value="range">Range Breakout</option><option value="session">Session Watch</option></select></label><button type="button" id="tools-open"`);
- main=update(main,'  <div id="trade-strip"',`  <p id="gx-scanner-note" hidden><strong id="gx-scanner-state"></strong><span id="gx-scanner-legend"></span><span id="gx-scanner-reason"></span></p><div id="gx-wave-studies" hidden></div>
+ main=update(main,'<button type="button" id="tools-open"',`<button type="button" class="gx-wave-toggle" id="gx-scanner-pick" aria-pressed="true" aria-controls="gx-scanner-note">TrendWave</button><button type="button" id="tools-open"`);
+ main=update(main,'  <div id="trade-strip"',`  <section id="gx-scanner-note" aria-label="TrendWave chart analysis"><div class="gx-wave-head"><span>TrendWave</span><strong id="gx-scanner-state"></strong></div><dl id="gx-wave-plan" hidden><div><dt>Entry close</dt><dd id="gx-wave-entry"></dd></div><div><dt>Stop-loss</dt><dd id="gx-wave-stop"></dd></div><div><dt>TP1</dt><dd id="gx-wave-tp1"></dd></div><div><dt>TP2</dt><dd id="gx-wave-tp2"></dd></div></dl><p id="gx-scanner-reason"></p><details id="gx-wave-checks" hidden><summary>Checks</summary><p id="gx-wave-check-text"></p></details></section>
   <div id="trade-strip"`);
  const add=(name,str)=>{assert.ok(!Object.hasOwn(bundle,name),'Duplicate scanner asset '+name);bundle[name]=str;};
  add('chart-scanners.css',source('scanners.css'));
- add('scanner-model.js',source('model.js'));
+ add('trendwave.js',source('trendwave.js'));
  add('scanner-layer.js',source('chart-layer.js'));
- add('scanner-control.js',source('control.js').replace("'./scanner-model.js'","'./scanner-model.js?v="+tag+"'"));
+ add('scanner-control.js',source('control.js').replace("'./trendwave.js'","'./trendwave.js?v="+tag+"'"));
  let work="import {bindChartScanner} from './scanner-control.js?v="+tag+"';\n"+bundle['workspace.js'];
  work=update(work,'const resume=createResumeStore(storage);','const resume=createResumeStore(storage);\nconst scanner=bindChartScanner(document,()=>{if(rec?.rows)chart(rec.rows);},storage);');
  work=update(work,'function describe(kind,msg){','function describe(kind,msg){\n if(scanner.feed(kind)&&rec?.rows)chart(rec.rows);');

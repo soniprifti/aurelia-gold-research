@@ -12,3 +12,4 @@
 
 .gx-home-markets{margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.gx-home-markets h2{margin:0;font-size:1.05rem}.gx-home-markets p{margin:3px 0 6px;font-size:.8rem;color:var(--sub)}#gx-home-market-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#gx-home-market-list button{min-width:0;padding:5px 6px}
 @media(max-width:440px){#gx-home-market-list{grid-template-columns:1fr}}
+#gx-home-market-list .gx-watch-pick{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(56px,76px);gap:8px;min-height:48px;text-align:left;align-items:center;justify-content:normal}

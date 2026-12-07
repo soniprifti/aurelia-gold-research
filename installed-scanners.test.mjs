@@ -8,14 +8,16 @@ const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const modelURL=url(script('model.js'));
 const {scanOverlay,profiles}=await import(modelURL);
 const {paintScannerLayer}=await import(url(script('chart-layer.js')));
-const {bindChartScanner}=await import(url(script('control.js').replace('./scanner-model.js',modelURL)));
+const waveURL=url(script('trendwave.js'));
+const {trendWave,trendWaveChart}=await import(waveURL);
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL)));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;
  return {time:start+i*step,open:p-.5,high:p+.8,low:p-.9,close:p,trades:13,isOpen:false};
 });
 const profilesKeys=['trend','clean','pattern','reversal','range','session'];
-test('all installed scanners work on each supported timeframe and have a separate visual grammar',()=>{
+test('the retained internal scanner models work on each supported timeframe and have a separate visual grammar',()=>{
  assert.deepEqual(Object.keys(profiles),profilesKeys);
  for(const mins of [1,5,15,60,240]){
   const step=mins*60000,rows=candles(step);
@@ -61,36 +63,81 @@ class Node{
  append(child){this.children.push(child);}
  addEventListener(k,f){this.listeners[k]=f;}
 }
-test('the chart SVG overlay is clipped and cannot intercept scroll or touch',()=>{
- const svg=new Node('svg'),rows=candles(60000),doc={createElementNS:(_,tag)=>new Node(tag)};
- const view={visible:rows.slice(-32),x:i=>i*5,dx:5,y:p=>145-p,top:0,bottom:100};
- paintScannerLayer(doc,svg,view,scanOverlay('trend',rows,60000),'url(#plot)');
- assert.equal(svg.children.length,1);
+const setup=(step=60000,flip=false)=>{
+ let u=4,close=100;
+ const rand=()=>((u=(Math.imul(1664525,u)+1013904223)>>>0)/4294967296);
+ const bars=Array.from({length:70},(_,i)=>{const open=close;close+=.19+(rand()-.5)*1.85;return {time:start+i*step,open,close,high:Math.max(open,close)+.26,low:Math.min(open,close)-.26,volume:100+rand()*15,trades:12};});
+ const last=bars.at(-1);last.close=Math.max(...bars.slice(-9,-1).map(r=>r.high))+.19;last.high=last.close+.28;last.low=Math.min(last.open,last.close)-.2;last.volume=180;
+ return flip?bars.map(r=>({...r,open:220-r.open,close:220-r.close,high:220-r.low,low:220-r.high})):bars;
+};
+test('TrendWave confirms BUY and SELL only at closed candles on every chart period with valid levels',()=>{
+ for(const mins of [1,5,15,30,60,240,1440,10080]){
+  const step=mins*60000;
+  for(const dir of [1,-1]){
+   const rows=setup(step,dir<0),b=rows.at(-1),m=trendWave(rows,step),s=m.signal;
+   assert.equal(s.side,dir===1?'BUY':'SELL');assert.equal(s.confirmedAt,b.time+step);
+   assert.equal(s.entry,b.close);assert.ok(dir*(s.entry-s.stop)>0);assert.ok(dir*(s.tp1-s.entry)>0&&dir*(s.tp2-s.tp1)>0);
+   assert.equal(m.layers.length,1);assert.equal(m.layers[0].kind,'callout');assert.ok(m.checks.activity>=1.2);
+   assert.equal(trendWave([...rows.slice(0,-1),{...b,isOpen:true}],step).signal,null);
+   assert.equal(trendWave(rows,step,b.time-step).signal,null);
+  }
+ }
+});
+test('no fake signals on low volume, missing volume, gapped, stale or unavailable feed',()=>{
+ const step=60000,rows=setup(step),last=rows.at(-1);
+ assert.match(trendWave([...rows.slice(0,-1),{...last,volume:100}],step).reason,/volume/);
+ assert.equal(trendWave([...rows.slice(0,-1),{...last,volume:undefined}],step).state,'Volume unverified');
+ assert.equal(trendWave(rows.filter((_,i)=>i!==50),step).state,'Data unverified');
+ assert.equal(trendWave(rows,step,Infinity,last.time+4*step).state,'Data unverified');
+ assert.equal(trendWave(rows.slice(0,63),step).state,'Waiting');
+ const open={...last,time:last.time+step,isOpen:true,close:last.close*2,volume:1e9};
+ assert.deepEqual(trendWave([...rows,open],step),trendWave(rows,step));
+});
+test('a recent confirmation is kept visible but never called a fresh entry',()=>{
+ const step=60000,rows=setup(),p=rows.at(-1);
+ const next={...p,time:p.time+step,open:p.close,high:p.close+.1,low:p.close-.1,volume:120};
+ const m=trendWaveChart([...rows,next],step);
+ assert.equal(m.state,'Recent BUY');assert.equal(m.signal.at,p.time);
+ assert.match(m.reason,/No fresh entry/);
+ const hit=trendWaveChart([...rows,{...next,high:p.close+20}],step);
+ assert.match(hit.reason,/reached a projected level/);
+});
+test('a nearby swing blocks the trade; farther confirmed resistance can set TP1',()=>{
+ const rows=setup(),m=trendWave(rows,60000),risk=m.signal.entry-m.signal.stop;
+ for(const [multiple,block] of [[.75,true],[1.2,false]]){
+  const copy=rows.map(r=>({...r}));const pivot=m.signal.entry+multiple*risk;copy[27].high=pivot;
+  const next=trendWave(copy,60000);
+  if(block){assert.equal(next.signal,null);assert.match(next.reason,/too little room/);}
+  else assert.equal(next.signal.tp1,pivot);
+ }
+});
+test('the chart SVG label is clipped, readable and cannot intercept touches',()=>{
+ const svg=new Node('svg'),rows=setup(),doc={createElementNS:(_,tag)=>new Node(tag)};
+ const view={visible:rows.slice(-32),x:i=>10+i*5,dx:5,y:p=>145-p,left:8,right:220,top:0,bottom:100};
+ paintScannerLayer(doc,svg,view,trendWave(rows,60000),'url(#plot)');
  const layer=svg.children[0];assert.equal(layer.attrs['pointer-events'],'none');assert.equal(layer.attrs['clip-path'],'url(#plot)');
- assert.ok(layer.children.some(n=>n.tag==='polygon')&&layer.children.some(n=>n.tag==='polyline'));
+ assert.equal(layer.children.find(n=>n.tag==='text').textContent,'BUY');
+ assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
-test('picker remains blank on offline data, and refresh stays on the selected scanner',()=>{
- const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=candles(step);
+test('TrendWave is default, ignores old picker choices and clears levels on loss of data',()=>{
+ const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
  let saved='range',draws=0;
- const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent;
- const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v});
- assert.equal(pick.value,'range');
+ const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent,plan=doc.getElementById('gx-wave-plan');
+ const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000);
  const read=scanner.read(rows,step);
- assert.equal(read(Infinity),null);
- assert.match(status(),/Waiting/);
- scanner.feed('live');
- assert.equal(read(Infinity).profile,'range');
- assert.equal(read(rows.at(-10).time).asOf,rows.at(-10).time);
- assert.match(status(),/earlier/);
- pick.value='trend';pick.listeners.change();assert.equal(saved,'trend');assert.equal(draws,1);
- scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Not verified');
+ assert.equal(read(Infinity),null);assert.match(status(),/Waiting/);
+ scanner.feed('live');assert.ok(read(Infinity).signal);assert.equal(plan.hidden,false);
+ assert.equal(read(rows.at(-2).time).signal,null);assert.match(status(),/Historical/);
+ read(Infinity);scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Data unverified');assert.equal(plan.hidden,true);
+ pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,1);assert.equal(read(Infinity),null);
 });
-test('installation patches the actual embedded workspace bundle and includes six choices',()=>{
+test('installation ships only TrendWave; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
  const bundle=JSON.parse(gunzipSync(Buffer.from(raw.trim(),'base64')));
  const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.25'});
- const choices=[...result.main.match(/<select id="gx-scanner-pick"[\s\S]+?<\/select>/)[0].matchAll(/<option value="([^"]*)"/g)].map(m=>m[1]);
- assert.deepEqual(choices,['',...profilesKeys]);
+ assert.match(result.main,/aria-controls="gx-scanner-note">TrendWave/);
+ assert.doesNotMatch(result.main,/id="gx-scanner-pick" aria-describedby|Clean Entry|Pattern Map|Reversal Lab|Session Watch/);
+ assert.equal(bundle['scanner-model.js'],undefined);
  assert.match(bundle['chart.js'],/paintScannerLayer\(doc,svg,g,scannerOverlay/);
  assert.match(bundle['workspace.js'],/scanner\.read\(rows,intervals\[timeframe\]/);
  assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.25/);
@@ -101,5 +148,5 @@ test('generated workspace modules use one chart-state module identity',()=>{
  const uris=paths.flatMap(p=>[...readFileSync(new URL('./build-public/workspace/'+p,import.meta.url),'utf8').matchAll(/'\.\/chart\.js(\?v=[^']+)?'/g)].map(m=>m[0]));
  assert.ok(uris.length>=3);
  assert.equal(new Set(uris).size,1);
- assert.match(uris[0],/v=2026\.12\.07\.24/);
+ assert.match(uris[0],/v=2026\.12\.07\.25/);
 });
