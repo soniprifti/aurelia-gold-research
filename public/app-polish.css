@@ -1,0 +1,34 @@
+:root{--gx16-hero:#112925;--gx16-primary:#91e1c5;--gx16-on-primary:#0c2520;--gx16-edge:#477869}
+#home-page,#history-page,#journal-page{padding-inline:1px!important}
+.gx16-page-head{margin:10px 0 12px!important;min-height:0!important}
+.gx16-page-head>div{width:100%!important}.gx16-page-head p{max-width:none!important;text-align:left!important;margin:5px 0 0!important;display:block!important}
+.gx16-scanner,.gx16-history-block,.gx16-practice-card,.gx16-archive-tools{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:12px;margin:10px 0}
+.gx16-scanner,.gx16-practice-card{background:var(--gx16-hero)}
+.gx16-section-label{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:25px}
+.gx16-section-label>span{font-size:.78rem;color:var(--mint);font-weight:650}
+.gx16-section-label h2,.gx16-history-block h2{font-size:1.04rem;margin:0;color:var(--ink)}
+.gx16-text-button{min-height:34px;border:0!important;color:var(--mint)!important;background:transparent!important;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.gx16-practice-card,.gx16-history-block{display:grid;gap:9px}
+.gx16-position-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gx16-position-summary div{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 10px;display:grid;gap:1px}.gx16-position-summary strong{font-size:1.65rem;line-height:1.15}.gx16-position-summary span{font-size:.84rem;color:var(--muted)}
+.gx16-history-block p,.gx16-practice-card p,.gx16-feed p,.gx16-archive-tools>summary{color:var(--muted);margin:0;font-size:.85rem;line-height:1.45}
+.gx16-archive-tools>summary{color:var(--mint);min-height:38px;display:list-item;cursor:pointer;padding:7px 0}
+#journal-page.is-active{display:block!important;overflow:auto!important}
+#journal-page .gx16-archive-tools .journal-panel{height:auto!important;max-height:none!important;overflow:visible!important}
+.gx16-practice-card .gx16-primary{background:var(--gx16-primary)!important;color:var(--gx16-on-primary)!important;border-color:var(--gx16-edge)!important;font-weight:750!important}
+.gx16-feed{display:grid;gap:10px}.gx16-feed section{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel2)}
+.gx16-feed h3{margin:0 0 5px;font-size:1rem}.gx16-feed p+p{margin-top:5px}
+:root[data-gx-appearance=day]{--bg:#ece5d9;--panel:#faf5ea;--panel2:#eee8dc;--card:#faf5ea;--ink:#22332b;--muted:#4e6157;--soft:#425449;--mint:#126352;--line:#c9c4b6;--gx16-hero:#e0e9df;--gx16-primary:#155b4d;--gx16-on-primary:#fff7e9;--gx16-edge:#155b4d}
+html[data-gx-appearance=day] body:has(#trade-page.is-active) .topbar,
+html[data-gx-appearance=day] body #trade-page .gx-quote,
+html[data-gx-appearance=day] body #trade-page .trade-chart-panel{background:var(--panel)!important;border-color:var(--line)!important}
+html[data-gx-appearance=day] body #trade-page :is(.gx-chart-caption,.gx-chart-ohlc,#gx-chart-range,.chart-legend,.market-chart-caption,.trade-header-price small){color:var(--muted)!important}
+html[data-gx-appearance=day] body #trade-page :is(.market-chart,.market-chart-wrap){background:var(--panel)!important}
+[data-gx-appearance=day] :is(#market-chart,#gx10-spotlight) svg [fill="#0c121a"]{fill:#f8f1e4}
+[data-gx-appearance=day] #market-chart svg [stroke="#202c38"]{stroke:#d6cdbd}
+[data-gx-appearance=day] #market-chart svg [fill="#a5b4c7"]{fill:#4b6154}
+[data-gx-appearance=day] #market-chart svg [stroke="#26bfa5"]{stroke:#16725b}
+[data-gx-appearance=day] #market-chart svg [fill="#26bfa5"]{fill:#16725b}
+[data-gx-appearance=day] #market-chart svg [stroke="#ef6475"]{stroke:#a74341}
+[data-gx-appearance=day] #market-chart svg [fill="#ef6475"]{fill:#a74341}
+[data-gx-appearance=day] #market-chart svg [fill="#d5e6f3"]{fill:#253f34}
+@media(prefers-reduced-motion:no-preference){.gx16-practice-card .gx16-primary,.gx16-text-button{transition:filter .14s ease,transform .14s ease}.gx16-practice-card .gx16-primary:active,.gx16-text-button:active{transform:translateY(1px);filter:brightness(.92)}}

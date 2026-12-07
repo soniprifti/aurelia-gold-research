@@ -86,8 +86,13 @@ function scanner(d){
  const elapsed=Date.now()-d.lastScan;const age=elapsed>=60000?Math.floor(elapsed/60000)+' min ago':'just now';
  if(elapsed>180000)return ['Scanner status unverified · last checked '+age,'warning'];
  const recent=d.scans?.find(s=>s.checked_at===d.lastScan);
- if(!recent||recent.state!=='ready')return ['Latest scan couldn’t verify '+(recent?.symbol||'the market')+' · '+age,'warning'];
+ if(!recent||recent.state!=='ready')return ['Last check: '+(recent?.symbol||'market')+' couldn’t be verified · '+age,'warning'];
  return ['Last checked '+recent.symbol+' · '+age+(d.enabled?'':' · entries paused'),'ok'];
+}
+function friendlyReason(reason){
+ if(typeof reason!=='string')return '';
+ return reason.replace(/^No aligned Trend watch on (\d+[mh])\.$/i,'No clear trend on the $1 chart yet.')
+   .replace(/^(\d+[mh]) must confirm the selected direction\.$/,'The $1 chart doesn’t agree with the setup yet.');
 }
 function spotlight(d,rows){
  const host=el('gx10-spotlight');
@@ -99,7 +104,7 @@ function spotlight(d,rows){
  if(!choice){host.hidden=true;return;}
  host.hidden=false;
  const fresh=Number.isFinite(preview?.checkedAt)&&Date.now()-preview.checkedAt<180000;
- const type=confirmed?'Latest confirmed signal':watching?'Watching · not confirmed':fresh?'Market preview · not a signal':'Last market checked · not a signal';
+ const type=confirmed?'Latest confirmed signal':watching?'Watching · not confirmed':fresh?'Market preview · not a signal':'Last usable chart · not a signal';
  const key=[choice.id,choice.symbol,choice.checkedAt,type,preview?.checkedAt].join('|');
  if(host.dataset.key===key)return;host.dataset.key=key;
  const header=make('div');header.className='gx9-line';
@@ -109,7 +114,7 @@ function spotlight(d,rows){
  header.append(name,price);
  const priceLabel=confirmed?(choice.entered?'Confirmed paper entry':'Paper reference'):watching?'Price when setup was spotted':fresh?'Last checked price':'Last available price';
  const line=make('small',(Number.isFinite(shown)?priceLabel+' · ':'')+time(choice.checkedAt||choice.createdAt));
- const note=make('p',confirmed?(choice.reason||'Passed GRACEX’s confirmed checks.'):watching?'Watching '+fmt(choice.trigger)+'. Not an entry.':choice.reason);
+ const note=make('p',confirmed?(choice.reason||'Passed GRACEX’s confirmed checks.'):watching?'Watching '+fmt(choice.trigger)+'. Not an entry.':friendlyReason(choice.reason));
  const graph=chart(choice.candles,confirmed?'5-minute candles at confirmation':watching?'5-minute candles when setup was spotted':'Recent 5-minute candles · scanner snapshot');
  const button=make('button','Open market chart');button.type='button';button.className='gx-sheet-button';
  button.onclick=()=>window.dispatchEvent(new CustomEvent('gracex:open-market',{detail:{symbol:choice.symbol}}));

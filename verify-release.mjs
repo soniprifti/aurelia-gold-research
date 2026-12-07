@@ -8,7 +8,7 @@ for(const [path,hash] of Object.entries({"central.mjs":"8a29927bb0c73b0583503783
 }
 const {execFileSync}=await import('node:child_process');
 execFileSync(process.execPath,['--test','worker.test.mjs','monitor.test.mjs','central.test.mjs','signal-flow.test.mjs','cloud-feed.test.mjs'],{stdio:'inherit'});
-for(const file of ['public/phone-alerts.js','public/central.js','public/shared-summary.js','public/signal-home.js','public/gracex-sw.js','public/appearance.js'])execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
+for(const file of ['public/phone-alerts.js','public/central.js','public/shared-summary.js','public/signal-home.js','public/gracex-sw.js','public/appearance.js','public/app-polish.js','public/data-refresh.js'])execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 const expected = JSON.parse(readFileSync('release-checksums.json','utf8'));
 assert.deepEqual(readdirSync('public').sort(),Object.keys(expected).sort());
 for(const [name,sha] of Object.entries(expected)){
