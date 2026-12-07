@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open','analyze-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/classic.html#history','/workspace/workspace.js?v=2026.12.07.31','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/classic.html#history','/workspace/workspace.js?v=2026.12.07.32','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.31');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.32');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.31'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.32'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -75,4 +75,16 @@ test('opening runs once on fresh Home and never waits on the market feed',()=>{
   assert.equal(skipped.attr.size,0,JSON.stringify(state));
   assert.equal(skipped.timers.length,0);
  }
+});
+
+test('Grace Obsidian preserves signal routes and gives quiet and unverified feeds distinct states',()=>{
+ const html=read('build-public/index.html');
+ for(const id of ['home-live-state','home-live-open','home-live-market','home-live-verdict','home-live-last','home-live-checks','signals-title'])assert.equal(html.split('id="'+id+'"').length,2,id);
+ assert.match(html,/GRACE OBSIDIAN/);
+ assert.match(html,/<details id="home-live-recent" hidden>/);
+ const ui=read('build-public/workspace/workspace.js');
+ assert.match(ui,/Scanning:'No active setup'/);
+ assert.match(ui,/Unverified:'Feed unverified'/);
+ assert.match(ui,/home-live-open'\)\.onclick=robot.openHomeSignal/);
+ assert.match(read('build-public/workspace/obsidian-signal.css'),/prefers-reduced-motion:reduce/);
 });

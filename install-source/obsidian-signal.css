@@ -1,0 +1,45 @@
+/* Grace Obsidian: plum-black glass, rose-metal edges and status-led signal color. */
+.home-live.gx-obsidian-signal,#signals-page{--obs-rim:#695078;--obs-a:#2c1e38;--obs-b:#191223;--obs-glass:#24192e;--obs-accent:#f3c4a9;--obs-live:#8fe3cb;--obs-watch:#f7cf96;--obs-check:#e4bae9;--obs-muted:#cdbad8;--obs-ink:#fff1fc}
+[data-theme=day] .home-live.gx-obsidian-signal,[data-theme=day] #signals-page{--obs-rim:#ccb2d0;--obs-a:#f7eaf5;--obs-b:#fff6f1;--obs-glass:#fbf0f6;--obs-accent:#743956;--obs-live:#155f51;--obs-watch:#7a481e;--obs-check:#633c77;--obs-muted:#624d68;--obs-ink:#36233e}
+.home-live.gx-obsidian-signal{padding:0;border-radius:23px;border:1px solid var(--obs-rim);color:var(--obs-ink);background:var(--obs-glass);box-shadow:inset 0 1px #fff2,0 10px 23px #12091f3d}
+.gx-obsidian-signal::after{display:none}
+.gx-obsidian-surface{position:relative;isolation:isolate;overflow:hidden;padding:15px 15px 12px;background:radial-gradient(ellipse at 91% 46%,color-mix(in srgb,var(--obs-check) 15%,transparent),transparent 56%),linear-gradient(135deg,var(--obs-a),var(--obs-b) 80%)}
+.gx-obsidian-top,.gx-obsidian-brand{display:flex;align-items:center;gap:8px}
+.gx-obsidian-top{justify-content:space-between}
+.gx-obsidian-brand{min-width:0}
+.gx-obsidian-emblem{display:grid;place-items:center;width:35px;height:35px;flex:none;border:1px solid var(--obs-rim);border-radius:11px;color:var(--obs-accent);background:color-mix(in srgb,var(--obs-check) 14%,transparent);box-shadow:inset 0 1px #fff2}
+.gx-obsidian-emblem svg{width:23px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round}
+.gx-obsidian-brand p{margin:0 0 2px;font-size:.57rem;font-weight:800;letter-spacing:.14em;color:var(--obs-check)}
+.gx-obsidian-brand h2{font-size:1.04rem;letter-spacing:-.017em;line-height:1.12}
+.gx-obsidian-signal #home-live-state{font-size:.68rem;border:1px solid var(--obs-rim);padding:4px 7px;border-radius:999px;background:var(--obs-glass);color:var(--obs-check);max-width:none}
+.gx-obsidian-signal #home-live-state:is([data-state=Scanning],[data-state=Confirmed]){color:var(--obs-live)}
+.gx-obsidian-signal #home-live-state[data-state="Heads-up"]{color:var(--obs-watch)}
+.gx-obsidian-signal #home-live-state[data-state=Unverified]{color:var(--obs-accent)}
+.gx-obsidian-verdict{position:relative;z-index:1;max-width:calc(100% - clamp(65px,20vw,115px));margin:13px 0 8px}
+.gx-obsidian-signal #home-live-verdict{font-size:.94rem;font-weight:800;margin:0;letter-spacing:-.017em}
+.gx-obsidian-signal #home-live-market:not([hidden]){font-size:1.05rem;color:var(--obs-accent);margin:0 0 3px;line-height:1.16}
+.gx-obsidian-signal #home-live-summary{color:var(--obs-muted);font-size:.78rem;margin:3px 0 0;line-height:1.34}
+.gx-radar-dial{position:absolute;z-index:-1;right:11px;bottom:9px;width:clamp(82px,23vw,116px);stroke:var(--obs-check);stroke-width:.67;color:var(--obs-accent)}
+.gx-radar-dial>circle,.gx-radar-dial>path{opacity:.26}.gx-radar-dial .gx-radar-core{stroke:currentColor;stroke-width:1;fill:currentColor;fill-opacity:.21;opacity:.9}.gx-radar-dial .gx-radar-node{fill:currentColor;stroke:none;opacity:.54}
+.gx-radar-sweep{transform-origin:50px 50px;opacity:.63;stroke:currentColor}.gx-radar-sweep path:first-child{stroke:none;fill:currentColor;fill-opacity:.18}
+.gx-obsidian-surface:has([data-state=Scanning]) .gx-radar-sweep{animation:gx-obsidian-scan 8s linear infinite}
+.gx-obsidian-surface:has([data-state=Paused],[data-state=Unverified],[data-state=Checking]) .gx-radar-sweep{opacity:.14}
+@keyframes gx-obsidian-scan{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.gx-obsidian-surface:has([data-state=Scanning]) .gx-radar-sweep{animation:none}}
+.gx-obsidian-signal #home-live-open{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:5px 10px;color:var(--obs-ink);font-weight:760;font-size:.77rem;border-color:var(--obs-rim);border-radius:11px;background:color-mix(in srgb,var(--obs-check) 12%,var(--obs-glass))}
+.gx-obsidian-signal #home-live-open[data-state="Heads-up"],.gx-obsidian-signal #home-live-open[data-state=Confirmed]{border-color:var(--obs-accent)}
+.gx-obsidian-signal #home-live-open svg,.gx-obsidian-signal summary svg{width:15px;fill:none;stroke:var(--obs-accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.gx-obsidian-signal #home-live-recent{margin:0;padding:0 15px;border-top:1px solid var(--obs-rim)}
+.gx-obsidian-signal #home-live-recent summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;min-height:44px;color:var(--obs-ink);font-size:.75rem;font-weight:650}
+.gx-obsidian-signal #home-live-recent summary::-webkit-details-marker{display:none}
+.gx-obsidian-signal #home-live-recent[open] summary svg{transform:rotate(180deg)}
+.gx-recent-mark{width:6px;height:6px;transform:rotate(45deg);border:1px solid var(--obs-accent)}
+.gx-obsidian-signal #home-live-checks{margin:0 0 10px;padding:0;list-style:none}
+.gx-obsidian-signal #home-live-checks li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;border-top:1px solid color-mix(in srgb,var(--obs-rim) 57%,transparent);padding:7px 0 5px;margin:0}
+.gx-obsidian-signal time{color:var(--obs-muted);font-size:.68rem;font-variant-numeric:tabular-nums}
+.gx-obsidian-signal #home-live-checks li p{grid-column:1/-1;font-size:.75rem;color:var(--obs-muted);line-height:1.3}
+#signals-page :is(.strategy-life,.gx-obsidian-record,.signal-status){border:1px solid var(--obs-rim);border-radius:17px;padding:12px;background:linear-gradient(136deg,var(--obs-a),var(--obs-b));box-shadow:inset 0 1px #fff2}
+#signals-page .gx-obsidian-record .row-head span{padding:4px 7px;border:1px solid var(--obs-rim);border-radius:999px;font-size:.69rem;color:var(--obs-muted);background:var(--obs-glass);text-align:right}
+#signals-page .gx-obsidian-record[data-record=watching] .row-head span{color:var(--obs-watch)}
+#signals-page .gx-obsidian-record[data-record=confirmed] .row-head span{color:var(--obs-live)}
+#signals-page .gx-obsidian-record button{min-height:44px;border-color:var(--obs-rim)}

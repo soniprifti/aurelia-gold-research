@@ -153,7 +153,7 @@ test('generated workspace modules use one chart-state module identity',()=>{
  const uris=paths.flatMap(p=>[...readFileSync(new URL('./build-public/workspace/'+p,import.meta.url),'utf8').matchAll(/'\.\/chart\.js(\?v=[^']+)?'/g)].map(m=>m[0]));
  assert.ok(uris.length>=3);
  assert.equal(new Set(uris).size,1);
- assert.match(uris[0],/v=2026\.12\.07\.31/);
+ assert.match(uris[0],/v=2026\.12\.07\.32/);
 });
 
 test('closed-candle double patterns require a neckline break, reject gaps and do not look ahead',()=>{
