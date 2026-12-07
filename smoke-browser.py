@@ -15,7 +15,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 Thread(target=server.serve_forever, daemon=True).start()
 addr = f'http://127.0.0.1:{server.server_port}'
 now = int(time.time()*1000)
-candles=[dict(time=now+i*300000,open=101+i,high=103+i,low=100+i,close=102+i) for i in range(10)]
+candles=[dict(time=now+i*300000,open=101+i,high=103+i,low=100+i,close=(102 if i%2==0 else 100.5)+i) for i in range(10)]
 eth=dict(id='gx8-ETHUSD-5m-1777777777000-long',symbol='ETHUSD',side='long',status='confirmed',createdAt=now,expiresAt=now+300000,entered=True,plan=dict(entry=102,stop=98,target=110),reason='The 5-minute candle closed above the prior high; 4/5 checks align.',checks=[dict(interval='1h',aligned=True),dict(interval='4h',aligned=True)],candles=candles)
 old=dict(eth,id='gx8-SOLUSD-5m-1777777777000-short',symbol='SOLUSD',side='short',status='history',archiveReason='Entry window expired.')
 watch=dict(id='gx9-watch-ADAUSD-1777777777000-short',symbol='ADAUSD',side='short',stage='watch',status='watching',createdAt=now,expiresAt=now+300000,trigger=100,plan=dict(entry=100,stop=105,target=90))
@@ -79,6 +79,8 @@ with sync_playwright() as pw:
 
     expect(page.locator('.rail-label')).to_have_text(['Signals','History','Practice'])
     expect(page.locator('#gx10-spotlight svg')).to_be_visible()
+    expect(page.locator('#gx10-spotlight .gx-candle-body.gx-candle-up').first).to_have_css('fill','rgb(16, 28, 33)')
+    expect(page.locator('#gx10-spotlight .gx-candle-body.gx-candle-down').first).to_have_css('fill','rgb(246, 149, 135)')
     expect(page.locator('#gx10-spotlight')).to_contain_text('Latest confirmed signal')
     expect(page.locator('#gx9-feed button')).to_have_count(1)
     expect(page.locator('#gx9-feed button').first).to_contain_text('ETHUSD')
@@ -140,6 +142,8 @@ with sync_playwright() as pw:
     assert pending_higher, "Expected 15m confirmation data to remain pending while the 5m chart rendered: " + str(requests)
     expect(page.locator('#paper-open')).to_be_disabled()
     expect(page.locator('#market-chart svg > path')).to_have_count(2)
+    expect(page.locator('#market-chart path.gx-candle-up')).to_have_css('fill','rgb(16, 28, 33)')
+    expect(page.locator('#market-chart path.gx-candle-up')).to_have_css('stroke','rgb(105, 224, 189)')
     hold_higher=False
     for delayed,headers,response in pending_higher:
         delayed.fulfill(headers=headers,json=response)
@@ -185,6 +189,14 @@ with sync_playwright() as pw:
     expect(page.locator('#notification-settings')).to_have_css('background-color','rgb(250, 245, 234)')
     page.locator('#notification-settings button[aria-label="Close settings"]').tap()
     expect(page.locator('#gx9-feed button').first).to_have_css('background-color','rgb(250, 245, 234)')
+    expect(page.locator('#gx10-spotlight .gx-candle-body.gx-candle-up').first).to_have_css('fill','rgb(248, 245, 236)')
+    expect(page.locator('#gx10-spotlight .gx-candle-body.gx-candle-up').first).to_have_css('stroke','rgb(0, 117, 97)')
+    expect(page.locator('#gx10-spotlight .gx-candle-body.gx-candle-down').first).to_have_css('fill','rgb(179, 68, 57)')
+    page.get_by_role('button',name='Open market chart',exact=True).tap()
+    expect(page.locator('#market-chart path.gx-candle-up')).to_be_visible(timeout=18000)
+    expect(page.locator('#market-chart path.gx-candle-up')).to_have_css('fill','rgb(248, 245, 236)')
+    expect(page.locator('#market-chart path.gx-candle-up')).to_have_css('stroke','rgb(0, 117, 97)')
+    page.locator('.rail').get_by_role('link',name='Signals',exact=True).tap()
     page.reload()
     expect(page.locator('html')).to_have_attribute('data-gx-appearance','day')
     page.locator('#settings-open').tap()

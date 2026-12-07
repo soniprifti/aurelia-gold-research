@@ -13,14 +13,22 @@ function chart(rows,label){
  const valid=(Array.isArray(rows)?rows:[]).slice(-30).filter(r=>['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0));
  if(valid.length<2)return label?null:make('p','No confirmation chart was saved for this signal.');
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 320 126');svg.setAttribute('role','img');svg.setAttribute('aria-label',label||'Closed candles through signal confirmation');
+ function node(tag, attrs){
+  const item=document.createElementNS(ns,tag);
+  for(const [k,v] of Object.entries(attrs))item.setAttribute(k,v);
+  svg.append(item);return item;
+ }
+ svg.setAttribute('viewBox','0 0 320 126');svg.setAttribute('role','img');
+ svg.setAttribute('class','gx-candle-chart gx-candle-preview');
+ svg.setAttribute('aria-label',(label||'Closed candles through signal confirmation')+'. Outlined teal for rising; solid coral for falling.');
  const low=Math.min(...valid.map(r=>r.low)),high=Math.max(...valid.map(r=>r.high)),px=v=>116-(v-low)/(high-low||1)*106;
  const step=302/valid.length;
+ for(const y of [14,46,78,110])node('line',{x1:9,x2:311,y1:y,y2:y,class:'gx-candle-grid'});
  valid.forEach((r,i)=>{
-  const x=9+(i+.5)*step,color=r.close>=r.open?'#7ceccc':'#ffa39e',wick=document.createElementNS(ns,'line'),rect=document.createElementNS(ns,'rect');
-  for(const [k,v] of Object.entries({x1:x,x2:x,y1:px(r.low),y2:px(r.high),stroke:color}))wick.setAttribute(k,v);
-  for(const [k,v] of Object.entries({x:x-step*.28,y:Math.min(px(r.open),px(r.close)),width:step*.56,height:Math.max(1,Math.abs(px(r.open)-px(r.close))),fill:color}))rect.setAttribute(k,v);
-  svg.append(wick,rect);
+  const x=9+(i+.5)*step,up=r.close>=r.open,c=up?'gx-candle-up':'gx-candle-down';
+  node('line',{x1:x,x2:x,y1:px(r.low),y2:px(r.high),class:'gx-candle-wick '+c});
+  const height=Math.max(1,Math.abs(px(r.open)-px(r.close)));
+  node('rect',{x:x-step*.32,y:(px(r.open)+px(r.close)-height)/2,width:step*.64,height,class:'gx-candle-body '+c});
  });
  const out=make('figure');out.append(make('figcaption',label||'5-minute candles at confirmation · not a live chart'),svg);return out;
 }

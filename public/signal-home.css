@@ -40,3 +40,26 @@
 #gx15-refresh[aria-busy=true]{opacity:.72}
 #gx15-refresh-note{position:fixed;inset:auto 12px calc(64px + env(safe-area-inset-bottom,0px));z-index:55;margin:0 auto;max-width:480px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:.85rem;pointer-events:none;opacity:0}
 #gx15-refresh-note.gx15-show{opacity:1}
+
+/* GRACEX candles: both color and fill distinguish price direction. */
+:root {
+ --gx-chart-bg:#101c21;--gx-chart-grid:#2c3e45;--gx-chart-axis:#afc3c9;
+ --gx-chart-up:#69e0bd;--gx-chart-down:#f69587;--gx-chart-cross:#829ba6;
+ --gx-chart-ema-fast:#f3c66e;--gx-chart-ema-slow:#b4afff;--gx-chart-entry:#91baff;
+ --gx-chart-label-ink:#101c21;--gx-chart-tag:#34465a;
+}
+:root[data-gx-appearance=day] {
+ --gx-chart-bg:#f8f5ec;--gx-chart-grid:#ddd9cd;--gx-chart-axis:#48605b;
+ --gx-chart-up:#007561;--gx-chart-down:#b34439;--gx-chart-cross:#536d66;
+ --gx-chart-ema-fast:#93610f;--gx-chart-ema-slow:#6151ad;--gx-chart-entry:#245d9b;
+ --gx-chart-label-ink:#fffdf7;--gx-chart-tag:#465f59;
+}
+:is(.gx10-spotlight,#gx9-detail-body) svg.gx-candle-preview {
+ background:var(--gx-chart-bg);border:1px solid var(--gx-chart-grid);box-sizing:border-box;
+}
+.gx-candle-preview .gx-candle-grid {stroke:var(--gx-chart-grid);stroke-dasharray:2 4}
+.gx-candle-preview .gx-candle-wick.gx-candle-up,
+.gx-candle-preview .gx-candle-body.gx-candle-up {stroke:var(--gx-chart-up)}
+.gx-candle-preview .gx-candle-wick.gx-candle-down {stroke:var(--gx-chart-down)}
+.gx-candle-preview .gx-candle-body.gx-candle-down {fill:var(--gx-chart-down)}
+.gx-candle-preview .gx-candle-body.gx-candle-up {fill:var(--gx-chart-bg)}
