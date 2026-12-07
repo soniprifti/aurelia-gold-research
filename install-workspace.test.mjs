@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.42','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.43','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.42');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.43');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.42'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.43'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -230,4 +230,32 @@ test('On-chart P&L labels use verified live quotes for entry and keep position p
  assert.match(chart,/workspace&&!hidePayoff&&position\?\.status==='OPEN'/);
  assert.match(chart,/'data-level-pnl':name/);
  assert.match(w,/paperQuote:getQuote\(\)/);
+});
+
+test('the chart timeframe rail shows each supported period once and restores the selection',async()=>{
+ const {intervals}=await import('./build-public/workspace/live-feed.js');
+ const html=read('build-public/index.html');
+ const keys=[...html.matchAll(/data-chart-time="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(keys,['1m','5m','15m','45m','1h','4h','1d']);
+ assert.deepEqual(keys,Object.keys(intervals));
+ assert.equal(intervals['45m'],45);
+ assert.equal(intervals['1d'],1440);
+ assert.match(html,/id="gx-fit-chart"[^>]+aria-pressed="true"/);
+});
+
+test('45-minute candles use complete native components and never fill gaps',async()=>{
+ const {group45Candles,fetchCandles}=await import('./build-public/workspace/live-feed.js');
+ const step=900000,start=Math.floor(Date.UTC(2026,11,7)/2700000)*2700000;
+ const rows=Array.from({length:9},(_,i)=>({time:start+i*step,open:100+i,high:102+i,low:99+i,close:101+i,volume:5,trades:3,isOpen:i===8}));
+ assert.deepEqual(group45Candles(rows,start+8*step+10),[
+  {time:start,open:100,high:104,low:99,close:103,volume:15,trades:9,isOpen:false},
+  {time:start+3*step,open:103,high:107,low:102,close:106,volume:15,trades:9,isOpen:false},
+  {time:start+6*step,open:106,high:110,low:105,close:109,volume:15,trades:9,isOpen:true},
+ ]);
+ assert.deepEqual(group45Candles(rows.filter((_,i)=>i!==1&&i!==7),start+8*step+10).map(r=>r.time),[start+3*step]);
+ const fetcher=async submitted=>{
+  assert.equal(new URL(submitted).searchParams.get('interval'),'15');
+  return {ok:true,json:async()=>({error:[],result:{pair:rows.map(r=>[r.time/1000,r.open,r.high,r.low,r.close,0,r.volume,r.trades])}})};
+ };
+ assert.equal((await fetchCandles('BTCUSD','45m',{fetcher,now:()=>start+8*step+10})).length,3);
 });
