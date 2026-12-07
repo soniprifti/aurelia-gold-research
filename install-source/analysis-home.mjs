@@ -10,6 +10,18 @@ export async function installAnalysisHome({main,bundle,version}){
  main=put(main,'<dialog id="market-sheet"',`<dialog id="gx-account-sheet" aria-labelledby="gx-account-title"><header><h2 id="gx-account-title">Account</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body gx-account-links"><p>Practice trades are saved on this device. Robot history is shared.</p><button id="gx-history-personal" type="button" class="quiet">Your paper trade history</button><button id="gx-history-robot" type="button" class="quiet">GraceX robot history</button><a href="/classic.html#history">Original app and history</a></div></dialog><dialog id="gx-explain-sheet" aria-labelledby="gx-explain-title"><header><h2 id="gx-explain-title">Analysis</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body"><p id="gx-explain-text"></p><p id="gx-explain-result"></p><button id="gx-explain-open" type="button" class="quiet">Open Intelligence</button></div></dialog><dialog id="market-sheet"`);
  main=put(main,'</head>','<link rel="stylesheet" href="/workspace/analysis-home.css?v='+version+'"></head>');
  main=put(main,'id="analyze-open" type="button" aria-controls="analyze-page">Analyze','id="analyze-open" type="button" aria-controls="analyze-page">Intelligence');
+ main=put(main,'id="analyze-title" tabindex="-1">Analyze','id="analyze-title" tabindex="-1">Intelligence');
+ main=put(main,'<p class="eyebrow">MARKET WORKSPACE</p><h1 id="analyze-title"','<p class="eyebrow">GRACE EDITION · STRATEGY CONTEXT</p><h1 id="analyze-title"');
+ const gates=main.match(/  <section class="tech-gates" aria-labelledby="tech-gates-title">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(gates,'Missing technical scanner decision');
+ main=put(main,gates,'');
+ main=put(main,'  <div id="tech-timeframes"',gates.replace('Robot decision','GraceX strategy decision').replace('<p id="tech-robot-reason"></p>','<p id="tech-robot-reason"></p><p id="gx-technical-source" class="gx-technical-source"></p>').replace('<span>Read chart</span><span>Verify setup</span><span>Paper fill</span>','<span>Scan market</span><span>Verify setup</span><span>Paper fill</span>')+'\n  <div class="gx-technical-label">Indicator context · chart timeframe</div>\n  <div id="tech-timeframes"');
+ main=put(main,'</head>','<link rel="stylesheet" href="/workspace/grace-edition.css?v='+version+'"></head>');
+ const css=await src('grace-edition.css');
+ bundle['grace-edition.css']=css;
+ bundle['technical-panels.js']=put(bundle['technical-panels.js'],"  const r=readRobot();","  const r=readRobot();\n  const stamp=Number.isFinite(r.at)?' · Last check '+utc(r.at):'';\n  const tf=typeof r.interval==='string'&&/^[0-9]+[mhdw]$/.test(r.interval)?' · '+r.interval+' strategy timeframe':'';\n  el('gx-technical-source').textContent='Shared robot for '+marketName(readMarket())+tf+stamp;");
+ bundle['workspace.js']=put(bundle['workspace.js'],'readRobot:robot.marketSummary,openSignals:',"readRobot:()=>({...robot.marketSummary(),interval:robot.strategyInterval()}),openSignals:");
+ bundle['robot-desk.js']=put(bundle['robot-desk.js'],'resume:resumePanel,marketSummary,homeSignal','resume:resumePanel,marketSummary,strategyInterval:()=>fresh()?data?.interval:null,homeSignal');
  bundle['analysis-home.css']=await src('analysis-home.css');
  bundle['analysis-home.js']=await src('analysis-home.js');
  const w=bundle['workspace.js'];

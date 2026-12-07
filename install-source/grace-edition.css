@@ -1,0 +1,27 @@
+/* One Grace Edition surface palette. Directional colors still mean bullish / bearish. */
+:root[data-theme=night]{
+ --bg:#100c18;--panel:#20172c;--surface:#191222;--ink:#fff1fc;--sub:#d0bedc;--soft:#ad9abb;--line:#4d385a;--btn:#2b203a;--solid:#3b284b;
+ --grace-accent:#e2b9fa;--grace-champagne:#f6cdab;--grace-backdrop:#0c0715aa;
+ --glass:rgb(35 25 48/.88);--glass-edge:rgb(216 177 240/.23);--glass-glow:rgb(172 106 224/.22);--glass-shine:rgb(220 167 248/.09);
+ --gx-clear-edge:rgb(215 172 241/.35);--gx-clear-glint:rgb(245 210 255/.22);--gx-clear-tint:rgb(27 17 38/.63);
+ --gx-float-fill:rgb(65 43 83/.48);--gx-float-lit:rgb(112 72 137/.48);--gx-float-rim:rgb(211 169 235/.21);--gx-float-dock:rgb(23 15 34/.96);
+ --gx-chart-bg:#140e20;--gx-chart-space:#261933;--gx-chart-grid:#342642;--gx-chart-axis:#cbb7d9;--gx-chart-cross:#aa90ba;--gx-chart-tag:#4a3b60;
+}
+:root[data-theme=day]{
+ --bg:#f3ecf3;--panel:#fbf5fa;--surface:#fff9fe;--ink:#32243c;--sub:#594663;--soft:#6d5578;--line:#d8c5dc;--btn:#efdfef;--solid:#ebd8ef;
+ --grace-accent:#713e88;--grace-champagne:#784928;--grace-backdrop:#33223e66;
+ --glass:rgb(253 243 253/.93);--glass-edge:rgb(118 68 135/.25);--glass-glow:rgb(141 89 169/.12);--glass-shine:#ffffffa8;
+ --gx-clear-edge:rgb(117 72 135/.43);--gx-clear-glint:#fff;--gx-clear-tint:rgb(247 232 249/.65);
+ --gx-float-fill:rgb(253 245 252/.86);--gx-float-lit:rgb(224 196 231/.62);--gx-float-rim:rgb(121 84 136/.23);--gx-float-dock:rgb(249 240 250/.98);
+ --gx-chart-bg:#f9f1fa;--gx-chart-space:#f1e5f3;--gx-chart-grid:#e0d2e6;--gx-chart-axis:#5b456c;--gx-chart-cross:#786282;--gx-chart-tag:#735887;
+}
+body{background:radial-gradient(ellipse at 83% -10%,var(--glass-glow),transparent 60%),var(--bg)}
+.top .brand b,.top .mark,.gx-page-head .eyebrow,.technical-sheet .eyebrow{color:var(--grace-accent)}
+.top .mark{background:linear-gradient(145deg,var(--gx-float-lit),var(--solid));border-color:var(--gx-clear-edge)}
+.gx-destinations>button[aria-current=page],.analyze-switch>button[aria-pressed=true],.tech-timeframes>button[aria-pressed=true]{color:var(--grace-accent);border-color:var(--gx-clear-edge);background:var(--gx-float-lit)}
+dialog::backdrop{background:var(--grace-backdrop);backdrop-filter:blur(5px)}
+dialog.gx-sheet,.gx-page-head,.technical-sheet,.quick-pick{border-color:var(--gx-clear-edge);background:linear-gradient(145deg,var(--glass-shine),transparent 62%),var(--panel)}
+.dial-card,#tech-trend,.tech-gates{background:linear-gradient(145deg,var(--glass-shine),transparent 70%),var(--gx-float-fill);border-color:var(--gx-float-rim)}
+.tech-gates{padding:11px 10px;margin-top:0}.gx-technical-label{color:var(--grace-accent);font-size:.76rem;font-weight:730;margin:13px 0 3px}.gx-technical-source{color:var(--soft)!important}
+.tech-gate-head .badge{border:1px solid var(--gx-clear-edge)}.tech-gates .row-buttons{margin-top:4px}
+#help-sheet a.guide,#gx-account-sheet a,.tech-detail summary{color:var(--grace-accent)}
