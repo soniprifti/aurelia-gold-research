@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+const swap=(s,a,b)=>{assert.equal(s.split(a).length,2,'Unique route anchor: '+a.slice(0,82));return s.replace(a,()=>b);};
+export function installUniqueRoutes({main,bundle}){
+ const duplicate=main.match(/   <div class="strategy-analysis">[^\n]+\n/)?.[0];
+ const accountHistory=main.match(/<button id="gx-history-robot" class="gx-pref-row" type="button">[\s\S]*?<\/button>/)?.[0];
+ const logo=main.match(/<button type="button" class="brand gx-home-brand" id="home-logo"[\s\S]*?<\/button>/)?.[0];
+ assert.ok(duplicate&&accountHistory&&logo);
+ main=swap(main,duplicate,'');
+ main=swap(main,accountHistory,'');
+ main=swap(main,logo,logo.replace('<button type="button"','<div').replace(' id="home-logo" aria-label="GRACEX Home"',' aria-label="GRACEX"').replace('</button>','</div>'));
+ main=swap(main,'<div class="row-buttons"><button type="button" id="tech-open-signals" class="quiet">Signals</button></div>','');
+ main=swap(main,'Your personal practice stays on this device. Robot history is shared.','Your personal practice stays on this device. Shared robot results are in Signals.');
+ main=swap(main,'See how a setup moves from watch to confirmation to a paper result.','See current heads-ups, confirmed signals, and the shared paper history.');
+ main=swap(main,'<span id="home-live-action">Open Signals</span>','<span id="home-live-action">View setup</span>');
+ let w=bundle['workspace.js'];
+ for(const line of ["el('strategy-tech').onclick=()=>goAnalyze();","el('strategy-security').onclick=()=>goAnalyze('security');","el('home-logo').onclick=()=>navigate('home');"])w=swap(w,line+'\n','');
+ w=swap(w," body.append(status,uxButton('Open Signals',()=>{el('market-read-sheet').close();robot.resume();}));"," body.append(status);");
+ w=swap(w,",openSignals:()=>navigate('signals')","");
+ w=swap(w,'installAccountLinks(navigate);','installAccountLinks();');
+ w=swap(w,"const text=signal?'View setup':'Open Signals',label=","const text='View setup',label=");
+ bundle['workspace.js']=w;
+ let a=bundle['analysis-home.js'];
+ a=swap(a,'export function installAccountLinks(navigate){','export function installAccountLinks(){');
+ a=swap(a," id('gx-history-robot').onclick=()=>{account.close();navigate('signals');document.querySelector('[data-signal-view=\"history\"]')?.click();};\n","");
+ bundle['analysis-home.js']=a;
+ let tech=bundle['technical-panels.js'];
+ tech=swap(tech," el('tech-open-signals').onclick=openSignals;\n","");
+ tech=swap(tech,'readRobot,openSignals','readRobot');
+ bundle['technical-panels.js']=tech;
+ bundle['desk-account.js']=swap(bundle['desk-account.js'],"settings.close();navigate('watchlist');","settings.close();navigate('watchlist',{focus:false});const config=el('gx-focus-config');config.open=true;doc.defaultView.requestAnimationFrame(()=>{if(config.closest('[hidden]'))return;config.scrollIntoView({block:'nearest',behavior:'instant'});config.querySelector('summary')?.focus({preventScroll:true});});");
+ return main;
+}

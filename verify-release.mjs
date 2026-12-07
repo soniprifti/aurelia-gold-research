@@ -36,4 +36,4 @@ console.log('Verified GRACEX central paper research release '+release.version);
 
 for (const path of ['install-workspace.mjs','install-workspace.test.mjs','install-source/installed-controls.js','workspace-bundle.b64']) if(!readFileSync(path).length) throw Error('Incomplete workspace');
 execFileSync(process.execPath,['install-workspace.mjs'],{stdio:'inherit'});
-execFileSync(process.execPath,['--test','install-workspace.test.mjs','signal-chart-panel.test.mjs','trade-history.test.mjs','paper-trial.test.mjs','installed-scanners.test.mjs','desk-chart.test.mjs','desk-watch.test.mjs','desk-motion.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','install-workspace.test.mjs','signal-chart-panel.test.mjs','trade-history.test.mjs','paper-trial.test.mjs','installed-scanners.test.mjs','desk-chart.test.mjs','desk-watch.test.mjs','desk-motion.test.mjs','learning-evidence.test.mjs'],{stdio:'inherit'});
