@@ -21,6 +21,14 @@ export async function credentialsReady(env) {
 }
 const ORIGIN='https://gracex.soniprifti77.workers.dev';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+// This feed is already public. Only the private Beta UI may read it across origins.
+const BETA_ORIGIN='https://gracex-chart-workspace.longmotor32.chatgpt.site';
+function publicRobotJson(req,data,status=200){
+ const r=json(data,status);r.headers.append('Vary','Origin');
+ if(req.method==='GET'&&req.headers.get('Origin')===BETA_ORIGIN)
+  r.headers.set('Access-Control-Allow-Origin',BETA_ORIGIN);
+ return r;
+}
 export async function authorized(req,secret){
  if(typeof secret!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(secret))return false;
  const a=req.headers.get('Authorization')||'';
@@ -39,14 +47,14 @@ const readyBinding=env=>Boolean(env.DB&&typeof env.DB.prepare==='function');
 export async function api(req,env,send=deliver){
  const path=new URL(req.url).pathname;
  if(path.startsWith('/api/robot/signal/')){
-  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
-  if(!readyBinding(env))return json({error:'not_ready'},503);
-  try{const row=await signalDetail(env.DB,path.slice('/api/robot/signal/'.length));return row?json(row):json({error:'signal_not_found'},404)}catch{return json({error:'robot_status_unavailable'},503)}
+  if(req.method!=='GET')return publicRobotJson(req,{error:'method_not_allowed'},405);
+  if(!readyBinding(env))return publicRobotJson(req,{error:'not_ready'},503);
+  try{const row=await signalDetail(env.DB,path.slice('/api/robot/signal/'.length));return row?publicRobotJson(req,row):publicRobotJson(req,{error:'signal_not_found'},404)}catch{return publicRobotJson(req,{error:'robot_status_unavailable'},503)}
  }
  if(path==='/api/robot'){
-  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
-  if(!readyBinding(env))return json({error:'not_ready'},503);
-  try{return json(await centralStatus(env.DB))}catch{return json({error:'robot_status_unavailable'},503)}
+  if(req.method!=='GET')return publicRobotJson(req,{error:'method_not_allowed'},405);
+  if(!readyBinding(env))return publicRobotJson(req,{error:'not_ready'},503);
+  try{return publicRobotJson(req,await centralStatus(env.DB))}catch{return publicRobotJson(req,{error:'robot_status_unavailable'},503)}
  }
  if(path.startsWith('/api/v2/')){
   if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);

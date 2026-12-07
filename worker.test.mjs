@@ -63,3 +63,18 @@ test('authenticated delivery errors are safe and retain the cooldown',async()=>{
  const r=await api(req(),{...a,DB},send);assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'push_delivery_transport'});
  assert.equal((await api(req(),{...a,DB},send)).status,429);
 });
+
+test('only the private Beta origin receives cross-origin reads on public robot GET routes',async()=>{
+ const base='https://gracex.soniprifti77.workers.dev',beta='https://gracex-chart-workspace.longmotor32.chatgpt.site';
+ const read=(path,origin,method='GET')=>api(new Request(base+path,{method,headers:{Origin:origin}}),{});
+ for(const path of ['/api/robot','/api/robot/signal/gx8-BTCUSD-5m-1800000000000-long']){
+  const permitted=await read(path,beta);
+  assert.equal(permitted.status,503);
+  assert.equal(permitted.headers.get('Access-Control-Allow-Origin'),beta);
+  assert.equal(permitted.headers.get('Access-Control-Allow-Credentials'),null);
+  assert.match(permitted.headers.get('Vary'),/Origin/);
+  assert.equal((await read(path,'https://elsewhere.example')).headers.get('Access-Control-Allow-Origin'),null);
+  assert.equal((await read(path,beta,'POST')).headers.get('Access-Control-Allow-Origin'),null);
+ }
+ assert.equal((await read('/api/v2/control',beta,'POST')).headers.get('Access-Control-Allow-Origin'),null);
+});
