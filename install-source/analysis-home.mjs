@@ -6,9 +6,11 @@ export async function installAnalysisHome({main,bundle,version}){
  const fragment=await src('analysis-home.html');
  main=put(main,'<header class="home-intro">',fragment+'<header class="home-intro">');
  main=put(main,'<button class="quiet guide" id="help-open"', '<button class="quiet" id="gx-account-open" type="button" aria-haspopup="dialog">Account</button><button class="quiet guide" id="help-open"');
- main=put(main,'<body>','<body><div id="gx-launch" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><path d="M24 4c2 11 9 18 20 20-11 2-18 9-20 20-2-11-9-18-20-20C15 22 22 15 24 4Z"/><circle cx="24" cy="24" r="2"/></svg><strong>GRACE<span>X</span></strong></div><div id="gx-route-glow" aria-hidden="true"></div>');
+ const launch=await src('launch.html');
+ main=put(main,'<body>','<body>'+launch+'<div id="gx-route-glow" aria-hidden="true"></div>');
  main=put(main,'<dialog id="market-sheet"',`<dialog id="gx-account-sheet" aria-labelledby="gx-account-title"><header><h2 id="gx-account-title">Account</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body gx-account-links"><p>Practice trades are saved on this device. Robot history is shared.</p><button id="gx-history-personal" type="button" class="quiet">Your paper trade history</button><button id="gx-history-robot" type="button" class="quiet">GraceX robot history</button><a href="/classic.html#history">Original app and history</a></div></dialog><dialog id="gx-explain-sheet" aria-labelledby="gx-explain-title"><header><h2 id="gx-explain-title">Analysis</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body"><p id="gx-explain-text"></p><p id="gx-explain-result"></p><button id="gx-explain-open" type="button" class="quiet">Open Intelligence</button></div></dialog><dialog id="market-sheet"`);
- main=put(main,'</head>','<link rel="stylesheet" href="/workspace/analysis-home.css?v='+version+'"></head>');
+ main=put(main,'</head>','<link rel="stylesheet" href="/workspace/analysis-home.css?v='+version+'"><script src="/workspace/launch.js?v='+version+'"></script></head>');
+ bundle['launch.js']=await src('launch.js');
  main=put(main,'id="analyze-open" type="button" aria-controls="analyze-page">Analyze','id="analyze-open" type="button" aria-controls="analyze-page">Intelligence');
  main=put(main,'id="analyze-title" tabindex="-1">Analyze','id="analyze-title" tabindex="-1">Intelligence');
  main=put(main,'<p class="eyebrow">MARKET WORKSPACE</p><h1 id="analyze-title"','<p class="eyebrow">GRACE EDITION · STRATEGY CONTEXT</p><h1 id="analyze-title"');

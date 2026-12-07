@@ -21,15 +21,6 @@ const stages={
  decision:['Entry decision','Checking scanner','A heads-up is not an entry. Open Intelligence to see the detailed checks for this market.']
 };
 const states={loading:'Checking scanner',offline:'Unverified',unseen:'Not checked yet',quiet:'No setup',watch:'Heads-up only',confirmed:'Confirmed signal'};
-function opening(){
- const splash=id('gx-launch'),url=new URL(location.href),navigation=performance.getEntriesByType('navigation')[0];
- if(reduce.matches||document.hidden||url.searchParams.has('signal')||(url.hash&&url.hash!=='#home')||navigation?.type==='back_forward')return;
- splash.hidden=false;
- let done=false;
- const close=()=>{if(done)return;done=true;splash.hidden=true;};
- splash.addEventListener('animationend',close,{once:true});
- setTimeout(close,710);
-}
 export function installAnalysisUX({read,symbol,openAnalyze,navigate}){
  const root=id('gx-intelligence-home'),circuit=id('home-circuit'),tracks=id('circuit-tracks'),pulses=id('circuit-pulses');
  const history=id('gx-account-sheet'),explain=id('gx-explain-sheet');
@@ -77,5 +68,5 @@ export function installAnalysisUX({read,symbol,openAnalyze,navigate}){
  document.addEventListener('visibilitychange',route);
  reduce.addEventListener('change',route);
  if(typeof ResizeObserver==='function')new ResizeObserver(route).observe(root);
- opening();return {show(){refresh();requestAnimationFrame(route);}};
+ return {show(){refresh();requestAnimationFrame(route);}};
 }
