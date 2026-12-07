@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/workspace/workspace.js?v=2026.12.07.38','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.39','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.38');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.39');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.38'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.39'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -132,7 +132,7 @@ test('one top-level home for each repeated shortcut; Help retains the simulation
  assert.doesNotMatch(home,/\/phone-alerts\.html|id="home-demo-chart"/);
  assert.match(help,/id="gx-help-demo"[\s\S]*?id="home-demo-chart"/);
  assert.equal((html.match(/href="\/phone-alerts\.html"/g)||[]).length,1);
- assert.equal((html.match(/href="\/classic\.html#journal"/g)||[]).length,1);
+ assert.equal((html.match(/href="\/classic\.html#journal"/g)||[]).length,0);
  const ui=read('build-public/workspace/workspace.js');
  assert.match(ui,/if\(event.currentTarget.open\)loadHelpDemo\(/);
 });
@@ -167,7 +167,18 @@ test('Signals keeps contextual evidence without duplicating Intelligence navigat
  const sig=html.match(/<main id="signals-page"[\s\S]*?<\/main>/)?.[0];
  assert.match(sig,/id="gx-active-watch-button"/);
  assert.match(sig,/data-signal-view="history"/);
- assert.match(read('build-public/workspace/robot-desk.js'),/Reason & chart/);
+ assert.match(read('build-public/workspace/robot-desk.js'),/Open chart/);
  assert.match(read('build-public/workspace/desk-account.js'),/config\.open=true/);
  assert.match(read('build-public/workspace/robot-desk.js'),/learningEvidencePanel/);
+});
+
+test('Chart has one market-scoped paper ticket and the original journal link is gone',()=>{
+ const html=read('build-public/index.html'),w=read('build-public/workspace/workspace.js');
+ assert.match(html,/id="chart-paper-ticket"/);
+ assert.doesNotMatch(html,/id="(?:chart-buy-ticket|chart-sell-ticket|chart-resume-draft|chart-paper-account)"/);
+ assert.doesNotMatch(html,/href="\/classic.html#journal"/);
+ assert.match(w,/else desk.openTicket\(\);/);
+ assert.match(html,/id="gx-signal-chart-live" hidden/);
+ assert.match(read('build-public/workspace/desk-watch-ui.js'),/openMarket\(symbol,'5m'\)/);
+ assert.match(read('build-public/workspace/robot-desk.js'),/else if\(hasChart\)signalChart\.show\(r\)/);
 });

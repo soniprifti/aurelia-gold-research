@@ -1,0 +1,18 @@
+.paper-quickbar{padding-block:4px}
+.paper-quickbar .gx-context-ticket{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:11px;font-weight:780;font-size:.78rem;border-color:var(--gx-clear-edge);background:var(--gx-float-lit);color:var(--ink)}
+.gx-context-ticket svg{width:15px;fill:none;stroke:var(--mint);stroke-width:1.8;stroke-linecap:round}
+#gx-focus-results .gx-focus-chart-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px}
+.gx-focus-chart-row strong{min-width:0;overflow-wrap:anywhere;font-size:.82rem}
+#gx-focus-results .gx-focus-open-chart{min-height:44px;padding:5px 8px;font-size:.71rem;white-space:nowrap}
+#gx-signal-chart-details{min-height:44px;margin-inline-start:4px}
+@media(max-width:330px){#gx-focus-results .gx-focus-chart-row{grid-template-columns:minmax(0,1fr) auto}.gx-focus-chart-row .gx-focus-open-chart{grid-column:1/-1;justify-self:start}}
+#plan-sheet .ticket-market{padding:6px 0 2px;flex-wrap:wrap}
+#plan-sheet .ticket-market strong{font-size:1.15rem;letter-spacing:-.03em;margin-inline-end:auto}
+#plan-sheet .gx-ticket-mode{color:var(--sub);font-size:.73rem;font-weight:740}
+#plan-sheet .ticket-quote{background:var(--gx-float-lit);border-color:var(--gx-float-rim);border-radius:13px;min-height:47px}
+#plan-sheet .ticket-direction span{display:flex;justify-content:center;align-items:center;gap:7px;border-radius:12px;min-height:48px}
+#plan-sheet .ticket-direction small{font-size:.65rem;opacity:.82}
+#plan-sheet .ticket-direction input[value=short]:checked+span{color:var(--rust);border-color:var(--rust);background:var(--gx-float-lit)}
+#plan-sheet .gx-risk-field{margin-block:8px 11px}
+#plan-sheet #plan-custom{border-top:1px solid var(--gx-float-rim);padding-block:5px}
+#plan-sheet .ticket-footer .accent,#review-sheet .ticket-footer .accent{min-height:44px}
