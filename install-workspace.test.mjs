@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.39','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.40','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.39');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.40');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.39'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.40'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -174,11 +174,29 @@ test('Signals keeps contextual evidence without duplicating Intelligence navigat
 
 test('Chart has one market-scoped paper ticket and the original journal link is gone',()=>{
  const html=read('build-public/index.html'),w=read('build-public/workspace/workspace.js');
- assert.match(html,/id="chart-paper-ticket"/);
+ assert.match(html,/id="chart-buy"/); assert.match(html,/id="chart-sell"/);
  assert.doesNotMatch(html,/id="(?:chart-buy-ticket|chart-sell-ticket|chart-resume-draft|chart-paper-account)"/);
  assert.doesNotMatch(html,/href="\/classic.html#journal"/);
- assert.match(w,/else desk.openTicket\(\);/);
+ assert.match(w,/desk.openTicket\(undefined,side\)/);
  assert.match(html,/id="gx-signal-chart-live" hidden/);
  assert.match(read('build-public/workspace/desk-watch-ui.js'),/openMarket\(symbol,'5m'\)/);
  assert.match(read('build-public/workspace/robot-desk.js'),/else if\(hasChart\)signalChart\.show\(r\)/);
+});
+
+test('Automatic chart check rejects missing, stale and open candles',async()=>{
+ const load=async file=>import('data:text/javascript;base64,'+Buffer.from(read('build-public/workspace/'+file)).toString('base64'));
+ const {chartContextCheck}=await load('compact-chart.js'),{recentMarketRange}=await load('market-read.js');
+ const now=1_800_000_030_000,period=300000,edge=Math.floor(now/period)*period;
+ const bar=time=>({time,open:10,close:11,high:12,low:9,trades:1});
+ const frame={rows:[bar(edge-2*period),bar(edge-period),{...bar(edge),isOpen:true}],at:now-1000},opts={period,range:recentMarketRange,now};
+ assert.equal(chartContextCheck(frame,opts).closedAt,edge);
+ assert.equal(chartContextCheck({...frame,at:now-40000},opts).state,'unverified');
+ assert.equal(chartContextCheck({at:null,rows:frame.rows},opts).state,'waiting');
+ assert.equal(chartContextCheck(frame,{...opts,failed:true}).state,'unverified');
+ assert.equal(chartContextCheck({...frame,rows:frame.rows.slice(0,1)},opts).state,'unverified');
+ const html=read('build-public/index.html'),w=read('build-public/workspace/workspace.js');
+ assert.match(html,/<span id="work-check" class="gx-chart-check-badge">Auto/);
+ assert.match(html,/id="chart-buy"[^>]*>Buy/);assert.match(html,/id="chart-sell"[^>]*>Sell/);
+ assert.match(html,/class="gx-order-mode">Simulation/);
+ assert.doesNotMatch(w,/runWorkCheck\(/);
 });

@@ -1,0 +1,16 @@
+.gx-order-dock{display:flex;align-items:center;gap:7px;padding:4px 8px 2px;color:var(--ink)}
+.gx-order-pill{display:flex;gap:3px;padding:2px;border:1px solid var(--gx-float-rim);background:var(--surface);border-radius:13px}
+.gx-order-pill .quiet{min-height:42px;min-width:63px;padding:3px 9px;border-radius:10px;font-weight:810;font-size:.84rem}
+#chart-buy{color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--surface));border-color:color-mix(in srgb,var(--mint) 30%,var(--gx-float-rim))}
+#chart-sell{color:var(--rust);background:color-mix(in srgb,var(--rust) 12%,var(--surface));border-color:color-mix(in srgb,var(--rust) 36%,var(--gx-float-rim))}
+#chart-resume{min-height:42px;padding-inline:7px;font-size:.72rem}
+.gx-order-mode{margin-inline-start:auto;font-size:.64rem;font-weight:750;color:var(--sub)}
+.desk .chart-tabs{gap:5px}
+.desk .chart-intervals{padding:0 2px;gap:1px;border:1px solid var(--gx-float-rim);border-radius:11px;background:var(--gx-float-fill)}
+.desk .chart-tabs .chart-intervals button{min-height:32px;flex:1;min-width:30px;padding:0 2px;background:transparent;border-color:transparent;border-radius:8px;box-shadow:none;font-size:.73rem}
+.desk .chart-intervals button[aria-pressed=true]{color:var(--mint);background:var(--gx-float-lit);border-color:var(--gx-clear-edge)}
+.desk .chart-tabs #interval-pick{min-height:34px;min-width:37px}
+.gx-chart-check-badge{padding:5px 8px;border:1px solid var(--gx-float-rim);border-radius:99px;align-self:start;white-space:nowrap;font-size:.68rem;color:var(--sub)}
+.gx-chart-check-badge[data-check=ready]{color:var(--mint)}
+.gx-chart-check-badge[data-check=unverified]{color:var(--gold)}
+@media(max-width:330px){.gx-chart-check-badge{white-space:normal;max-width:90px}}
