@@ -15,3 +15,12 @@
 .gx-scanner-layer .gx-scan-down{stroke:#ff9189;fill:#ff9189}
 .gx-wave-marker-label{fill:#11191e;font:800 10px system-ui,sans-serif}
 #gx-regular-market-chart .tools{flex-wrap:wrap}
+
+:root{--gx-wave-rsi:#bc8cf5;--gx-wave-stoch:#e7ba61}
+.gx-wave-toggle[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--surface))}
+#gx-wave-studies[hidden]{display:none}
+#gx-wave-studies{margin:8px 0 4px;border-top:1px solid var(--line)}
+.gx-wave-study-label{font-size:.67rem;color:var(--sub);padding:5px 0}
+#gx-wave-study-svg{display:block;width:100%;max-height:110px}
+.gx-wave-grid{stroke:var(--line);stroke-width:.65}
+:root[data-gx-appearance=day]{--gx-wave-rsi:#7444b7;--gx-wave-stoch:#966009}
