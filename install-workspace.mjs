@@ -1,3 +1,4 @@
+import {installSuperpower} from './install-source/superpower-install.mjs';
 import {installCleanDestinations} from './install-source/clean-destinations.mjs';
 import {installDeskChart} from './install-source/desk-chart.mjs';
 import {installDeskMotion} from './install-source/desk-motion.mjs';
@@ -15,7 +16,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.36';
+const version='2026.12.07.37';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -143,6 +144,7 @@ main=await installDeskMotion({main,bundle,version});
 main=await installDeskWatch({main,bundle,version});
 main=await installDeskAccount({main,bundle,version});
 main=installCleanDestinations({main,bundle,version});
+main=await installSuperpower({main,bundle,version});
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];

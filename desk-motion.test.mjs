@@ -9,7 +9,7 @@ const get=name=>readFile(path.join(output,'workspace',name),'utf8');
 
 test('Grace Obsidian route motion cancels previous transitions and leaves chart coordinates anchored',async()=>{
  const source=await get('analysis-home.js');
- const cut=source.indexOf('const stages=');
+ const cut=source.indexOf('export function installAccountLinks');
  assert.ok(cut>0);
  const calls=[],elements=new Map();
  const root={dataset:{}},media={matches:false};

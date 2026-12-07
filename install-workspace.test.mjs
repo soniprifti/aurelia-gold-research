@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/workspace/workspace.js?v=2026.12.07.36','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/workspace/workspace.js?v=2026.12.07.37','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.36');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.37');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.36'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.37'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -30,12 +30,12 @@ test('production design and opening are present without replacing live routes',(
  const main=read('build-public/index.html'), ui=read('build-public/workspace/launch.js');
  const ids=['gx-intelligence-home','gx-launch','gx-account-sheet','gx-history-robot'];
  for(const id of ids)assert.equal(main.split('id="'+id+'"').length,2,id);
- assert.equal((main.match(/data-analysis-stage=/g)||[]).length,4);
+ assert.match(main,/GraceX <em>Superpower/);
  assert.ok(main.indexOf('/workspace/launch.js?v=')<main.indexOf('</head>'));
  assert.match(ui,/animationend/);
  assert.doesNotMatch(read('build-public/workspace/analysis-home.js'),/function opening/);
  assert.match(ui,/url.searchParams.has\('signal'\)/);
- assert.match(read('build-public/workspace/workspace.js'),/read:robot.marketSummary/);
+ assert.match(read('build-public/workspace/workspace.js'),/read:robot.powerTrace/);
 });
 
 test('study details can collapse without hiding the TrendWave reason',()=>{
@@ -135,4 +135,26 @@ test('one top-level home for each repeated shortcut; Help retains the simulation
  assert.equal((html.match(/href="\/classic\.html#journal"/g)||[]).length,1);
  const ui=read('build-public/workspace/workspace.js');
  assert.match(ui,/if\(event.currentTarget.open\)loadHelpDemo\(/);
+});
+
+test('Superpower separates real decision evidence, confirmed alerts and paper fills',async()=>{
+ const js=read('build-public/workspace/superpower.js');
+ const {traceStatus,closedGraph}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+ const now=1_800_000_000_000,at=now-1200,ready={checked:true,fresh:true};
+ const bar=(time,open=10)=>({time,open,high:open+1,low:open-1,close:open+.5});
+ const saved={enabled:true,lastScan:at,interval:'5m',scans:[{symbol:'ETHUSD',checked_at:at,state:'ready',detail:'1h must confirm the selected direction.'}],preview:{symbol:'ETHUSD',checkedAt:at,interval:'5m',candles:[bar(at-610000),bar(at-310000),bar(at-10000)]}};
+ const scan=traceStatus(saved,ready,now);
+ assert.equal(scan.title,'Check complete');
+ assert.match(scan.reason,/1h chart did not confirm/);
+ assert.equal(closedGraph(scan.candles).length,2);
+ assert.equal(traceStatus({...saved,preview:{...saved.preview,symbol:'BTCUSD'}},ready,now).candles,null);
+ assert.equal(traceStatus(saved,{...ready,fresh:false},now).state,'offline');
+ assert.equal(traceStatus(saved,ready,now+360000).symbol,undefined);
+ assert.equal(traceStatus({...saved,enabled:false},ready,now).state,'paused');
+ const signal={id:'shared',symbol:'ETHUSD',createdAt:at,status:'confirmed',entered:true};
+ assert.equal(traceStatus({...saved,signals:[signal]},ready,now).state,'confirmed');
+ assert.equal(traceStatus({...saved,signals:[signal],trades:[{id:'shared',symbol:'ETHUSD',openedAt:new Date(at).toISOString(),automatic:true}]},ready,now).state,'filled');
+ assert.equal(traceStatus({...saved,signals:[{...signal,test:true}]},ready,now).state,'checked');
+ assert.equal(traceStatus({...saved,activeWatches:[{symbol:'ETHUSD',createdAt:at,expiresAt:now+1000}]},ready,now).state,'watch');
+ assert.equal(traceStatus({...saved,scans:[{...saved.scans[0],state:'feed_error'}]},ready,now).state,'unverified');
 });
