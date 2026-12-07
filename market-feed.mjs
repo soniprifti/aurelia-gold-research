@@ -1,3 +1,4 @@
+import {krakenSpotBars} from './market-data-next/kraken-bars.mjs';
 // Public, read-only Kraken spot market data. No account or private endpoint.
 
 const minutes=Object.freeze({'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080});
@@ -10,13 +11,9 @@ export function parseTicker(payload,now=Date.now()){
  return {bid,ask,mid:(bid+ask)/2,last,quoteAgeSeconds:0,localReceivedAt:now,marketState:'open',stale:false,source:'Kraken spot · receipt time'};
 }
 export function parseOHLC(payload,interval,now=Date.now()){
- const step=minutes[interval]*60000, rows=sole(payload);if(!step||!Array.isArray(rows)||rows.length<2)throw Error('Invalid exchange candles');
- const map=new Map();for(const row of rows){if(!Array.isArray(row)||row.length<8)throw Error('Invalid exchange candle');const [t,o,h,l,c,,v]=row.map(Number),time=t*1000;
- if(![time,o,h,l,c,v].every(Number.isFinite)||!feedPositive(time)||![o,h,l,c].every(feedPositive)||v<0||h<Math.max(o,c)||l>Math.min(o,c)||time>now+10000)throw Error('Invalid exchange candle');
- map.set(time,{time,openTime:new Date(time).toISOString(),open:o,high:h,low:l,close:c,volume:v,isOpen:time+step>now});}
- const bars=[...map.values()].sort((a,b)=>a.time-b.time); // Kraken last bar is always uncommitted.
- bars.at(-1).isOpen=true;
- if(bars.filter(b=>!b.isOpen).length<2)throw Error('Not enough closed exchange candles');return {bars};
+ const {bars}=krakenSpotBars(payload,interval,now);
+ if(bars.filter(b=>b.verifiedClosed).length<2)throw Error('Not enough closed exchange candles');
+ return {bars};
 }
 
 const fiat=new Set(['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD','CNY','CNH','HKD','SGD','NOK','SEK','DKK','MXN','ZAR','TRY','PLN','HUF','CZK','THB','INR','ILS','KRW','TWD','BRL','AED','SAR','RUB']);

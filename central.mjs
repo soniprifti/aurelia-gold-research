@@ -4,6 +4,7 @@ import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-fee
 import {deliver,validSubscription} from './webpush.mjs';
 import {trendWave} from './install-source/scanners/trendwave.js';
 import {detectChartPattern} from './install-source/scanners/patterns.js';
+import {marketEvidence,researchDecision} from './strategy-intelligence.mjs';
 const run=(db,q,...a)=>db.prepare(q).bind(...a).run(), first=(db,q,...a)=>(a.length?db.prepare(q).bind(...a):db.prepare(q)).first(), all=async(db,q,...a)=>(await (a.length?db.prepare(q).bind(...a):db.prepare(q)).all()).results||[];
 const parse=(s,f)=>{try{return JSON.parse(s)||f}catch{return f}};
 const interval='5m',mode='trend',MAX_SUBSCRIBERS=12;
@@ -63,12 +64,21 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const waveSide=wave?.signal?.side==='BUY'?'long':wave?.signal?.side==='SELL'?'short':'none';
   const patternAligned=pattern?.status==='confirmed'&&pattern.direction===(waveSide==='long'?1:-1);
   const waveResearch=waveSide!=='none'&&patternAligned&&(!['long','short'].includes(side)||side===waveSide)?{side:waveSide,signal:wave.signal,pattern,checks:wave.checks,reason:wave.reason+' Confirmed '+pattern.bias+' '+pattern.pattern+'.'}:null;
+  // Shadow research: never alters existing paper entries, notifications, or controls.
+  let strategyResearch;
+  try {
+   const evidence=wave?marketEvidence(analysis.bars,INTERVAL_MS[interval],now):{state:'unverified',reason:'Actual exchange volume required'};
+   const decision=researchDecision(evidence,waveSide,consensus.side);
+   strategyResearch={evidence,decision:decision.action!=='WAIT'&&!patternAligned?{action:'WAIT',execution:'research-only',reason:'No matching confirmed price pattern'}:decision};
+  } catch {
+   strategyResearch={evidence:{state:'unverified'},decision:{action:'WAIT',execution:'research-only',reason:'Research check unavailable'}};
+  }
   const confirmation=side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side);
   if(confirmation&&waveResearch?.side===side){
    confirmation.reason+=' TrendWave: '+waveResearch.reason;
    confirmation.trendWave=waveResearch;
   }
-  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
+  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch,strategyResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
