@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.41','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.42','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.41');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.42');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.41'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.42'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -210,4 +210,24 @@ test('Level approval sits inside the chart by its handle and uses fixed stop/tar
  assert.deepEqual(levelApprovalPoint({...base,marker:{left:278,top:155,width:12,height:12}}),{left:184,top:81,nudge:'center'});
  assert.deepEqual(levelApprovalPoint({...base,marker:{left:278,top:65,width:12,height:12}}),{left:184,top:9,nudge:'below'});
  assert.equal(levelApprovalPoint({...base,marker:{left:278,top:400,width:12,height:12}}),null);
+});
+
+test('Level P&L uses the saved paper risk, side and privacy setting',async()=>{
+ const {levelProfitPreview}=await import('data:text/javascript;base64,'+Buffer.from(read('build-public/workspace/level-mark.js')).toString('base64'));
+ const p={side:'long',entry:100,risk:5,paperRiskUsd:25};
+ assert.deepEqual(levelProfitPreview(p,110),{amount:'+$50.00',risk:'+2.00R',tone:'profit'});
+ assert.deepEqual(levelProfitPreview(p,95),{amount:'-$25.00',risk:'-1.00R',tone:'loss'});
+ assert.deepEqual(levelProfitPreview({...p,side:'short'},90),{amount:'+$50.00',risk:'+2.00R',tone:'profit'});
+ assert.equal(levelProfitPreview({...p,paperRiskUsd:undefined},95).amount,'-1.00R');
+ assert.equal(levelProfitPreview(p,100).amount,'$0.00');
+ assert.equal(levelProfitPreview(p,110,{hide:true}),null);
+ assert.equal(levelProfitPreview({...p,risk:0},110),null);
+});
+
+test('On-chart P&L labels use verified live quotes for entry and keep position privacy',()=>{
+ const chart=read('build-public/workspace/chart.js'),w=read('build-public/workspace/workspace.js');
+ assert.match(chart,/action\?price:name==='ENTRY'&&isLatest\?paperQuote:null/);
+ assert.match(chart,/workspace&&!hidePayoff&&position\?\.status==='OPEN'/);
+ assert.match(chart,/'data-level-pnl':name/);
+ assert.match(w,/paperQuote:getQuote\(\)/);
 });

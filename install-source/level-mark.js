@@ -7,3 +7,17 @@ export function levelApprovalPoint({host,chart,marker,height=38,width=80}){
  const top=clamp(cy-height/2,chart.top+4,chart.top+chart.height-height-4);
  return {left:Math.round(left-host.left),top:Math.round(top-host.top),nudge:top+height/2>cy+1?'below':top+height/2<cy-1?'above':'center'};
 }
+
+const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',signDisplay:'exceptZero'});
+const positive=n=>Number.isFinite(n)&&n>0;
+export function levelProfitPreview(position,price,{hide=false}={}){
+ if(hide)return null;
+ if(!positive(price)||!positive(position?.entry)||!positive(position?.risk)||!['long','short'].includes(position?.side))return null;
+ const r=(price-position.entry)*(position.side==='long'?1:-1)/position.risk;
+ if(!Number.isFinite(r))return null;
+ const raw=positive(position.paperRiskUsd)?r*position.paperRiskUsd:null;
+ const usd=Number.isFinite(raw)?Number(raw.toFixed(2)):null,rr=Number(r.toFixed(2));
+ const risk=(rr>0?'+':'')+(rr||0).toFixed(2)+'R';
+ const amount=usd===null?risk:currency.format(usd||0),shown=usd??rr;
+ return {amount,risk,tone:shown>0?'profit':shown<0?'loss':'flat'};
+}
