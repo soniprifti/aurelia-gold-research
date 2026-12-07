@@ -6,20 +6,20 @@ import {createHash} from 'node:crypto';
 const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
- for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open','analyze-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/classic.html#history','/workspace/workspace.js?v=2026.12.07.35','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
+ for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/workspace/workspace.js?v=2026.12.07.36','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.35');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.36');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.35'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.36'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -28,7 +28,7 @@ test('original engine, service worker and alert enrollment are retained without 
 
 test('production design and opening are present without replacing live routes',()=>{
  const main=read('build-public/index.html'), ui=read('build-public/workspace/launch.js');
- const ids=['gx-intelligence-home','gx-launch','gx-account-sheet','gx-history-personal','gx-history-robot'];
+ const ids=['gx-intelligence-home','gx-launch','gx-account-sheet','gx-history-robot'];
  for(const id of ids)assert.equal(main.split('id="'+id+'"').length,2,id);
  assert.equal((main.match(/data-analysis-stage=/g)||[]).length,4);
  assert.ok(main.indexOf('/workspace/launch.js?v=')<main.indexOf('</head>'));
@@ -116,10 +116,23 @@ test('Account owns paper trading; Settings links use real saved controls',()=>{
  assert.doesNotMatch(dock,/paper-open|paper-count/);
  assert.equal((dock.match(/aria-controls=/g)||[]).length,4);
  const account=main.match(/<dialog id="gx-account-sheet"[\s\S]*?<\/dialog>/)[0];
- assert.match(account,/id="paper-open"/); assert.match(account,/id="gx-history-personal"/);
+ assert.match(account,/id="paper-open"/); assert.match(account,/id="gx-history-robot"/);
  const settings=main.match(/<dialog id="gx-settings-sheet"[\s\S]*?<\/dialog>/)[0];
  for(const id of ['theme','gx-motion','gx-chart-room','gx-paper-privacy','gx-settings-watch','help-open'])assert.match(settings,new RegExp('id="'+id+'"'));
  assert.match(settings,/href="\/phone-alerts.html"/);
  assert.match(read('build-public/workspace/desk-account.js'),/desk.setPaperPrivacy/);
  assert.match(read('build-public/workspace/launch.js'),/gracex.motion.v1/);
+});
+
+test('one top-level home for each repeated shortcut; Help retains the simulation',()=>{
+ const html=read('build-public/index.html'),home=html.match(/<main id="home-page"[\s\S]*?<\/main>/)?.[0],help=html.match(/<dialog id="help-sheet"[\s\S]*?<\/dialog>/)?.[0];
+ assert.doesNotMatch(html,/id="(?:analyze-open|home-scan|home-signals|gx-history-personal)"/);
+ assert.match(home,/id="gx-open-analysis"/);
+ assert.match(home,/id="home-live-open"/);
+ assert.doesNotMatch(home,/\/phone-alerts\.html|id="home-demo-chart"/);
+ assert.match(help,/id="gx-help-demo"[\s\S]*?id="home-demo-chart"/);
+ assert.equal((html.match(/href="\/phone-alerts\.html"/g)||[]).length,1);
+ assert.equal((html.match(/href="\/classic\.html#journal"/g)||[]).length,1);
+ const ui=read('build-public/workspace/workspace.js');
+ assert.match(ui,/if\(event.currentTarget.open\)loadHelpDemo\(/);
 });
