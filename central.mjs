@@ -19,6 +19,8 @@ export async function init(db){
  'CREATE TABLE IF NOT EXISTS gx10_home_preview(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS gx9_watches(id TEXT PRIMARY KEY,symbol TEXT NOT NULL,expires_at INTEGER NOT NULL,data TEXT NOT NULL)',
  'CREATE INDEX IF NOT EXISTS gx9_watches_expiry ON gx9_watches(expires_at)',
+ 'CREATE TABLE IF NOT EXISTS gx11_followups(symbol TEXT PRIMARY KEY,due_at INTEGER NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS gx11_followups_due ON gx11_followups(due_at)',
  'CREATE TABLE IF NOT EXISTS gx8_lock(id INTEGER PRIMARY KEY CHECK(id=1),until_at INTEGER NOT NULL,lease TEXT NOT NULL)'
  ]) await db.prepare(q).run();
  await db.prepare('INSERT OR IGNORE INTO gx8_control VALUES(1,1,0)').run();
@@ -53,7 +55,7 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
   const side=unifiedAutoPaperSide(autoPaperSignalSide(analysis,mode),consensus.side);const model=GRACEX.modelFor(interval);
   const plan=automaticPaperPlan({...analysis,paperEntrySide:side},quote,{stopAtrMultiple:model.stopAtrMultiple,rewardRisk:model.rewardRisk});
-  return {state:'ready',detail:consensus.reason,side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
+  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
@@ -107,7 +109,11 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    LEFT JOIN gx8_scans s ON s.symbol=w.symbol WHERE w.expires_at<=? AND w.expires_at>?
    AND (s.checked_at IS NULL OR s.checked_at<w.expires_at OR (s.state!='ready' AND s.checked_at<?))
    ORDER BY w.expires_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
-  const follow=due.find(row=>bySymbol.has(row.symbol));
+  const pending=slot===1?await all(db,`SELECT w.symbol,w.due_at FROM gx11_followups w
+   LEFT JOIN gx8_scans s ON s.symbol=w.symbol WHERE w.due_at<=? AND w.due_at>?
+   AND (s.checked_at IS NULL OR s.checked_at<w.due_at OR (s.state!='ready' AND s.checked_at<?))
+   ORDER BY w.due_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
+  const follow=due.find(row=>bySymbol.has(row.symbol))||pending.find(row=>bySymbol.has(row.symbol));
   const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||oldestMarket(markets,scanned);
   const quiet=await scanOne(m);
   // Disabled by default. Compare first on an isolated Worker before operating at two checks.
@@ -144,7 +150,8 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   const age=now-(result.barTime+INTERVAL_MS[interval]);
   // An unseen market can record the actual latest close, not an old candle on startup.
   const firstFresh=!Number.isFinite(prior?.bar_time)&&Boolean(result.confirmation&&result.plan)&&age>=0&&age<=90000;
-  const isNew=Number.isFinite(prior?.bar_time)?result.barTime>prior.bar_time:firstFresh;const signalSide=['long','short'].includes(result.side);const control=await first(db,'SELECT enabled FROM gx8_control WHERE id=1');
+  const validWindow=age>=0&&age<INTERVAL_MS[interval];
+  const isNew=validWindow&&(Number.isFinite(prior?.bar_time)?result.barTime>prior.bar_time:firstFresh);const signalSide=['long','short'].includes(result.side);const control=await first(db,'SELECT enabled FROM gx8_control WHERE id=1');
   const recentSignals=await all(db,'SELECT id,data FROM gx8_signals WHERE symbol=? AND created_at>? ORDER BY created_at DESC',symbol,now-INTERVAL_MS[interval]);
   for(const row of recentSignals){
    const old=parse(row.data,{});
@@ -174,6 +181,12 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    if(claim.meta?.changes===1)await fanout(db,env,message,send);
   }
   await run(db,'DELETE FROM gx9_watches WHERE expires_at<?',now-86400000);
+  const nextClose=result.barTime+2*INTERVAL_MS[interval];
+  if(validWindow&&result.followAligned&&!signalSide&&control?.enabled===1){
+   await run(db,'INSERT INTO gx11_followups VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET due_at=excluded.due_at',symbol,nextClose);
+  }else{
+   await run(db,'DELETE FROM gx11_followups WHERE symbol=?',symbol);
+  }
   await saveScan();
   return !signalSide&&!watch;
   }
@@ -189,7 +202,7 @@ export async function centralStatus(db,now=Date.now()){
  const watchRows=control.enabled===1?await all(db,'SELECT data FROM gx9_watches WHERE expires_at>? ORDER BY expires_at DESC LIMIT 12',now):[];
  const activeWatches=watchRows.map(r=>parse(r.data,null)).filter(Boolean).filter(r=>{const s=bySymbol.get(r.symbol);return s?.state==='ready'&&now-s.checked_at<=180000});
  const watching=activeWatches[0]||null;
- return {preview,watching,watchingCount:activeWatches.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute, with slots for watch follow-up, open positions and catalog coverage.'};
+ return {preview,watching,watchingCount:activeWatches.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute; follow-up slots revisit watched or aligned setups at the next close.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

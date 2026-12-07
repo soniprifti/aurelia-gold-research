@@ -122,3 +122,38 @@ test('pilot stops on data failure, reserved watch slot, and potential outbound a
  assert.equal(count,1);
  sql.close();
 });
+
+test('aligned market without a heads-up is revisited after close, then confirms and opens one paper trade',async()=>{
+ const {DB,env,sql}=fixture(),step=300000;
+ // Minute 05 of a 20-minute cycle: it is both a 5m close and a reserved slot.
+ const close=Math.floor(Date.now()/1200000)*1200000+300000;
+ let now=close-59000;
+ const actual=[...markets,['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD']];
+ const seen=[];
+ const opts=()=>({now,catalog:async()=>actual,analyze:async m=>{
+  seen.push(m[0]);
+  return now<close?{state:'ready',barTime:close-2*step,side:'none',followAligned:true}:
+  {state:'ready',barTime:close-step,side:'long',followAligned:true,confirmation:{reason:'Breakout and timeframe checks passed.'},
+    plan:{entry:100,stop:95,target:110,risk:5,side:'long'}};
+ }});
+ await runCentral(env,opts());
+ assert.equal((await centralStatus(DB,now)).signals.length,0);
+ now=close+1000;await runCentral(env,opts());await runCentral(env,opts());
+ const status=await centralStatus(DB,now);
+ assert.deepEqual(seen.slice(0,2),['BTCUSD','BTCUSD']);
+ assert.equal(status.signals.filter(r=>r.symbol==='BTCUSD').length,1);
+ assert.equal(status.trades.filter(r=>r.symbol==='BTCUSD').length,1);
+ sql.close();
+});
+
+test('a late candle cannot publish or enter a paper trade even for a previously scanned market',async()=>{
+ const {DB,env,sql}=fixture(),step=300000,close=Math.floor(Date.now()/step)*step;
+ await init(DB);
+ await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('BTCUSD',close-1000,close-3*step,'ready','','none').run();
+ const now=close+step;
+ await runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'ready',side:'short',barTime:close-step,
+  followAligned:true,confirmation:{reason:'Expired'},plan:{entry:100,stop:104,target:92,risk:4,side:'short'}})});
+ const status=await centralStatus(DB,now);
+ assert.equal(status.signals.length,0);assert.equal(status.trades.length,0);
+ sql.close();
+});
