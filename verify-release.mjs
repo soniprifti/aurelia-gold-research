@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 // Enforce exact tested scanner release.
-for(const [path,hash] of Object.entries({"robot-work-ui.test.mjs":"68f6b829f82accb77c169d2c8ff912375c0654f2","chart-interaction.test.mjs":"cdf5b746124c5165b2d9a6e01e102e7ae3056e03","central.mjs":"5d44593c5386ae0e21bf63c9565300bb2bc85754","central.test.mjs":"783001c94c889ff167cbf7c96c2781d8cd387f78","cloud-feed.mjs":"24032b2774368e4f22b4b87b04cc6cdf1bf13401","cloud-feed.test.mjs":"ac5f4f7974b5916df30c513a557c335c068ef70c","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"ad39eb7cc7f65011e3b3dfb3eff1b5268ce74c2c","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"9f54eeb94674eeda31eadf1d9ec6e54d79a1b098","worker.test.mjs":"b418a1b287928bf8d9c48a3ba5cd4e8b01c7ed5b","wrangler.toml":"a49871e563048f1873a704a4d52c1bcdee9f887a"})){
+for(const [path,hash] of Object.entries({"robot-work-ui.test.mjs":"68f6b829f82accb77c169d2c8ff912375c0654f2","chart-interaction.test.mjs":"cdf5b746124c5165b2d9a6e01e102e7ae3056e03","central.mjs":"e380ed98bc14c3fbf442c688a87d1825beb28183","central.test.mjs":"783001c94c889ff167cbf7c96c2781d8cd387f78","cloud-feed.mjs":"24032b2774368e4f22b4b87b04cc6cdf1bf13401","cloud-feed.test.mjs":"ac5f4f7974b5916df30c513a557c335c068ef70c","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"ad39eb7cc7f65011e3b3dfb3eff1b5268ce74c2c","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"9f54eeb94674eeda31eadf1d9ec6e54d79a1b098","worker.test.mjs":"b418a1b287928bf8d9c48a3ba5cd4e8b01c7ed5b","wrangler.toml":"a49871e563048f1873a704a4d52c1bcdee9f887a"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
@@ -37,3 +37,6 @@ console.log('Verified GRACEX central paper research release '+release.version);
 for (const path of ['install-workspace.mjs','install-workspace.test.mjs','install-source/installed-controls.js','workspace-bundle.b64']) if(!readFileSync(path).length) throw Error('Incomplete workspace');
 execFileSync(process.execPath,['install-workspace.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','install-workspace.test.mjs','signal-chart-panel.test.mjs','trade-history.test.mjs','paper-trial.test.mjs','installed-scanners.test.mjs'],{stdio:'inherit'});
+
+// Candidate regression suite; checksum verification is not historical validation.
+execFileSync(process.execPath,['--test','strategy-intelligence.test.mjs'],{stdio:'inherit'});
