@@ -1,0 +1,25 @@
+#gx-focus-scan{display:grid;gap:10px;margin:0 0 14px;padding:14px;border:1px solid var(--gx-float-rim);border-radius:17px;background:linear-gradient(127deg,color-mix(in srgb,var(--gx-float-lit) 72%,var(--panel)),var(--surface));box-shadow:inset 0 1px #fff2}
+#gx-focus-scan h2,#gx-focus-scan p{margin:0}
+#gx-focus-scan h2{font-size:1rem;letter-spacing:-.025em}
+#gx-focus-scan p{color:var(--sub);line-height:1.35;font-size:.78rem}
+#gx-focus-scan .gx-focus-kicker{font-size:.6rem;letter-spacing:.12em;font-weight:790;color:var(--ink)}
+.gx-focus-head{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#gx-focus-run{padding-inline:12px;flex:none;min-height:44px;color:var(--ink);font-weight:740}
+#gx-focus-config summary{cursor:pointer;min-height:39px;display:flex;align-items:center;color:var(--ink);font-size:.8rem;font-weight:680;gap:6px}
+#gx-focus-config summary::before{content:'+'}
+#gx-focus-config[open] summary::before{content:'−'}
+#gx-focus-pick{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto;overscroll-behavior:contain}
+#gx-focus-pick label{display:inline-flex;align-items:center;gap:5px;color:var(--ink);background:var(--surface);border:1px solid var(--gx-float-rim);border-radius:10px;padding:4px 7px;min-height:36px;font-size:.75rem}
+#gx-focus-pick label:has(:checked){border-color:var(--mint)}
+#gx-focus-pick label:has(:disabled){opacity:.66}
+#gx-focus-scan input{accent-color:var(--mint)}
+.gx-focus-repeat{display:flex;align-items:center;gap:6px;min-height:39px;color:var(--sub);font-size:.77rem}
+#gx-focus-results{margin:0;list-style:none;padding:0;display:grid;gap:6px}
+#gx-focus-results[hidden]{display:none}
+#gx-focus-results li{position:relative;display:grid;gap:3px;padding:5px 8px 7px;border:1px solid var(--gx-float-rim);border-radius:10px;background:var(--surface)}
+#gx-focus-results li div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#gx-focus-results li button{font-size:.77rem;font-weight:740;min-height:38px;padding:3px 8px}
+#gx-focus-results li span{font-size:.67rem;color:var(--sub);white-space:nowrap}
+#gx-focus-results span[data-kind=buy]{color:var(--mint);font-weight:720}
+#gx-focus-results span[data-kind=sell],#gx-focus-results span[data-kind=unverified]{color:var(--ink);font-weight:720}
+#gx-focus-results li p{font-size:.72rem}

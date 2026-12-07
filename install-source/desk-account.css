@@ -1,0 +1,25 @@
+[data-gx-account-only]{display:none!important}
+.dock.gx-destinations{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gx-settings-open{display:inline-flex;gap:4px;align-items:center;font-weight:710}
+.gx-settings-open svg,.gx-pref-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.gx-preference-sheet{color:var(--ink)}
+.gx-preference-sheet header{gap:9px}
+.gx-pref-kicker{color:var(--sub);font-weight:800;font-size:.59rem;letter-spacing:.15em;margin:0 0 3px}
+.gx-pref-intro{color:var(--sub);font-size:.87rem;line-height:1.42;margin:0 0 5px}
+.gx-pref-body{display:grid;gap:8px}
+.gx-pref-group{padding:8px;display:grid;gap:5px;background:var(--gx-float-fill);border:1px solid var(--gx-float-rim);border-radius:15px}
+.gx-pref-group h3{margin:3px 4px 4px;color:var(--sub);font-size:.67rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.gx-pref-row,.gx-pref-line{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 9px;border:1px solid transparent;border-radius:11px;margin:0;text-align:left;color:var(--ink);background:transparent}
+.gx-pref-row:hover,.gx-pref-row:focus-visible,.gx-pref-feature{border-color:var(--gx-float-rim);background:var(--gx-float-lit)}
+.gx-pref-feature{min-height:57px}
+.gx-pref-row>span,.gx-pref-line>span{flex:1;min-width:0;display:grid;gap:2px}
+.gx-pref-row strong,.gx-pref-line strong{font-size:.85rem;line-height:1.16}
+.gx-pref-row small,.gx-pref-line small{font-size:.71rem;color:var(--sub);line-height:1.35}
+.gx-pref-row small[hidden]{display:none}
+.gx-pref-row:is(a){text-decoration:none}
+.gx-pref-row svg{color:var(--sub)}.gx-pref-feature svg:first-child{color:var(--mint);width:23px;height:23px}
+.gx-pref-line input{accent-color:var(--mint);width:19px;height:19px}
+.gx-pref-line select{font:inherit;font-size:.76rem;color:var(--ink);background:var(--surface);border:1px solid var(--gx-float-rim);border-radius:9px;padding:8px 5px;max-width:39%}
+.gx-pref-line button{min-height:39px;white-space:nowrap}
+.gx-paper-back{margin-bottom:7px}
+@media(max-width:360px){.gx-settings-open svg{display:none}}

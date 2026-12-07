@@ -1,0 +1,52 @@
+/* Grace Obsidian navigation: light travels, content settles, the chart stays anchored. */
+#gx-route-glow{width:25vw;max-width:150px;height:2px;background:linear-gradient(90deg,transparent,#b991e6,#f3c4a9,transparent);box-shadow:none}
+.gx-destinations > button[aria-current='page']{position:relative}
+.gx-destinations > button[aria-current='page']::after{
+ content:"";position:absolute;inset:auto 31% 3px;height:1.5px;border-radius:99px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#c797f0,#f3c4a9,transparent);
+ animation:gx-desk-node-in 235ms cubic-bezier(.17,.76,.26,1) both;
+}
+@keyframes gx-desk-node-in{from{opacity:.25;transform:scaleX(.45)}to{opacity:.9;transform:scaleX(1)}}
+
+dialog.gx-sheet{
+ --gx-sheet-descend:calc(100% + 10px);
+ transform:translate3d(0,var(--gx-sheet-descend),0);
+ transition:transform 166ms cubic-bezier(.42,0,.64,1),opacity 155ms ease,overlay 166ms allow-discrete,display 166ms allow-discrete;
+}
+dialog.gx-sheet[open]{
+ transform:translate3d(0,0,0);
+ transition-duration:265ms,185ms,265ms,265ms;
+ transition-timing-function:cubic-bezier(.18,.79,.24,1),ease,linear,linear;
+}
+@starting-style{dialog.gx-sheet[open]{transform:translate3d(0,var(--gx-sheet-descend),0);opacity:0}}
+dialog.gx-sheet::backdrop{
+ transition:opacity 180ms ease,display 180ms allow-discrete,overlay 180ms allow-discrete;
+}
+@media(min-width:701px){dialog.gx-sheet{--gx-sheet-descend:16px}}
+
+.quick-pick:popover-open{animation:gx-desk-picker 205ms cubic-bezier(.18,.77,.24,1) both}
+@keyframes gx-desk-picker{from{opacity:0;transform:translate3d(0,5px,0) scale(.985)}to{opacity:1;transform:none}}
+
+/* A quiet edge follows physical page scroll. Unsupported browsers still scroll natively. */
+@supports (animation-timeline:scroll(root block)) {
+ .gx-destinations::before {
+  content:"";position:absolute;inset:-7px 12px auto;height:7px;pointer-events:none;opacity:0;
+  background:linear-gradient(0deg,var(--line),transparent);border-radius:100% 100% 0 0;
+  animation:gx-desk-scroll-shade linear both;
+  animation-timeline:scroll(root block);
+  animation-range:0px 90px;
+ }
+ @keyframes gx-desk-scroll-shade{from{opacity:0}to{opacity:.36}}
+}
+
+html[data-gx-motion='reduced'] :is(.gx-intelligence-home .home-sky,.gx-intelligence-home .core-halo,.gx-intelligence-home .network-pings,.gx-radar-sweep,.gx-toast,.quick-pick:popover-open),
+html[data-gx-motion='reduced'] .gx-destinations > button[aria-current='page']::after,
+html[data-gx-motion='reduced'] .gx-destinations::before{animation:none!important}
+html[data-gx-motion='reduced'] :is(dialog.gx-sheet,.dock button,.tools button,.tabs button,.draw-rail button,.timeframes button,.quick-wheel button),
+html[data-gx-motion='reduced'] dialog.gx-sheet::backdrop{transition:none!important}
+html[data-gx-motion='reduced'] :is(.gx-water-layer,.gx-intelligence-home .home-circuit .network-pings,#circuit-pulses){display:none}
+@media(prefers-reduced-motion:reduce){
+ .gx-destinations::before,.gx-destinations > button[aria-current='page']::after,.quick-pick:popover-open{animation:none!important}
+ dialog.gx-sheet,dialog.gx-sheet::backdrop{transition:none!important}
+ #circuit-pulses{display:none}
+}

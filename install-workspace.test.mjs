@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open','analyze-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/classic.html#history','/workspace/workspace.js?v=2026.12.07.34','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/classic.html#journal','/classic.html#history','/workspace/workspace.js?v=2026.12.07.35','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.34');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.35');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.34'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.35'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -109,4 +109,17 @@ test('Grace Obsidian launch has a distinct core, link, and chart with a slower h
  assert.equal((html.match(/gx-launch-candle gx-candle-/g)||[]).length,5);
  assert.match(css,/animation:gx-launch-release 2520ms/);
  assert.doesNotMatch(html,/id="gx-launch"[^>]+aria-live=/);
+});
+
+test('Account owns paper trading; Settings links use real saved controls',()=>{
+ const main=read('build-public/index.html'),dock=main.match(/<nav class="bottom dock gx-destinations"[\s\S]*?<\/nav>/)[0];
+ assert.doesNotMatch(dock,/paper-open|paper-count/);
+ assert.equal((dock.match(/aria-controls=/g)||[]).length,4);
+ const account=main.match(/<dialog id="gx-account-sheet"[\s\S]*?<\/dialog>/)[0];
+ assert.match(account,/id="paper-open"/); assert.match(account,/id="gx-history-personal"/);
+ const settings=main.match(/<dialog id="gx-settings-sheet"[\s\S]*?<\/dialog>/)[0];
+ for(const id of ['theme','gx-motion','gx-chart-room','gx-paper-privacy','gx-settings-watch','help-open'])assert.match(settings,new RegExp('id="'+id+'"'));
+ assert.match(settings,/href="\/phone-alerts.html"/);
+ assert.match(read('build-public/workspace/desk-account.js'),/desk.setPaperPrivacy/);
+ assert.match(read('build-public/workspace/launch.js'),/gracex.motion.v1/);
 });
