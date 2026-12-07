@@ -12,7 +12,9 @@ const waveURL=url(script('trendwave.js'));
 const {trendWave,trendWaveChart}=await import(waveURL);
 const patternURL=url(script('patterns.js'));
 const {detectChartPattern}=await import(patternURL);
-const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL)));
+const visualsURL=url(script('wave-visuals.js'));
+const {waveVisuals}=await import(visualsURL);
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL)));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;
@@ -167,4 +169,12 @@ test('closed-candle double patterns require a neckline break, reject gaps and do
  assert.equal(detectChartPattern([...bars.slice(0,15),{...bars[15],isOpen:true}],step).status,'forming');
  assert.equal(detectChartPattern(bars.filter((_,i)=>i!==5),step).pattern,null);
  assert.equal(detectChartPattern(bars,step,Infinity,bars.at(-1).time+4*step).pattern,null);
+});
+
+test('visual studies only use completed contiguous bars and work in both directions',()=>{
+ const rows=setup(),step=60000,visuals=waveVisuals(rows,step);
+ assert.ok(visuals.length);assert.equal(visuals.at(-1).time,rows.at(-1).time);
+ assert.deepEqual(waveVisuals([...rows,{...rows.at(-1),time:rows.at(-1).time+step,isOpen:true,close:999}],step),visuals);
+ assert.equal(waveVisuals(rows.filter((_,i)=>i!==45),step).length,0);
+ assert.ok(waveVisuals(setup(step,true),step).at(-1).momentum<0);
 });
