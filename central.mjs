@@ -120,19 +120,19 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   const markets=await catalog(db,now,fetcher);if(!markets.length)return;
   const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans')).map(r=>[r.symbol,r]));
   const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");const openSymbols=new Set(opened.map(r=>r.symbol));
-  // Use a reserved slot for ready-to-confirm watches, while preserving regular
-  // catalog coverage and time for monitoring open positions at the same scan rate.
+  // A due setup has one candle to confirm. Check the queue every minute,
+  // retaining alternating management slots while a paper position is open.
   const slot=Math.floor(now/60000)%4;
   const bySymbol=new Map(markets.map(row=>[row[0],row]));
-  const due=slot===1?await all(db,`SELECT w.symbol,w.expires_at FROM gx9_watches w
-   LEFT JOIN gx8_scans s ON s.symbol=w.symbol WHERE w.expires_at<=? AND w.expires_at>?
-   AND (s.checked_at IS NULL OR s.checked_at<w.expires_at OR (s.state!='ready' AND s.checked_at<?))
-   ORDER BY w.expires_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
-  const pending=slot===1?await all(db,`SELECT w.symbol,w.due_at FROM gx11_followups w
-   LEFT JOIN gx8_scans s ON s.symbol=w.symbol WHERE w.due_at<=? AND w.due_at>?
-   AND (s.checked_at IS NULL OR s.checked_at<w.due_at OR (s.state!='ready' AND s.checked_at<?))
-   ORDER BY w.due_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
-  const follow=due.find(row=>bySymbol.has(row.symbol))||pending.find(row=>bySymbol.has(row.symbol));
+  const followups=slot%2===1||!openSymbols.size?await all(db,`WITH q AS (
+   SELECT symbol,expires_at AS due_at,0 AS stage FROM gx9_watches WHERE expires_at<=? AND expires_at>?
+   UNION ALL
+   SELECT symbol,due_at,1 AS stage FROM gx11_followups WHERE due_at<=? AND due_at>?
+  ) SELECT q.symbol,q.due_at FROM q LEFT JOIN gx8_scans s ON s.symbol=q.symbol
+   WHERE s.checked_at IS NULL OR s.checked_at<q.due_at OR (s.state!='ready' AND s.checked_at<?)
+   ORDER BY q.due_at,q.stage,q.symbol LIMIT 24`,
+   now,now-INTERVAL_MS[interval],now,now-INTERVAL_MS[interval],now-90000):[];
+  const follow=followups.find(row=>bySymbol.has(row.symbol));
   const priority=priorityCoreMarket(markets,scanned,{slot,now,hasOpen:openSymbols.size>0});
   const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||priority||oldestMarket(markets,scanned);
   const quiet=await scanOne(m);
@@ -252,7 +252,7 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute. Open trades and due setups keep priority; BTC, ETH and SOL have reserved rechecks alongside the wider rotation.'};
+ return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute. Due setups can be checked as soon as their candle closes; open positions keep protected slots. BTC, ETH and SOL also get priority rechecks.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

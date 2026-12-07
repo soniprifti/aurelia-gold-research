@@ -46,18 +46,24 @@ export function parseFed(raw,now){
  return rows.sort((a,b)=>b.at-a.at).slice(0,8);
 }
 async function text(url,fetcher){
- const response=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'text/calendar, application/rss+xml, text/xml, text/plain'}});
- if(!response.ok||!response.body)throw Error('news_unavailable');
+ const signal=AbortSignal.timeout(7000);
+ let response;
+ try{response=await fetcher(url,{redirect:'error',signal,headers:{Accept:'text/calendar, application/rss+xml, text/xml, text/plain'}});}
+ catch{throw Error(signal.aborted?'news_timeout':'news_connection');}
+ if(!response.ok)throw Error(Number.isInteger(response.status)?'http_'+response.status:'news_unavailable');
+ if(!response.body)throw Error('news_unavailable');
  const read=response.body.getReader();let s='',n=0;const decoder=new TextDecoder();
  try{while(true){const {value,done}=await read.read();if(done)break;n+=value.length;if(n>240000){await read.cancel();throw Error('news_too_large');}s+=decoder.decode(value,{stream:true});}return s+decoder.decode();}finally{read.releaseLock();}
 }
+// Map to bounded diagnostics only; never expose provider response bodies or raw errors.
+const newsReason=r=>r.status==='fulfilled'?'ok':/^(?:http_[1-5][0-9]{2}|news_(?:timeout|connection|unavailable|too_large)|calendar_(?:empty|invalid)|rss_(?:empty|invalid))$/.test(r.reason?.message||'')?r.reason.message:'news_read_failed';
 export async function refreshNews(old,now,fetcher){
  if(old?.checkedAt&&now-old.checkedAt<15*60000)return old;
  const [calendar,fed]=await Promise.allSettled([text(BLS,fetcher).then(parseCalendar),text(FED,fetcher).then(x=>parseFed(x,now))]);
  const cf=calendar.status==='fulfilled',rf=fed.status==='fulfilled';
  const events=cf?[...fedEvents,...calendar.value.filter(e=>e.at>=now-86400000&&e.at<=now+35*86400000)].sort((a,b)=>a.at-b.at):old?.events||fedEvents;
  const headlines=rf?fed.value:old?.headlines||[];
- return {checkedAt:now,calendarAt:cf?now:old?.calendarAt||0,fedAt:rf?now:old?.fedAt||0,events,headlines};
+ return {checkedAt:now,calendarAt:cf?now:old?.calendarAt||0,fedAt:rf?now:old?.fedAt||0,events,headlines,diagnostics:{calendar:newsReason(calendar),federalReserve:newsReason(fed)}};
 }
 export function newsGate(news,now){
  const scheduled=(news?.events||fedEvents).find(e=>e.at>=now-45*60000&&e.at<=now+30*60000);

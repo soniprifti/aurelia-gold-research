@@ -200,3 +200,24 @@ test('priority slots revisit stale core coins without taking the broad or protec
  rows.get('ETHUSD').checked_at=now;
  assert.equal(priorityCoreMarket(list,rows,{slot:3,now,hasOpen:false}),null);
 });
+
+test('a due setup gets the first minute after its close instead of waiting for the old four-minute slot',async()=>{
+ const {sql,DB,env}=fixture();await init(DB);
+ // A 5m close at slot 2 used to wait until slot 1 three minutes later.
+ const close=Math.floor(Date.now()/1200000)*1200000+600000,step=300000;
+ const set=[...markets,['ETHUSD','kraken','ETHUSD']];
+ const seen=[];
+ await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('ETHUSD',close-60000,close-2*step,'ready','Earlier check','none').run();
+ await DB.prepare('INSERT INTO gx11_followups VALUES(?,?)').bind('ETHUSD',close).run();
+ const now=close+40000,plan={entry:100,stop:95,target:110,risk:5,side:'long'};
+ const options={now,catalog:async()=>set,analyze:async ([s])=>{
+  seen.push(s);
+  return {state:'ready',barTime:close-step,side:s==='ETHUSD'?'long':'none',plan,confirmation:{reason:'Closed candle passed the strategy.'}};
+ }};
+ await runCentral(env,options);
+ await runCentral(env,options);
+ const out=await centralStatus(DB,now);
+ assert.equal(seen[0],'ETHUSD');assert.equal(out.signals.filter(x=>x.symbol==='ETHUSD').length,1);
+ assert.deepEqual(out.trades.map(r=>[r.symbol,r.paperRiskUsd]),[['ETHUSD',25]]);
+ sql.close();
+});

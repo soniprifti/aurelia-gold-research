@@ -55,7 +55,7 @@ const migration='CREATE TABLE IF NOT EXISTS gx12_trial(id INTEGER PRIMARY KEY CH
 const stateOf=(row,now)=>{try{return JSON.parse(row.blob)}catch{return {startedAt:now,scans:{},trades:[],news:null}}};
 const safeState=(s,now)=>{
  const gate=newsGate(s.news,now);
- return {kind:'paper-experiment',state:now>=TRIAL_END?'ended':s.paused?'paused':Object.keys(s.scans||{}).length?'running':'starting',startedAt:s.startedAt,endsAt:TRIAL_END,markets:marketList.map(x=>x[0]),scans:Object.values(s.scans||{}),trades:(s.trades||[]).slice(-40).reverse(),news:{gate,calendarAt:s.news?.calendarAt||null,fedAt:s.news?.fedAt||null,upcoming:(s.news?.events||[]).filter(x=>x.at>=now).slice(0,4),headlines:(s.news?.headlines||[]).slice(0,3)},paperRiskUsd:RISK,realOrders:false};
+ return {kind:'paper-experiment',state:now>=TRIAL_END?'ended':s.paused?'paused':Object.keys(s.scans||{}).length?'running':'starting',startedAt:s.startedAt,endsAt:TRIAL_END,markets:marketList.map(x=>x[0]),scans:Object.values(s.scans||{}),trades:(s.trades||[]).slice(-40).reverse(),news:{gate,calendarAt:s.news?.calendarAt||null,fedAt:s.news?.fedAt||null,lastAttempt:s.news?.checkedAt||null,diagnostics:s.news?.diagnostics||null,upcoming:(s.news?.events||[]).filter(x=>x.at>=now).slice(0,4),headlines:(s.news?.headlines||[]).slice(0,3)},paperRiskUsd:RISK,realOrders:false};
 };
 export async function trialStatus(db,now=Date.now()){
  try{const row=await db.prepare('SELECT blob FROM gx12_trial WHERE id=1').first();return safeState(row?stateOf(row,now):{startedAt:null},now)}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {researchDecision,paperOpen,handlePaperExit,runTrial,trialStatus} from './paper-trial.mjs';
-import {parseCalendar,parseFed,newsGate} from './trial-news.mjs';
+import {parseCalendar,parseFed,newsGate,refreshNews} from './trial-news.mjs';
 import {api} from './worker.mjs';
 const raw=JSON.parse(readFileSync(new URL('./trial-fixture.json',import.meta.url)));
 const rows=(key,at,step)=>raw[key].filter(x=>x[0]+step<=at).map(([t,o,h,l,c,v])=>({t,o,h,l,c,volume:v}));
@@ -47,4 +47,14 @@ test('durable trial is separate, locks duplicate cron runs and opens only after 
  assert.equal((await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/trial',{method:'POST'}),env)).status,405);
  assert.deepEqual(s.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'gx8_trades'").all(),[]);
  s.close();
+});
+
+test('official news diagnostics separate HTTP errors from bad content without bypassing the gate',async()=>{
+ const now=Date.parse('2026-12-07T23:00Z');
+ const report=await refreshNews(null,now,async url=>url.includes('bls.gov')
+  ?new Response('private provider body',{status:403}):new Response('<html>not RSS</html>'));
+ assert.deepEqual(report.diagnostics,{calendar:'http_403',federalReserve:'rss_invalid'});
+ assert.equal(report.calendarAt,0);assert.equal(report.fedAt,0);
+ assert.equal(newsGate(report,now).code,'news_unverified');
+ assert.ok(!JSON.stringify(report).includes('private provider body'));
 });
