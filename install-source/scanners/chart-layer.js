@@ -1,5 +1,6 @@
 const NS='http://www.w3.org/2000/svg';
 export function paintScannerLayer(doc,svg,g,model,clip){
+ paintPattern(doc,svg,g,model?.pattern,clip);
  const l=model?.layers?.[0];
  if(l?.kind!=='callout')return;
  const index=g.visible.findIndex(b=>b.time===l.time);
@@ -14,4 +15,18 @@ export function paintScannerLayer(doc,svg,g,model,clip){
  group.append(el('rect',{class:style,x:bx-21,y:by-9,width:42,height:18,rx:6}));
  const name=el('text',{class:'gx-wave-marker-label',x:bx,y:by+3.5,'text-anchor':'middle'});
  name.textContent=l.label;group.append(name);svg.append(group);
+}
+
+function paintPattern(doc,svg,g,pattern,clip){
+ if(!pattern?.pattern||!pattern.points?.length)return;
+ const points=pattern.points.map(p=>{const i=g.visible.findIndex(b=>b.time===p.time);return i<0?null:[g.x(i),g.y(p.p)];});
+ if(points.some(p=>!p||p.some(v=>!Number.isFinite(v))))return;
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-scanner-pattern','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const color=pattern.direction>0?'#36d99a':'#fb7185';
+ group.append(el('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':1.5,'stroke-dasharray':pattern.status==='confirmed'?'none':'4 3'}));
+ const [px,py]=points.at(-1), label=pattern.bias+' '+pattern.pattern+' · '+pattern.status;
+ const x=Math.max(g.left+4,Math.min(g.right-4,px)),y=Math.max(g.top+14,Math.min(g.bottom-4,py+(pattern.direction>0?28:-28)));
+ const name=el('text',{x,y,fill:color,'font-size':11,'font-weight':600,'text-anchor':x>(g.left+g.right)/2?'end':'start',stroke:'#10131d','stroke-width':3,'paint-order':'stroke'});
+ name.textContent=label;group.append(name);svg.append(group);
 }
