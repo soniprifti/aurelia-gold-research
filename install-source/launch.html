@@ -1,10 +1,39 @@
 <div id="gx-launch" aria-hidden="true">
- <svg class="gx-launch-mark" viewBox="0 0 180 180" focusable="false">
-  <defs><linearGradient id="gx-launch-spectrum" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f7d9ff"/><stop offset=".55" stop-color="#c58cff"/><stop offset="1" stop-color="#ffc8a1"/></linearGradient></defs>
-  <circle class="gx-launch-orbit" cx="90" cy="90" r="68"/><circle class="gx-launch-orbit gx-launch-orbit-in" cx="90" cy="90" r="54"/>
-  <path class="gx-launch-circuit" d="M19 96h22l18-16h15m32 22h15l18-16h22M40 46h18l15 15m34 58 15 15h18"/>
-  <path class="gx-launch-gx" d="M90 76a23 23 0 1 0 1 27V92H77m25-19 25 34m0-34-25 34"/>
-  <circle class="gx-launch-node" cx="19" cy="96" r="2.6"/><circle class="gx-launch-node" cx="161" cy="86" r="2.6"/>
+ <svg class="gx-launch-scene" viewBox="0 0 440 228" focusable="false" fill="none">
+  <defs>
+   <linearGradient id="gx-launch-spectrum" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f7d9ff"/><stop offset=".55" stop-color="#c58cff"/><stop offset="1" stop-color="#ffc8a1"/></linearGradient>
+   <linearGradient id="gx-launch-panel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#2e2039"/><stop offset="1" stop-color="#17131e"/></linearGradient>
+   <radialGradient id="gx-launch-bloom"><stop stop-color="#ead2ff" stop-opacity=".68"/><stop offset="1" stop-color="#bb83ef" stop-opacity="0"/></radialGradient>
+   <path id="gx-launch-link" d="M140 101h31l22-18h30l16 18h25"/>
+  </defs>
+  <g class="gx-launch-brain">
+   <circle class="gx-launch-halo" cx="90" cy="101" r="58" fill="url(#gx-launch-bloom)"/>
+   <circle class="gx-launch-ring" cx="90" cy="101" r="49"/>
+   <circle class="gx-launch-ring gx-launch-ring-inner" cx="90" cy="101" r="38"/>
+   <path class="gx-launch-neuron" d="M48 96h13l9-9m36 28 12-11h20m-76-32 6 7m46 45 7 7"/>
+   <path class="gx-launch-gx" d="M84 87a17 17 0 1 0 1 22v-7H75m17-18 20 27m0-27-20 27"/>
+   <circle cx="48" cy="96" r="2" fill="#dbaefb"/><circle cx="138" cy="104" r="2" fill="#ffd3b6"/>
+  </g>
+  <g class="gx-launch-connection">
+   <use href="#gx-launch-link" class="gx-launch-route"/>
+   <use href="#gx-launch-link" class="gx-launch-trace"/>
+   <g class="gx-launch-spark">
+    <circle r="10" fill="url(#gx-launch-bloom)"/><circle r="2.6" fill="#ffe5d2"/>
+    <animateMotion dur=".81s" begin=".72s" fill="freeze"><mpath href="#gx-launch-link"/></animateMotion>
+   </g>
+  </g>
+  <g class="gx-launch-trading">
+   <rect class="gx-launch-chart-frame" x="253" y="43" width="159" height="112" rx="15"/>
+   <path class="gx-launch-chart-grid" d="M268 70h129m-129 21h129m-129 21h129m-129 21h129M285 57v84m25-84v84m25-84v84m25-84v84m25-84v84"/>
+   <path class="gx-launch-guide" d="M266 119h21l24-13 24 5 24-19 24-18h13"/>
+   <g class="gx-launch-candle gx-candle-1"><path d="M284 100v30"/><rect x="279" y="107" width="10" height="13" rx="2"/></g>
+   <g class="gx-launch-candle gx-candle-2"><path d="M308 90v31"/><rect x="303" y="97" width="10" height="12" rx="2"/></g>
+   <g class="gx-launch-candle gx-candle-3"><path d="M332 90v33"/><rect x="327" y="98" width="10" height="15" rx="2"/></g>
+   <g class="gx-launch-candle gx-candle-4"><path d="M356 76v34"/><rect x="351" y="82" width="10" height="18" rx="2"/></g>
+   <g class="gx-launch-candle gx-candle-5"><path d="M380 63v34"/><rect x="375" y="71" width="10" height="17" rx="2"/></g>
+   <circle class="gx-launch-chart-port" cx="254" cy="101" r="3.2" fill="#ffd3b6"/>
+  </g>
+  <g class="gx-launch-captions"><text x="90" y="178">INTELLIGENCE</text><text x="332" y="178">TRADING</text></g>
  </svg>
- <strong class="gx-launch-name">GRACE<span>X</span></strong>
+ <div class="gx-launch-signature"><strong class="gx-launch-name">GRACE<span>X</span></strong><span class="gx-launch-edition">GRACE OBSIDIAN</span></div>
 </div>

@@ -12,5 +12,5 @@
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
  window.addEventListener('pagehide',close,{once:true});
- setTimeout(close,1100);
+ setTimeout(close,3050);
 })();
