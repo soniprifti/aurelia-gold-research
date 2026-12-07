@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.40','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.07.41','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.40');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.07.41');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.40'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.41'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -199,4 +199,15 @@ test('Automatic chart check rejects missing, stale and open candles',async()=>{
  assert.match(html,/id="chart-buy"[^>]*>Buy/);assert.match(html,/id="chart-sell"[^>]*>Sell/);
  assert.match(html,/class="gx-order-mode">Simulation/);
  assert.doesNotMatch(w,/runWorkCheck\(/);
+});
+
+test('Level approval sits inside the chart by its handle and uses fixed stop/target colors',async()=>{
+ const html=read('build-public/index.html'),chart=read('build-public/workspace/chart.js');
+ assert.match(html,/<div class="chart-well">[\s\S]*?id="market-chart"[\s\S]*?id="inline-edit"[\s\S]*?id="gx-chart-ohlc"/);
+ assert.match(chart,/key==='stop'\?'var\(--gx-stop-level,#ff858f\)'\:'var\(--gx-target-level,#76e6b5\)'/);
+ const {levelApprovalPoint}=await import('data:text/javascript;base64,'+Buffer.from(read('build-public/workspace/level-mark.js')).toString('base64'));
+ const base={host:{left:8,top:60},chart:{left:10,top:65,width:320,height:240},width:80,height:40};
+ assert.deepEqual(levelApprovalPoint({...base,marker:{left:278,top:155,width:12,height:12}}),{left:184,top:81,nudge:'center'});
+ assert.deepEqual(levelApprovalPoint({...base,marker:{left:278,top:65,width:12,height:12}}),{left:184,top:9,nudge:'below'});
+ assert.equal(levelApprovalPoint({...base,marker:{left:278,top:400,width:12,height:12}}),null);
 });
