@@ -10,7 +10,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.32';
+const version='2026.12.07.33';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -26,7 +26,7 @@ for(const page of ['phone-alerts.html','central.html','notification-setup.html']
 
 let main=bundle['index.html'];
 main=main.replaceAll('href="./','href="/workspace/').replaceAll('src="./','src="/workspace/');
-main=update(main,'<meta name="color-scheme" content="dark light">','<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#090d10"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png">');
+main=update(main,'<meta name="color-scheme" content="dark light">','<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#090d10"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/gx-obsidian-192.png">');
 main=update(main,'GRACEX · Beta 1.27','GRACEX · Trading workspace');
 main=update(main,'BETA 1.27 · PUBLIC',version);
 main=update(main,'href="https://gracex.soniprifti77.workers.dev/phone-alerts.html" target="_blank" rel="noopener"','href="/phone-alerts.html"');

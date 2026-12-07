@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <radialGradient id="glass"><stop stop-color="#302037"/><stop offset=".68" stop-color="#17121e"/><stop offset="1" stop-color="#090d10"/></radialGradient>
+  <linearGradient id="mark" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f7d9ff"/><stop offset=".55" stop-color="#c58cff"/><stop offset="1" stop-color="#ffc8a1"/></linearGradient>
+ </defs>
+ <rect width="512" height="512" fill="#090d10"/>
+ <circle cx="256" cy="256" r="212" fill="url(#glass)"/>
+ <g transform="translate(-14,-14) scale(3)" fill="none" stroke="url(#mark)">
+  <circle cx="90" cy="90" r="66" opacity=".48" stroke-width="1.4" stroke-dasharray="14 7 3 6"/>
+  <circle cx="90" cy="90" r="53" opacity=".28" stroke-width="1.5" stroke-dasharray="1 5"/>
+  <path d="M25 96h16l18-16h8m45 22h9l18-16h16" opacity=".50" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M90 76a23 23 0 1 0 1 27V92H77m25-19 25 34m0-34-25 34" stroke-width="6.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="25" cy="96" r="2.8" stroke="none" fill="#e2b9ff"/>
+  <circle cx="155" cy="86" r="2.8" stroke="none" fill="#ffcfb3"/>
+ </g>
+</svg>
