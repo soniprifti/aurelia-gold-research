@@ -8,7 +8,7 @@ const time=n=>Number.isFinite(n)?new Date(n).toLocaleString():'Time unavailable'
 const side=r=>r.side==='long'?'BUY':'SELL';
 const statusNames={confirmed:'Confirmed',unverified:'Status unverified',history:'History',watching:'Watching',watch_closed:'Watch ended'};
 const sheet=el('gx9-detail'),body=el('gx9-detail-body');
-let seq=0,fetchTask=null,lastDetail=null,hadSnapshot=false;
+let seq=0,fetchTask=null,lastDetail=null,lastSnapshot=null;
 function chart(rows,label){
  const valid=(Array.isArray(rows)?rows:[]).slice(-30).filter(r=>['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0));
  if(valid.length<2)return label?null:make('p','No confirmation chart was saved for this signal.');
@@ -92,7 +92,7 @@ function scanner(d){
  if(!d)return ['Scanner status unavailable.','warning'];
  if(!d.lastScan)return ['Waiting for the first scanner check.','warning'];
  const elapsed=Date.now()-d.lastScan;const age=elapsed>=60000?Math.floor(elapsed/60000)+' min ago':'just now';
- if(elapsed>180000)return ['Scanner status unverified · last checked '+age,'warning'];
+ if(!Number.isFinite(elapsed)||elapsed<-30000||elapsed>180000)return ['Scanner status unverified · last checked '+age,'warning'];
  const recent=d.scans?.find(s=>s.checked_at===d.lastScan);
  if(!recent||recent.state!=='ready')return ['Last check: '+(recent?.symbol||'market')+' couldn’t be verified · '+age,'warning'];
  return ['Last checked '+recent.symbol+' · '+age+(d.enabled?'':' · entries paused'),'ok'];
@@ -102,16 +102,45 @@ function friendlyReason(reason){
  return reason.replace(/^No aligned Trend watch on (\d+[mh])\.$/i,'No clear trend on the $1 chart yet.')
    .replace(/^(\d+[mh]) must confirm the selected direction\.$/,'The $1 chart doesn’t agree with the setup yet.');
 }
+function workState(d,now){
+ const blank={stage:'Last check unavailable',reason:'Waiting for a verified scanner update.',recent:[]};
+ const elapsed=now-d?.lastScan;
+ if(!Number.isFinite(elapsed)||elapsed<-30000||elapsed>180000)return blank;
+ const scans=Array.isArray(d.scans)?d.scans.filter(s=>s&&typeof s.symbol==='string'&&Number.isFinite(s.checked_at)&&s.checked_at<=now+30000):[];
+ const row=scans.find(s=>s.checked_at===d.lastScan);
+ const reasonFor=s=>s.state==='ready'?(friendlyReason(s.detail)||'Market check completed.'):s.state?.startsWith('stale')?'Waiting for usable market data.':'The check could not be completed.';
+ const recent=scans.slice(0,3).map(s=>({label:s.symbol+' · '+(s.state==='ready'?'Checked':'Unverified'),at:s.checked_at,reason:reasonFor(s)}));
+ if(!row)return {...blank,recent};
+ if(row.state!=='ready')return {stage:'Market data unverified',reason:reasonFor(row),recent};
+ const current=(Array.isArray(d.signals)?d.signals:[]).find(r=>known(r?.id)&&r.status==='confirmed'&&r.symbol===row.symbol&&r.expiresAt>now);
+ const watching=d.watching?.symbol===row.symbol&&d.watching.expiresAt>now;
+ return {stage:d.enabled===false?'New entries paused':current?'Signal confirmed':watching?'Watching a setup':'Checked · no confirmed entry',
+  reason:current?'Open the confirmed signal below.':watching?'Potential setup only. The entry is not confirmed.':reasonFor(row),recent};
+}
+function renderWork(d){
+ const w=workState(d,Date.now());
+ el('gx20-work').hidden=false;
+ if(el('gx20-stage').textContent!==w.stage)el('gx20-stage').textContent=w.stage;
+ if(el('gx20-reason').textContent!==w.reason)el('gx20-reason').textContent=w.reason;
+ const list=el('gx20-checks'),key=JSON.stringify(w.recent);
+ el('gx20-recent').hidden=!w.recent.length;
+ if(list.dataset.drawn===key)return;
+ list.dataset.drawn=key;
+ list.replaceChildren(...w.recent.map(r=>{
+  const row=make('li');row.append(make('strong',r.label),make('small',new Date(r.at).toLocaleTimeString()+' · '+r.reason));return row;
+ }));
+}
 function spotlight(d,rows){
  const host=el('gx10-spotlight');
- const confirmed=rows.find(r=>r.status==='confirmed');
- const watching=d?.watching?.expiresAt>Date.now()?d.watching:null;
+ const freshClock=Number.isFinite(d?.lastScan)&&Date.now()-d.lastScan>=-30000&&Date.now()-d.lastScan<=180000;
+ const confirmed=freshClock?rows.find(r=>r.status==='confirmed'&&r.expiresAt>Date.now()):null;
+ const watching=freshClock&&d?.watching?.expiresAt>Date.now()?d.watching:null;
  const preview=d?.preview;
  const scan=d?.scans?.find(r=>r.state==='ready');
  const choice=confirmed||watching||preview||(scan?{symbol:scan.symbol,checkedAt:scan.checked_at,reason:scan.detail}:null);
  if(!choice){host.hidden=true;return;}
  host.hidden=false;
- const fresh=Number.isFinite(preview?.checkedAt)&&Date.now()-preview.checkedAt<180000;
+ const fresh=freshClock&&Number.isFinite(preview?.checkedAt)&&Date.now()-preview.checkedAt<180000;
  const type=confirmed?'Latest confirmed signal':watching?'Watching · not confirmed':fresh?'Market preview · not a signal':'Last usable chart · not a signal';
  const key=[choice.id,choice.symbol,choice.checkedAt,type,preview?.checkedAt].join('|');
  if(host.dataset.key===key)return;host.dataset.key=key;
@@ -133,8 +162,10 @@ function spotlight(d,rows){
 }
 function render(d){
  window.dispatchEvent(new CustomEvent("gracex:robot-status",{detail:d}));
- const [label,kind]=scanner(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=d?.marketCount?d.marketCount+' markets in rotation · 1 checked per minute':'';el('gx9-scan').dataset.kind=kind;el('gx13-activity').textContent=Number.isInteger(d?.watchingCount)&&Number.isInteger(d?.activeConfirmedCount)?'Watching '+d.watchingCount+' · '+d.activeConfirmedCount+' currently confirmed':'';
- const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)):[];
+ const [label,kind]=scanner(d);renderWork(d);el('gx9-scan').textContent=label;el('gx9-coverage').textContent=Number.isInteger(d?.scannedCount)&&Number.isInteger(d?.marketCount)?d.scannedCount+' of '+d.marketCount+' markets checked so far':'';el('gx9-scan').dataset.kind=kind;el('gx13-activity').textContent=Number.isInteger(d?.watchingCount)&&Number.isInteger(d?.activeConfirmedCount)?'Watching '+d.watchingCount+' · '+d.activeConfirmedCount+' currently confirmed':'';
+ const dt=Date.now()-d?.lastScan;
+ const fresh=Number.isFinite(dt)&&dt>=-30000&&dt<=180000;
+ const rows=Array.isArray(d?.signals)?d.signals.filter(r=>known(r?.id)).map(r=>r.status==='confirmed'&&(!fresh||r.expiresAt<=Date.now())?{...r,status:'unverified'}:r):[];
  spotlight(d,rows);
  cards('gx9-feed',rows.filter(r=>r.status==='confirmed'),kind==='ok'?'No confirmed signals yet.':'No current signal could be verified.');
  cards('gx9-unverified',rows.filter(r=>r.status==='unverified'),'');
@@ -153,10 +184,12 @@ function refresh(){
   try{
    const response=await fetch('/api/robot',{cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(!response.ok)throw Error();
-   render(await response.json());hadSnapshot=true;return true;
+   const snapshot=await response.json();if(!Array.isArray(snapshot?.scans)||!Array.isArray(snapshot?.signals))throw Error('Invalid robot response');
+   lastSnapshot=snapshot;render(snapshot);return true;
   }catch{
-   if(!hadSnapshot)render(null);
+   if(!lastSnapshot)render(null);
    else{
+    render({...lastSnapshot,lastScan:null,watching:null});
     el('gx9-scan').textContent='Scanner refresh unavailable · showing the last loaded view';
     el('gx9-scan').dataset.kind='warning';
     window.dispatchEvent(new CustomEvent('gracex:robot-status',{detail:null}));

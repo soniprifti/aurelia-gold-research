@@ -63,3 +63,15 @@
 .gx-candle-preview .gx-candle-wick.gx-candle-down {stroke:var(--gx-chart-down)}
 .gx-candle-preview .gx-candle-body.gx-candle-down {fill:var(--gx-chart-down)}
 .gx-candle-preview .gx-candle-body.gx-candle-up {fill:var(--gx-chart-bg)}
+
+/* A compact work log based on server checks, not a simulated spinner. */
+.gx20-work{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
+.gx20-work p{margin:0 0 4px;line-height:1.4;overflow-wrap:anywhere}
+#gx20-stage{color:var(--mint);font-weight:700;font-size:.88rem}
+#gx20-reason{color:var(--muted);font-size:.84rem}
+.gx20-work details{margin-top:5px}
+.gx20-work summary{min-height:36px;align-content:center;color:var(--ink);font-size:.84rem;cursor:pointer}
+.gx20-work ul{display:grid;gap:6px;padding:0;margin:3px 0 0;list-style:none}
+.gx20-work li{padding:7px 9px;border-radius:9px;background:var(--panel2);overflow-wrap:anywhere}
+.gx20-work li strong,.gx20-work li small{display:block;font-size:.79rem}
+.gx20-work li small{color:var(--muted);margin-top:2px}
