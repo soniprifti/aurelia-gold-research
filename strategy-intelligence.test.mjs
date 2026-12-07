@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {marketEvidence,researchDecision} from './strategy-intelligence.mjs';
+const step=60000;
+const bars=Array.from({length:70},(_,i)=>({time:i*step,open:100,high:101,low:99,close:100,volume:100}));
+const sample={state:'ready',vsa:{relativeVolume:2,direction:1,closeLocation:.9,tags:[]},momentum:{flat:false,stochRsiK:80,stochRsiD:70}};
+test('flat RSI is neutral and cannot trigger',()=>{const e=marketEvidence(bars,step);assert.equal(e.state,'ready');assert.equal(e.momentum.stochRsiK,50);assert.equal(e.momentum.flat,true);assert.equal(researchDecision(e,'long','long').action,'WAIT');});
+test('gaps, future and absent volume fail closed',()=>{for(const rows of [bars.filter((_,i)=>i!==50),[...bars.slice(0,-1),{...bars.at(-1),volume:0}],[...bars.slice(0,-1),{...bars.at(-1),isOpen:true}]])assert.equal(marketEvidence(rows,step).state,'unverified');assert.equal(marketEvidence(bars,step,bars.at(-1).time).state,'unverified');});
+test('low-volume narrow up bar suggests no demand',()=>{const rows=[...bars.slice(0,-1),{...bars.at(-1),open:100,high:100.5,low:99.9,close:100.4,volume:50}];assert.ok(marketEvidence(rows,step).vsa.tags.includes('no-demand'));});
+test('candidate requires consensus and rejects contradictory VSA',()=>{assert.equal(researchDecision(sample,'long','long').action,'BUY');assert.equal(researchDecision(sample,'long','short').action,'WAIT');assert.equal(researchDecision({...sample,vsa:{...sample.vsa,tags:['effort-without-result']}},'long','long').action,'WAIT');assert.equal(researchDecision({...sample,vsa:{...sample.vsa,direction:-1,closeLocation:.1},momentum:{flat:false,stochRsiK:20,stochRsiD:30}},'short','short').action,'SELL');assert.equal(researchDecision(sample,'long','long').execution,'research-only');});
