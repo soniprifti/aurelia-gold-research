@@ -1,0 +1,16 @@
+.gx-history-list{display:grid;margin:8px 0 16px;border:1px solid var(--line);background:var(--surface);border-radius:19px;padding-inline:12px}
+.gx-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:7px 10px;padding:12px 1px;color:var(--ink);min-width:0}
+.gx-history-row+.gx-history-row{border-top:1px solid var(--line)}
+.gx-history-asset,.gx-history-outcome{display:grid;gap:3px}
+.gx-history-asset strong{overflow-wrap:anywhere}
+.gx-history-outcome{text-align:right;font-variant-numeric:tabular-nums}
+.gx-history-outcome strong{font-size:1.05rem}
+.gx-history-outcome[data-tone="win"] strong{color:var(--mint)}
+.gx-history-outcome[data-tone="loss"] strong{color:var(--rust)}
+.gx-history-row small,.gx-history-prices{color:var(--sub);font-size:.75rem}
+.gx-history-prices{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-variant-numeric:tabular-nums}
+.gx-history-prices b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.gx-history-prices button{margin-left:auto;min-height:36px;padding-inline:8px}
+#signal-body .gx-history-list+h3{margin-top:18px}
+.gx-risk-field{display:grid;gap:5px;margin:8px 0 12px}
+.gx-risk-field input{width:100%;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);box-sizing:border-box}

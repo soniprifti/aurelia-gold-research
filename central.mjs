@@ -167,7 +167,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
     const mayEnter=result.plan&&!journal.some(t=>t.symbol===symbol&&t.status==='OPEN')&&!dailyPaperLossGuard(journal,2,now).paused&&result.barTime>=paperCooldownUntil(journal,symbol,interval);
     const signal={id,symbol,side:result.side,barTime:result.barTime,createdAt:now,expiresAt:Math.max(now,result.barTime+2*INTERVAL_MS[interval]),entered:!!mayEnter,plan:result.plan||null,...result.confirmation};
     const statements=[db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal))];
-    if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
+    if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,paperRiskUsd:25,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
     const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,send);
    }
   }
