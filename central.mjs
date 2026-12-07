@@ -55,7 +55,7 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
   const side=unifiedAutoPaperSide(autoPaperSignalSide(analysis,mode),consensus.side);const model=GRACEX.modelFor(interval);
   const plan=automaticPaperPlan({...analysis,paperEntrySide:side},quote,{stopAtrMultiple:model.stopAtrMultiple,rewardRisk:model.rewardRisk});
-  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
+  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
@@ -176,7 +176,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   const watch=result.watch;
   if(watch&&now<watch.expiresAt&&control?.enabled===1&&!(isNew&&signalSide)){
    const id=`gx9-watch-${symbol}-${watch.barTime}-${watch.side}`;
-   const message={...watch,id,symbol,stage:'watch',createdAt:now,candles};
+   const message={...watch,id,symbol,interval,stage:'watch',createdAt:now,candles,checks:result.watchChecks};
    const claim=await run(db,'INSERT OR IGNORE INTO gx9_watches VALUES(?,?,?,?)',id,symbol,watch.expiresAt,JSON.stringify(message));
    if(claim.meta?.changes===1)await fanout(db,env,message,send);
   }
@@ -201,8 +201,10 @@ export async function centralStatus(db,now=Date.now()){
  const preview=parse(p?.data,null);
  const watchRows=control.enabled===1?await all(db,'SELECT data FROM gx9_watches WHERE expires_at>? ORDER BY expires_at DESC LIMIT 12',now):[];
  const activeWatches=watchRows.map(r=>parse(r.data,null)).filter(Boolean).filter(r=>{const s=bySymbol.get(r.symbol);return s?.state==='ready'&&now-s.checked_at<=180000});
- const watching=activeWatches[0]||null;
- return {preview,watching,watchingCount:activeWatches.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute; follow-up slots revisit watched or aligned setups at the next close.'};
+ const confirmedIds=new Set(signals.map(r=>r.id));
+ const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
+ const watching=activeWatchesPublic[0]||null;
+ return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute; follow-up slots revisit watched or aligned setups at the next close.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

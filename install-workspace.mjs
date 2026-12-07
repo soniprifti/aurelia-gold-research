@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.21';
+const version='2026.12.07.22';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -17,7 +17,7 @@ let main=bundle['index.html'];
 main=main.replaceAll('href="./','href="/workspace/').replaceAll('src="./','src="/workspace/');
 main=update(main,'<meta name="color-scheme" content="dark light">','<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#090d10"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png">');
 main=update(main,'GRACEX · Beta 1.27','GRACEX · Trading workspace');
-main=update(main,'BETA 1.27 · PUBLIC','2026.12.07.21');
+main=update(main,'BETA 1.27 · PUBLIC',version);
 main=update(main,'href="https://gracex.soniprifti77.workers.dev/phone-alerts.html" target="_blank" rel="noopener"','href="/phone-alerts.html"');
 main=update(main,'<script type="module" src="/workspace/workspace.js"></script>','<script defer src="/workspace/installed-controls.js"></script><script type="module" src="/workspace/workspace.js"></script>');
 main=update(main,'<a class="quiet guide" href="/workspace/journey.html">Walk through a historical signal</a>','<a class="quiet guide" href="/workspace/journey.html">Walk through a historical signal</a><a class="quiet guide" href="/classic.html#history">Original app and history</a><a class="quiet guide" href="/phone-alerts.html">Phone alert settings</a><button class="quiet" type="button" id="installed-update">Check for update</button><p class="fine" id="installed-update-note" role="status"></p>');
@@ -34,11 +34,51 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"return {update,selection
 bundle['workspace.js']=update(bundle['workspace.js']," if(b.textContent!==text)b.textContent=text;"," if(b.textContent!==text)b.textContent=text;\n const recent=robot.recentChecks(), list=el('home-live-checks'), key=JSON.stringify(recent);\n el('home-live-recent').hidden=!recent.length;\n if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren(...recent.map(r=>{const li=document.createElement('li');li.textContent=r.label+' · '+r.time+(r.reason?' · '+r.reason:'');return li;}));}");
 bundle['home.css']+='\n#home-live-recent{margin:0 0 10px}#home-live-recent summary{cursor:pointer;font-size:.875rem;padding:6px 0}#home-live-checks{font-size:.82rem;padding-left:1.25em}#home-live-checks li+li{margin-top:.4rem}\n';
 
-let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='2026.12.07.21'");
+main=update(main,'<section class="desk" aria-label="Market chart">',`<section class="gx-page-content" id="gx-signal-chart" aria-labelledby="gx-signal-chart-title" hidden>
+ <header class="gx-signal-chart-head"><h1 id="gx-signal-chart-title" tabindex="-1">Signal chart</h1><button type="button" class="quiet" id="gx-signal-chart-close">Back to market chart</button></header>
+ <p id="gx-signal-chart-state" role="status"></p><div id="gx-signal-chart-plot"></div><div id="gx-signal-chart-levels"></div><div id="gx-signal-chart-execution"></div>
+ <button type="button" class="quiet" id="gx-signal-chart-strategy" aria-pressed="false" aria-controls="gx-signal-chart-reasons">Show strategy</button><section id="gx-signal-chart-reasons" hidden></section><p class="fine" id="gx-signal-chart-note"></p>
+ </section><section class="desk" id="gx-regular-market-chart" aria-label="Market chart">`);
+main=update(main,'<li><strong>Heads-up</strong><span id="strategy-watch-count">—</span><small>Watching for a break</small></li>',`<li><button type="button" id="gx-active-watch-button" disabled aria-controls="gx-active-watch-sheet"><strong>Heads-up</strong><span id="strategy-watch-count">—</span><small>Watching for a break</small></button></li>`);
+main=update(main,'<div id="signal-body"></div>','<p class="fine" id="gx-active-watch-note" role="status"></p><div id="signal-body"></div>');
+main=update(main,'<dialog id="signal-detail"',`<dialog id="gx-active-watch-sheet" aria-labelledby="gx-watch-title"><header><h2 id="gx-watch-title">Running Heads-ups</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body" id="gx-watch-choices"></div></dialog><dialog id="signal-detail"`);
+main=main.replace('</head>','<link rel="stylesheet" href="/workspace/signal-chart.css?v=22"></head>');
+bundle['signal-chart-panel.js']=await readFile('install-source/signal-chart-panel.js','utf8');
+bundle['signal-chart.css']=await readFile('install-source/signal-chart.css','utf8');
+
+bundle['workspace.js']=update(bundle['workspace.js'],"showSignals:()=>navigate('signals'),getMarket", "showSignals:()=>navigate('signals'),showChart:opts=>navigate('chart',opts),getMarket");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"import {readRobotFeed} from './robot-transport.js';","import {readRobotFeed} from './robot-transport.js';\nimport {activeHeadsUps,bindSignalChart,signalSymbol} from './signal-chart-panel.js';");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"pickInitial,resume,showSignals}){","pickInitial,resume,showSignals,showChart}){");
+bundle['robot-desk.js']=update(bundle['robot-desk.js']," const matches=()=>data?.signals",` const shot=()=>fresh()?activeHeadsUps(data):[];
+ const signalChart=bindSignalChart({panel:el('gx-signal-chart'),normal:el('gx-regular-market-chart'),work:el('workspace-inline'),navigate:(_key,opts)=>showChart(opts),readDetail:id=>readRobotFeed({id}),readTrades:()=>data?.trades||[]});
+ const watchSheet=el('gx-active-watch-sheet'),watchChoices=el('gx-watch-choices');
+ function chooseWatch(id){
+  const row=shot().find(r=>r.id===id);
+  if(watchSheet.open)watchSheet.close();
+  if(!row){el('gx-active-watch-note').textContent='That Heads-up is no longer verified as running.';return;}
+  el('gx-active-watch-note').textContent='';
+  signalChart.show({...row,status:'watching'});
+ }
+ el('gx-active-watch-button').onclick=()=>{
+  const rows=shot();
+  if(rows.length===1){chooseWatch(rows[0].id);return;}
+  if(!rows.length){el('gx-active-watch-note').textContent='No verified running Heads-ups.';return;}
+  watchChoices.replaceChildren(...rows.map(r=>button(displaySymbol(r.symbol)+' · '+r.side.toUpperCase()+' · '+time(r.createdAt),()=>chooseWatch(r.id))));
+  if(!watchSheet.open)watchSheet.showModal();
+ };
+ const matches=()=>data?.signals`);
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"if(marketOK(value.symbol))actions.append(button('Open live chart'","if(!isTest(value)&&signalSymbol(value.symbol)&&name(value.id))actions.append(button('Open on chart',()=>{dialog.close();signalChart.show(value);}));\n   if(marketOK(value.symbol))actions.append(button('Open live chart'");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const activeWatch=current?(Number.isInteger(data.watchingCount)?data.watchingCount:Number(Boolean(data.watching&&!isTest(data.watching)&&data.watching.expiresAt>Date.now()))):null;", "  const activeWatch=current?shot().length:null;\n  el('gx-active-watch-button').disabled=!activeWatch;");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"if(view==='feed'&&live){const {watch}=activeRobotSetups(data);if(watch)rows.unshift(watch);}","if(view==='feed'&&live)rows.unshift(...shot().map(r=>({...r,status:'watching'})));");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"button('Reason & chart',()=>detail(r)));host.append(row);","button(r.stage==='watch'?'Open chart':'Reason & chart',()=>r.stage==='watch'?chooseWatch(r.id):detail(r)));host.append(row);");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  strip();if(visible()){","  strip();signalChart.render();if(visible()){");
+
+let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
 const cspHash=s=>createHash('sha256').update(findRuntime(s)).digest('base64');
 original=update(original,"'sha256-"+cspHash(legacy)+"'","'sha256-"+cspHash(original)+"'");
 await writeFile(output+'/classic.html',original);
+main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v=22"');
 await writeFile(output+'/index.html',main);
 await writeFile(output+'/release.json',JSON.stringify({version,path:'index.html'})+'\n');
 bundle['installed-controls.js']=await readFile('install-source/installed-controls.js','utf8');

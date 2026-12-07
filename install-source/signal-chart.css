@@ -1,0 +1,20 @@
+#gx-signal-chart[hidden],#gx-regular-market-chart[hidden],#workspace-inline[hidden],#gx-signal-chart-reasons[hidden]{display:none!important}
+#gx-signal-chart{padding:12px;margin:0 0 10px;min-width:0;border:1px solid var(--market-edge);border-radius:18px;background:var(--gx-nav-fill)}
+.gx-signal-chart-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gx-signal-chart-head h1{font-size:1.16rem;margin:0}
+.gx-signal-chart-head button,#gx-signal-chart-strategy{min-height:44px;padding:5px 9px}
+#gx-signal-chart-state{font-size:.78rem;color:var(--sub);margin:4px 0 8px}
+#gx-signal-chart-plot svg{display:block;width:100%;height:auto;border-radius:12px;min-height:130px}
+#gx-signal-chart-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+#gx-signal-chart-levels:empty{display:none}
+#gx-signal-chart-levels div{border:1px solid var(--market-edge);padding:5px;border-radius:9px;overflow-wrap:anywhere}
+#gx-signal-chart-levels small,#gx-signal-chart-levels strong{display:block}
+#gx-signal-chart-execution p{font-size:.83rem;margin:4px 0}
+#gx-signal-chart-reasons{margin-top:8px;border-top:1px solid var(--market-edge);padding-top:8px}
+#gx-signal-chart-reasons h2{margin:0;font-size:1rem}
+#gx-active-watch-button{background:none;text-align:left;padding:0;border:0;display:grid;gap:2px;color:inherit;min-height:44px;width:100%}
+#gx-active-watch-button:not(:disabled) strong{text-decoration:underline;text-underline-offset:.16em;text-decoration-color:var(--mint)}
+#gx-active-watch-button:disabled{opacity:1;cursor:default}
+#gx-active-watch-note:empty{display:none}
+#gx-watch-choices{display:grid;gap:7px}
+#gx-watch-choices button{min-height:44px;text-align:left}

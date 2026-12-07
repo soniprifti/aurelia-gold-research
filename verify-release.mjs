@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 // Enforce exact tested scanner release.
-for(const [path,hash] of Object.entries({"robot-work-ui.test.mjs":"68f6b829f82accb77c169d2c8ff912375c0654f2","chart-interaction.test.mjs":"cdf5b746124c5165b2d9a6e01e102e7ae3056e03","central.mjs":"8b00951fc80441d2df32a3402ac5b109ab0f069b","central.test.mjs":"db2b091af2b0c319d1217019b6adc85e982f15ea","cloud-feed.mjs":"24032b2774368e4f22b4b87b04cc6cdf1bf13401","cloud-feed.test.mjs":"ac5f4f7974b5916df30c513a557c335c068ef70c","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"e0112001f8fdd802152d64d6a39c59ca88325d91","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"213a8a8e00c900846316f282a64874a20afd3c18","worker.test.mjs":"b418a1b287928bf8d9c48a3ba5cd4e8b01c7ed5b","wrangler.toml":"a49871e563048f1873a704a4d52c1bcdee9f887a"})){
+for(const [path,hash] of Object.entries({"robot-work-ui.test.mjs":"68f6b829f82accb77c169d2c8ff912375c0654f2","chart-interaction.test.mjs":"cdf5b746124c5165b2d9a6e01e102e7ae3056e03","central.mjs":"b1e02d8ab852cb6e011f96d0edfc78228ecd11e3","central.test.mjs":"db2b091af2b0c319d1217019b6adc85e982f15ea","cloud-feed.mjs":"24032b2774368e4f22b4b87b04cc6cdf1bf13401","cloud-feed.test.mjs":"ac5f4f7974b5916df30c513a557c335c068ef70c","gracex-core.mjs":"4036923a12d1a91d7662208dea4ac298545e1fdb","market-feed.mjs":"65cbc21f71e76a8d8c9dc305ae6df20b034bc512","monitor.mjs":"bcbc9a51b1901e7e101680f017719e2690fac741","monitor.test.mjs":"dbb8d3679b40b6742b6fa3392e12a8756fb8b20a","signal-flow.mjs":"e0112001f8fdd802152d64d6a39c59ca88325d91","signal-flow.test.mjs":"b7c3f6722949cbe815a3c8c0cca6868e8a6bab6f","webpush.mjs":"0b92e49a3b39ad2f5a7477bc012859108665d2ef","worker.mjs":"213a8a8e00c900846316f282a64874a20afd3c18","worker.test.mjs":"b418a1b287928bf8d9c48a3ba5cd4e8b01c7ed5b","wrangler.toml":"a49871e563048f1873a704a4d52c1bcdee9f887a"})){
  const bytes=readFileSync(path);
  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,path);
 }
@@ -36,4 +36,4 @@ console.log('Verified GRACEX central paper research release '+release.version);
 
 for (const path of ['install-workspace.mjs','install-workspace.test.mjs','install-source/installed-controls.js','workspace-bundle.b64']) if(!readFileSync(path).length) throw Error('Incomplete workspace');
 execFileSync(process.execPath,['install-workspace.mjs'],{stdio:'inherit'});
-execFileSync(process.execPath,['--test','install-workspace.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','install-workspace.test.mjs','signal-chart-panel.test.mjs'],{stdio:'inherit'});
