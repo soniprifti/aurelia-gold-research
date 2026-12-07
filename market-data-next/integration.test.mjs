@@ -95,3 +95,34 @@ test('instrument discovery preserves every quote and never guesses a delisting',
  assert.equal(next[1].status,'not_in_snapshot');assert.equal(next[1].liveEligible,false);
  assert.throws(()=>instrumentSnapshot({...data(pairs),type:'update'}));
 });
+
+test('45m candles use complete same-venue 15m history and keep the live bucket provisional',async()=>{
+ const {fortyFiveBars}=await import('./forty-five.mjs');
+ const q=900000,period=q*3,at=Date.UTC(2026,11,7),now=at+period*3+q+1000;
+ const rows=Array.from({length:11},(_,i)=>({time:at+i*q,open:100+i,high:102+i,low:99+i,close:101+i,volume:i+1,trades:i+2,verifiedClosed:i!==10,isOpen:i===10,tick:.01}));
+ const actual=fortyFiveBars(rows,now);assert.equal(actual.length,4);
+ assert.deepEqual(actual.map(x=>x.verifiedClosed),[true,true,true,false]);
+ assert.deepEqual([actual[0].open,actual[0].high,actual[0].low,actual[0].close,actual[0].volume,actual[0].trades],[100,104,99,103,6,9]);
+ assert.deepEqual(fortyFiveBars(rows.filter((_,i)=>i!==4),now).map(x=>x.time),[at,at+period*2,at+period*3]);
+ assert.deepEqual(fortyFiveBars(rows.map((x,i)=>i===8?{...x,verifiedClosed:false,isOpen:true}:x),now).map(x=>x.time),[at,at+period,at+period*3]);
+});
+test('the installed chart shows exactly seven periods, round-trips 45m through 15m, and has no wide gutter',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const read=p=>readFileSync('build-public/'+p,'utf8');
+ const {intervals,fetchCandles}=await import('../build-public/workspace/live-feed.js');
+ const periods=['1m','5m','15m','45m','1h','4h','1d'];
+ assert.deepEqual(Object.keys(intervals),periods);
+ assert.deepEqual([...read('index.html').matchAll(/data-chart-time="([^"]+)"/g)].map(x=>x[1]),periods);
+ const now=Date.UTC(2026,11,7,3,15,10),unit=900000;
+ const start=Math.floor(now/unit)*unit;
+ const fake=Array.from({length:14},(_,i)=>[(start-(13-i)*unit)/1000,'100','102','98','101','100','4','13']);
+ const bars=await fetchCandles('ETHUSD','45m',{now:()=>now,fetcher:async u=>{
+  assert.equal(new URL(u).searchParams.get('interval'),'15');return Response.json(msg(fake));
+ }});
+ assert.ok(bars.some(b=>b.verifiedClosed&&b.volume===12));
+ assert.match(read('workspace/workspace.js'),/gutter:0/);
+ assert.doesNotMatch(read('index.html'),/id="chart-space"/);
+ const {chartGeometry}=await import('../build-public/workspace/chart.js');
+ const g=chartGeometry(bars,360,290);
+ assert.equal(g.right-g.dataRight,9);assert.equal(g.space,0);
+});

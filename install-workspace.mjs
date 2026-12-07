@@ -123,18 +123,31 @@ main=installTrial({main,bundle,version}).main;
 main=installScanners({main,bundle,version}).main;
 
 const rev='?v='+version;
-for(const key of ['candle-clock','kraken-bars','live-merge','study-momentum','history-core','live-protocol','chart-history']){
+for(const key of ['candle-clock','kraken-bars','live-merge','study-momentum','history-core','live-protocol','chart-history','forty-five']){
  bundle[key+'.js']=(await readFile('market-data-next/'+key+'.mjs','utf8')).replaceAll("'./candle-clock.mjs'","'./candle-clock.js"+rev+"'").replaceAll("'./history-core.mjs'","'./history-core.js"+rev+"'");
 }
 let rest=bundle['live-feed.js'];
-rest=update(rest,"'15m':15,'1h':60,'4h':240","'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080");
+rest=update(rest,"'15m':15,'1h':60,'4h':240","'15m':15,'45m':45,'1h':60,'4h':240,'1d':1440");
 rest=update(rest,'{fetcher=fetch,now=Date.now}={}){','{fetcher=fetch,now=Date.now,limit=240}={}){');
+rest=update(rest,"if(!marketOK(market)||!Object.hasOwn(intervals,interval))throw Error('Unsupported market');","if(!marketOK(market)||!Object.hasOwn(intervals,interval))throw Error('Unsupported market');\n if(interval==='45m'){const desired=limit===240?120:Math.min(240,limit);const rows=await fetchCandles(market,'15m',{fetcher,now,limit:Math.min(720,desired*3+6)});return fortyFiveBars(rows,now(),desired);}");
 rest=update(rest,'krakenBars(await r.json(),interval,now())','krakenBars(await r.json(),interval,now(),Math.max(2,Math.min(720,limit)))');
 const candleStart=rest.indexOf('export function krakenBars('),candleEnd=rest.indexOf('export async function fetchCandles',candleStart);
 assert.ok(candleStart>=0&&candleEnd>candleStart);
-bundle['live-feed.js']="import {krakenFreshChartBars} from './kraken-bars.js"+rev+"';\n"+rest.slice(0,candleStart)+"export const krakenBars=krakenFreshChartBars;\n"+rest.slice(candleEnd);
+bundle['live-feed.js']="import {krakenFreshChartBars} from './kraken-bars.js"+rev+"';\nimport {fortyFiveBars} from './forty-five.js"+rev+"';\n"+rest.slice(0,candleStart)+"export const krakenBars=krakenFreshChartBars;\n"+rest.slice(candleEnd);
 bundle['stream.js']=(await readFile('market-data-next/browser-stream.js','utf8')).replace("'./live-protocol.js'","'./live-protocol.js"+rev+"'").replace("'./live-merge.js'","'./live-merge.js"+rev+"'");
 bundle['workspace.js']=update(bundle['workspace.js'],'{overlayMarketRows,streamCandles}','{overlayMarketRows,streamCandles,retryDelay}');
+bundle['workspace.js']=update(bundle['workspace.js'],'if(disconnect||retry!==null||document.hidden)return;',"if(timeframe==='45m'||disconnect||retry!==null||document.hidden)return;");
+bundle['workspace.js']=update(bundle['workspace.js'],'roomy=true,volume=true','volume=true');
+bundle['workspace.js']=update(bundle['workspace.js'],"roomy=storage?.getItem('gracex.chart.room.v1')!=='tight';",'');
+bundle['workspace.js']=update(bundle['workspace.js'],'gutter:roomy ? .26 : 0','gutter:0');
+const oldRoomStart=bundle['workspace.js'].indexOf('function refreshRoomButton(){'),oldRoomEnd=bundle['workspace.js'].indexOf('function ux(',oldRoomStart);
+assert.ok(oldRoomStart>=0&&oldRoomEnd>oldRoomStart);
+bundle['workspace.js']=bundle['workspace.js'].slice(0,oldRoomStart)+bundle['workspace.js'].slice(oldRoomEnd);
+main=update(main,'<button type="button" class="quiet" id="chart-space" aria-pressed="true">Chart space: Roomy</button>','');
+main=update(main,'<button data-chart-time="4h" aria-pressed="false">4h</button>','<button data-chart-time="4h" aria-pressed="false">4h</button><button data-chart-time="1d" aria-pressed="false" aria-label="Daily">1D</button>');
+main=update(main,'<button data-chart-time="1h" aria-pressed="false">1h</button>','<button data-chart-time="45m" aria-pressed="false">45m</button><button data-chart-time="1h" aria-pressed="false">1h</button>');
+bundle['workspace.css']+='\n.chart-intervals{min-width:0}.chart-intervals button{min-width:0;padding-inline:2px}.chart-tabs .quick-trigger{flex-shrink:0}@media(max-width:380px){.chart-intervals{gap:2px}.chart-intervals button{font-size:.7rem}}\n';
+
 bundle['workspace.js']=update(bundle['workspace.js'],'let disconnect=null,retry=null,lastTick=0','let disconnect=null,retry=null,retryAttempts=0,lastTick=0');
 bundle['workspace.js']=update(bundle['workspace.js'],'lastTick=Date.now();streamed=','retryAttempts=0;lastTick=Date.now();streamed=');
 bundle['workspace.js']=update(bundle['workspace.js'],' },onDisconnect(){',' },onConnect(){if(g===epoch)void refresh();},onDisconnect(){');
