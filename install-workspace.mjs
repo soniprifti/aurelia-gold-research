@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.25';
+const version='2026.12.07.26';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -127,7 +127,7 @@ const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/scrip
 const cspHash=s=>createHash('sha256').update(findRuntime(s)).digest('base64');
 original=update(original,"'sha256-"+cspHash(legacy)+"'","'sha256-"+cspHash(original)+"'");
 await writeFile(output+'/classic.html',original);
-main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v=24"');
+main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v='+version+'"');
 await writeFile(output+'/index.html',main);
 await writeFile(output+'/release.json',JSON.stringify({version,path:'index.html'})+'\n');
 bundle['installed-controls.js']=await readFile('install-source/installed-controls.js','utf8');

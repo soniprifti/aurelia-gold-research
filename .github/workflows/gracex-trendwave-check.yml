@@ -1,0 +1,23 @@
+name: GRACEX TrendWave review
+on:
+  push:
+    branches: [gracex-trendwave-patterns-review]
+  pull_request:
+    branches: [gracex-release]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node verify-release.mjs
+      - run: node --test trendwave-backtest.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gracex-review-build
+          path: build-public/
+          retention-days: 7

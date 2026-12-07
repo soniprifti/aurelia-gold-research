@@ -10,7 +10,11 @@ const {scanOverlay,profiles}=await import(modelURL);
 const {paintScannerLayer}=await import(url(script('chart-layer.js')));
 const waveURL=url(script('trendwave.js'));
 const {trendWave,trendWaveChart}=await import(waveURL);
-const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL)));
+const patternURL=url(script('patterns.js'));
+const {detectChartPattern}=await import(patternURL);
+const visualsURL=url(script('wave-visuals.js'));
+const {waveVisuals}=await import(visualsURL);
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL)));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;
@@ -119,28 +123,29 @@ test('the chart SVG label is clipped, readable and cannot intercept touches',()=
  assert.equal(layer.children.find(n=>n.tag==='text').textContent,'BUY');
  assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
-test('TrendWave is default, ignores old picker choices and clears levels on loss of data',()=>{
+test('TrendWave is opt-in, ignores old picker choices and clears levels on loss of data',()=>{
  const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
  let saved='range',draws=0;
  const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent,plan=doc.getElementById('gx-wave-plan');
  const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000);
  const read=scanner.read(rows,step);
- assert.equal(read(Infinity),null);assert.match(status(),/Waiting/);
+ assert.equal(read(Infinity),null);assert.equal(pick.attrs['aria-pressed'],'false');
+ pick.listeners.click();assert.equal(saved,'on');assert.match(status(),/Waiting/);
  scanner.feed('live');assert.ok(read(Infinity).signal);assert.equal(plan.hidden,false);
  assert.equal(read(rows.at(-2).time).signal,null);assert.match(status(),/Historical/);
  read(Infinity);scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Data unverified');assert.equal(plan.hidden,true);
- pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,1);assert.equal(read(Infinity),null);
+ pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,2);assert.equal(read(Infinity),null);
 });
 test('installation ships only TrendWave; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
  const bundle=JSON.parse(gunzipSync(Buffer.from(raw.trim(),'base64')));
- const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.25'});
+ const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.26'});
  assert.match(result.main,/aria-controls="gx-scanner-note">TrendWave/);
  assert.doesNotMatch(result.main,/id="gx-scanner-pick" aria-describedby|Clean Entry|Pattern Map|Reversal Lab|Session Watch/);
  assert.equal(bundle['scanner-model.js'],undefined);
  assert.match(bundle['chart.js'],/paintScannerLayer\(doc,svg,g,scannerOverlay/);
  assert.match(bundle['workspace.js'],/scanner\.read\(rows,intervals\[timeframe\]/);
- assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.25/);
+ assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.26/);
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{
@@ -148,5 +153,28 @@ test('generated workspace modules use one chart-state module identity',()=>{
  const uris=paths.flatMap(p=>[...readFileSync(new URL('./build-public/workspace/'+p,import.meta.url),'utf8').matchAll(/'\.\/chart\.js(\?v=[^']+)?'/g)].map(m=>m[0]));
  assert.ok(uris.length>=3);
  assert.equal(new Set(uris).size,1);
- assert.match(uris[0],/v=2026\.12\.07\.25/);
+ assert.match(uris[0],/v=2026\.12\.07\.26/);
+});
+
+test('closed-candle double patterns require a neckline break, reject gaps and do not look ahead',()=>{
+ const step=60000,values=[104,103,102,100,98,100,103,106,104,102,100,98.2,100,103,105,107,108];
+ const bars=values.map((v,i)=>({time:i*step,open:v,close:v,high:v+.3,low:v-.3,trades:10}));
+ const bottom=detectChartPattern(bars,step);
+ assert.equal(bottom.pattern,'Double Bottom');assert.equal(bottom.status,'confirmed');assert.equal(bottom.confirmedAt,16*step);
+ const flip=bars.map(b=>({...b,open:220-b.open,close:220-b.close,high:220-b.low,low:220-b.high}));
+ assert.equal(detectChartPattern(flip,step).pattern,'Double Top');
+ const early=detectChartPattern(bars,step,bars[14].time);
+ assert.notEqual(early.status,'confirmed');
+ assert.deepEqual(early,detectChartPattern(bars.slice(0,15),step));
+ assert.equal(detectChartPattern([...bars.slice(0,15),{...bars[15],isOpen:true}],step).status,'forming');
+ assert.equal(detectChartPattern(bars.filter((_,i)=>i!==5),step).pattern,null);
+ assert.equal(detectChartPattern(bars,step,Infinity,bars.at(-1).time+4*step).pattern,null);
+});
+
+test('visual studies only use completed contiguous bars and work in both directions',()=>{
+ const rows=setup(),step=60000,visuals=waveVisuals(rows,step);
+ assert.ok(visuals.length);assert.equal(visuals.at(-1).time,rows.at(-1).time);
+ assert.deepEqual(waveVisuals([...rows,{...rows.at(-1),time:rows.at(-1).time+step,isOpen:true,close:999}],step),visuals);
+ assert.equal(waveVisuals(rows.filter((_,i)=>i!==45),step).length,0);
+ assert.ok(waveVisuals(setup(step,true),step).at(-1).momentum<0);
 });

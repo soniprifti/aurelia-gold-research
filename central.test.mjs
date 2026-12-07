@@ -157,3 +157,15 @@ test('a late candle cannot publish or enter a paper trade even for a previously 
  assert.equal(status.signals.length,0);assert.equal(status.trades.length,0);
  sql.close();
 });
+
+test('TrendWave pilot delivers at most one fresh pattern alert per market close, no real or automatic paper entry',async()=>{
+ const {sql,DB,env}=fixture();await init(DB);env.GRACEX_TRENDWAVE_PILOT='1';
+ const a=await sub('wave-a'),b=await sub('wave-b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);
+ const step=300000,now=Math.floor(Date.now()/step)*step+1000,barTime=now-1000-step,sends=[];
+ const waveResearch={side:'long',signal:{side:'BUY',at:barTime,entry:100,stop:95,tp1:107.5,tp2:112.5},pattern:{status:'confirmed',pattern:'Double Bottom',bias:'Bullish',direction:1},reason:'Confirmed bullish double bottom.'};
+ const opts={now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',quote:{bid:99.99,ask:100.01},waveResearch}),send:async(s,p)=>{sends.push({s:s.endpoint,p});return new Response(null,{status:201})}};
+ await runCentral(env,opts);await runCentral(env,opts);
+ assert.equal(sends.length,1);assert.equal(sends[0].s,a.endpoint);assert.match(sends[0].p.title,/TrendWave BTCUSD BUY/);assert.match(sends[0].p.body,/TP1 107.5.*TP2 112.5.*Double Bottom/);
+ const data=await centralStatus(DB,now);assert.equal(data.trades.length,0);assert.equal(data.signals[0].strategy,'TrendWave');
+ assert.equal((await signalDetail(DB,sends[0].p.signalId,now)).entered,false);sql.close();
+});

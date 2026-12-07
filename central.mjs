@@ -2,6 +2,8 @@ import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from 
 import {GRACEX,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,dailyPaperLossGuard,paperCooldownUntil,managePaperTrade,quoteMidpoint,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
 import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-feed.mjs';
 import {deliver,validSubscription} from './webpush.mjs';
+import {trendWave} from './install-source/scanners/trendwave.js';
+import {detectChartPattern} from './install-source/scanners/patterns.js';
 const run=(db,q,...a)=>db.prepare(q).bind(...a).run(), first=(db,q,...a)=>(a.length?db.prepare(q).bind(...a):db.prepare(q)).first(), all=async(db,q,...a)=>(await (a.length?db.prepare(q).bind(...a):db.prepare(q)).all()).results||[];
 const parse=(s,f)=>{try{return JSON.parse(s)||f}catch{return f}};
 const interval='5m',mode='trend',MAX_SUBSCRIBERS=12;
@@ -55,7 +57,18 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
   const side=unifiedAutoPaperSide(autoPaperSignalSide(analysis,mode),consensus.side);const model=GRACEX.modelFor(interval);
   const plan=automaticPaperPlan({...analysis,paperEntrySide:side},quote,{stopAtrMultiple:model.stopAtrMultiple,rewardRisk:model.rewardRisk});
-  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation:side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side)};
+  // Use actual exchange volume only; FX tick volume is not equivalent.
+  const wave=m[1]==='kraken'?trendWave(analysis.bars,INTERVAL_MS[interval],Infinity,now):null;
+  const pattern=wave?detectChartPattern(analysis.bars,INTERVAL_MS[interval],Infinity,now):null;
+  const waveSide=wave?.signal?.side==='BUY'?'long':wave?.signal?.side==='SELL'?'short':'none';
+  const patternAligned=pattern?.status==='confirmed'&&pattern.direction===(waveSide==='long'?1:-1);
+  const waveResearch=waveSide!=='none'&&patternAligned&&(!['long','short'].includes(side)||side===waveSide)?{side:waveSide,signal:wave.signal,pattern,checks:wave.checks,reason:wave.reason+' Confirmed '+pattern.bias+' '+pattern.pattern+'.'}:null;
+  const confirmation=side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side);
+  if(confirmation&&waveResearch?.side===side){
+   confirmation.reason+=' TrendWave: '+waveResearch.reason;
+   confirmation.trendWave=waveResearch;
+  }
+  return {state:'ready',detail:consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
@@ -169,6 +182,18 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
     const statements=[db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal))];
     if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,paperRiskUsd:25,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
     const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,send);
+   }
+  }
+  // Optional paper-research alerts only. No automatic positions or production activation.
+  const wave=result.waveResearch;
+  if(env.GRACEX_TRENDWAVE_PILOT==='1'&&wave&&wave.side!==result.side&&control?.enabled===1&&validWindow&&wave.signal.at===result.barTime&&(!Number.isFinite(prior?.bar_time)?age<=90000:result.barTime>prior.bar_time)){
+   const w=wave.signal,mark=quoteMidpoint(result.quote),risk=Math.abs(w.entry-w.stop),d=wave.side==='long'?1:-1;
+   // A delayed or already invalidated quote must not generate a fresh alert.
+   if(mark!==null&&risk>0&&d*(mark-w.stop)>0&&d*(w.tp1-mark)>0&&Math.abs(mark-w.entry)<=risk*.25){
+    const id=`gx8-wave-${symbol}-${interval}-${result.barTime}-${wave.side}`;
+    const signal={id,symbol,side:wave.side,barTime:result.barTime,createdAt:now,expiresAt:result.barTime+2*INTERVAL_MS[interval],entered:false,strategy:'TrendWave',plan:{entry:w.entry,stop:w.stop,target:w.tp2,tp1:w.tp1,tp2:w.tp2,risk},reason:wave.reason,candles,trendWave:wave,checks:[]};
+    const claim=await run(db,'INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)',id,symbol,now,JSON.stringify(signal));
+    if(claim.meta?.changes===1)await fanout(db,env,signal,send);
    }
   }
   // Same closed candle may be scanned more than once as price nears the trigger.

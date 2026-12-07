@@ -33,9 +33,10 @@ export function withSignalStatus(signal,scan,now){
 
 export function alertPayload(signal){
  const watching=signal.stage==='watch';
- const levels=signal.plan?(' · Stop '+priceText(signal.plan.stop)+' · Target '+priceText(signal.plan.target)):'';
- return {type:'gracex-signal-v1',title:'GRACEX · '+(watching?'Potential ':'Confirmed ')+signal.symbol+' '+sideText(signal.side),
+ const levels=signal.plan?(' · Stop '+priceText(signal.plan.stop)+(Number.isFinite(signal.plan.tp1)?' · TP1 '+priceText(signal.plan.tp1)+' · TP2 '+priceText(signal.plan.tp2):' · Target '+priceText(signal.plan.target))):'';
+ const wave=signal.trendWave?.pattern?.status==='confirmed'?signal.trendWave.pattern.pattern:null;
+ return {type:'gracex-signal-v1',title:'GRACEX · '+(signal.strategy==='TrendWave'?'TrendWave ':watching?'Potential ':'Confirmed ')+signal.symbol+' '+sideText(signal.side),
   body:watching?'Watching '+priceText(signal.trigger)+levels+'. Proposed paper levels, not confirmed.'
-    :(signal.plan?(signal.entered?'Paper entry ':'Paper reference ')+priceText(signal.plan.entry)+levels+'. ':'')+(signal.entered?'Paper position opened.':'No paper position opened.')+' No real order.',
+    :(signal.plan?(signal.entered?'Paper entry ':'Paper reference ')+priceText(signal.plan.entry)+levels+'. ':'')+(wave?wave+'. ':'')+(signal.entered?'Paper position opened.':'No paper position opened.')+' No real order.',
   tag:signal.id,signalId:signal.id,ttl:Number.isFinite(signal.expiresAt)?Math.max(0,Math.min(300,Math.floor((signal.expiresAt-signal.createdAt)/1000))):300};
 }
