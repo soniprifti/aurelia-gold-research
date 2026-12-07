@@ -107,6 +107,12 @@ export function oldestMarket(markets,scanned,{only=null,skip=null}={}){
  }
  return chosen;
 }
+const CORE_MARKETS=new Set(['BTCUSD','ETHUSD','SOLUSD']);
+export function priorityCoreMarket(markets,scanned,{slot,now,hasOpen}){
+ if(markets.length<12||!(slot===3||slot===2&&!hasOpen))return null;
+ const due=new Set([...CORE_MARKETS].filter(symbol=>now-(scanned.get(symbol)?.checked_at||0)>=300000));
+ return due.size?oldestMarket(markets,scanned,{only:due})??null:null;
+}
 export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog}={}){
  const started=performance.now();
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
@@ -127,7 +133,8 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    AND (s.checked_at IS NULL OR s.checked_at<w.due_at OR (s.state!='ready' AND s.checked_at<?))
    ORDER BY w.due_at,w.symbol LIMIT 12`,now,now-INTERVAL_MS[interval],now-90000):[];
   const follow=due.find(row=>bySymbol.has(row.symbol))||pending.find(row=>bySymbol.has(row.symbol));
-  const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||oldestMarket(markets,scanned);
+  const priority=priorityCoreMarket(markets,scanned,{slot,now,hasOpen:openSymbols.size>0});
+  const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||priority||oldestMarket(markets,scanned);
   const quiet=await scanOne(m);
   // Disabled by default. Compare first on an isolated Worker before operating at two checks.
   // Never starve a tracked paper position/watch or start more work after a slow/failed first scan.
@@ -217,6 +224,22 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   }
  }finally{await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
 }
+// Selected-market lookup is separate from the capped dashboard feed.
+export async function selectedMarketScan(db,symbol){
+ if(typeof symbol!=='string'||!(/^[A-Z0-9]{3,20}$/).test(symbol))return null;
+ const row=await first(db,'SELECT symbol,checked_at,bar_time,state,detail,side FROM gx8_scans WHERE symbol=?',symbol);
+ return {symbol,interval,scan:row||null};
+}
+export async function ownAlertReceipts(db,row){
+ const receipts=await all(db,`SELECT sig.symbol,sig.created_at,sig.data,d.status FROM gx8_signals sig
+  LEFT JOIN gx8_delivery d ON d.signal_id=sig.id AND d.subscriber=?
+  ORDER BY sig.created_at DESC,sig.id DESC LIMIT 16`,row.id);
+ return receipts.flatMap(r=>{
+  const signal=parse(r.data,null);if(!signal||signal.test===true||signal.stage==='watch')return [];
+  const inFilter=row.filter==='*'||typeof row.filter==='string'&&row.filter.split(',').includes(r.symbol);
+  return [{symbol:r.symbol,at:r.created_at,status:r.status||'no_receipt',inCurrentFilter:inFilter}];
+ }).slice(0,8);
+}
 export async function centralStatus(db,now=Date.now()){
  await init(db);const control=await first(db,'SELECT enabled,updated_at FROM gx8_control WHERE id=1'),cat=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');const markets=parse(cat?.markets,defaultMarkets);const scans=await all(db,'SELECT * FROM gx8_scans ORDER BY checked_at DESC');
  const trades=(await all(db,'SELECT data FROM gx8_trades ORDER BY updated_at DESC LIMIT 200')).map(r=>parse(r.data,{}));const bySymbol=new Map(scans.map(r=>[r.symbol,r]));const signals=(await all(db,'SELECT data FROM gx8_signals ORDER BY created_at DESC,id DESC LIMIT 50')).map(r=>parse(r.data,{})).map(r=>withSignalStatus(r,bySymbol.get(r.symbol),now));
@@ -229,7 +252,7 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute; follow-up slots revisit watched or aligned setups at the next close.'};
+ return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute. Open trades and due setups keep priority; BTC, ETH and SOL have reserved rechecks alongside the wider rotation.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

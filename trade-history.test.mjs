@@ -28,8 +28,21 @@ test('paper risk accepts an explicit USD amount rather than guessing invalid inp
 });
 test('installed histories use the same renderer and the reviewed manual risk is persisted',()=>{
  const src=p=>readFileSync('build-public/workspace/'+p,'utf8');
- assert.match(src('paper-desk.js'),/tradeHistoryRow\(p,\{label:marketName\(p.market\),hide:privateResults\(\)/);
+ assert.match(src('paper-desk.js'),/tradeHistoryRow\(p,\{label:label\(p\)\+\(p.archived[^}]+hide:privateResults\(\)/);
  assert.match(src('paper-desk.js'),/reviewed=\{\.\.\.plan,market:selected,at:Date.now\(\),pendingEntry:trigger,paperRiskUsd\}/);
  assert.match(src('workspace-state.js'),/paperRisk:text\('paperRisk'\)/);
  assert.match(src('robot-desk.js'),/tradeHistoryRow\(p,\{label:displaySymbol\(p.symbol\),robot:true/);
+});
+test('older manual history is read-only, deduplicated, and does not reopen trades',async()=>{
+ const {olderPaperTrades}=await import('./build-public/workspace/trust-data.js');
+ const old={id:'legacy-123',status:'CLOSED',automatic:false,symbol:'BTCUSD',side:'SHORT',entry:100,exit:102,riskAmount:25,pnlR:-0.43,openedAt:'2026-12-07T11:30:00Z',closedAt:'2026-12-07T11:34:00Z'};
+ const storage={getItem:k=>{assert.equal(k,'gracex.private.paperTrades.v1');return JSON.stringify([old,old,{...old,id:'open',status:'OPEN'},{...old,id:'robot',automatic:true}]);},setItem:()=>assert.fail('No writes')};
+ const rows=olderPaperTrades(storage);const {historyValues:renderedHistory}=await import('./build-public/workspace/trade-history.js');assert.equal(rows.length,1);assert.equal(renderedHistory(rows[0]).result,'-$10.75');
+ assert.equal(olderPaperTrades(storage,rows).length,0);
+});
+test('an older check is not reported as a current entry or as never checked',async()=>{
+ const {recordedMarketCheck}=await import('./build-public/workspace/trust-data.js');
+ const row={checked_at:1000,detail:'1h must confirm the selected direction.',state:'ready'};
+ const old=recordedMarketCheck(row,999999);assert.equal(old.state,'old');assert.equal(old.at,1000);assert.match(old.reason,/Last recorded/);
+ assert.equal(recordedMarketCheck(row,10000).state,'quiet');
 });

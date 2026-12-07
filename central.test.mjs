@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,setEnabled,analyzeMarketSet,signalDetail} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE device(id INTEGER PRIMARY KEY,subscription TEXT,watchlist TEXT,updated_at INTEGER); CREATE TABLE alerts(tag TEXT PRIMARY KEY,created_at INTEGER,lease_until INTEGER)');const DB={prepare(q){const st=sql.prepare(q);const wrap=(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {...wrap(),bind:wrap}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};return {sql,DB,env:{DB,OWNER_CODE:'A'.repeat(43)}}}
 async function sub(id){const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url'),auth:Buffer.alloc(16,4).toString('base64url')}}}
 const token1='B'.repeat(43),token2='C'.repeat(43),markets=[['BTCUSD','kraken','XBTUSD']];
@@ -168,4 +168,35 @@ test('TrendWave pilot delivers at most one fresh pattern alert per market close,
  assert.equal(sends.length,1);assert.equal(sends[0].s,a.endpoint);assert.match(sends[0].p.title,/TrendWave BTCUSD BUY/);assert.match(sends[0].p.body,/TP1 107.5.*TP2 112.5.*Double Bottom/);
  const data=await centralStatus(DB,now);assert.equal(data.trades.length,0);assert.equal(data.signals[0].strategy,'TrendWave');
  assert.equal((await signalDetail(DB,sends[0].p.signalId,now)).entered,false);sql.close();
+});
+
+test('selected market includes old recorded checks beyond the recent list',async()=>{
+ const {sql,DB,env}=fixture();await init(DB);
+ sql.prepare('INSERT INTO gx8_scans VALUES (?,?,?,?,?,?)').run('BTCUSD',100,50,'ready','Actual reason','none');
+ const x=await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/market/BTCUSD'),env);
+ assert.equal(x.status,200);assert.equal((await x.json()).scan.checked_at,100);
+ const missing=await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/market/ETHUSD'),env);
+ assert.equal((await missing.json()).scan,null);
+});
+test('only the matching subscription can read its delivery receipts',async()=>{
+ const {sql,DB,env}=fixture();await init(DB);const a=await sub('receipts-a'),b=await sub('receipts-b');
+ await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);const aRow=await subscriber(DB,a,token1);
+ sql.prepare('INSERT INTO gx8_signals VALUES(?,?,?,?)').run('gx8-test-receipt','BTCUSD',100,JSON.stringify({symbol:'BTCUSD'}));
+ sql.prepare('INSERT INTO gx8_delivery VALUES(?,?,?)').run('gx8-test-receipt',aRow.id,'accepted');
+ const req=(sub,token)=>new Request('https://gracex.soniprifti77.workers.dev/api/v2/receipts',{method:'POST',headers:{Origin:'https://gracex.soniprifti77.workers.dev',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});
+ const first=await (await api(req(a,token1),env)).json(),second=await (await api(req(b,token2),env)).json();
+ assert.equal(first.receipts[0].status,'accepted');assert.equal(second.receipts[0].status,'no_receipt');assert.equal(second.receipts[0].inCurrentFilter,false);
+ assert.equal((await api(req(a,token2),env)).status,401);assert.deepEqual(Object.keys(first.receipts[0]).sort(),['at','inCurrentFilter','status','symbol']);
+});
+
+test('priority slots revisit stale core coins without taking the broad or protected slots',()=>{
+ const list=[['BTCUSD'],['ETHUSD'],['SOLUSD'],...Array.from({length:12},(_,i)=>['TEST'+i+'USD'])],now=1800000000000;
+ const rows=new Map([['BTCUSD',{checked_at:now-20*60000}],['ETHUSD',{checked_at:now-7*60000}],['SOLUSD',{checked_at:now-60000}]]);
+ for(const slot of [0,1])assert.equal(priorityCoreMarket(list,rows,{slot,now,hasOpen:false}),null);
+ assert.equal(priorityCoreMarket(list,rows,{slot:2,now,hasOpen:true}),null);
+ assert.equal(priorityCoreMarket(list,rows,{slot:3,now,hasOpen:true})[0],'BTCUSD');
+ rows.get('BTCUSD').checked_at=now;
+ assert.equal(priorityCoreMarket(list,rows,{slot:2,now,hasOpen:false})[0],'ETHUSD');
+ rows.get('ETHUSD').checked_at=now;
+ assert.equal(priorityCoreMarket(list,rows,{slot:3,now,hasOpen:false}),null);
 });

@@ -1,3 +1,4 @@
+import {installTrustUX} from './install-source/trust-ux.mjs';
 import {installAnalysisHome} from './install-source/analysis-home.mjs';
 import {installScanners} from './install-source/scanners/install.mjs';
 import {installTrial} from './install-source/trial-install.mjs';
@@ -8,13 +9,19 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.29';
+const version='2026.12.07.30';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
 assert.ok(legacy.includes("VERSION='2026.12.07.20'"));
 await rm(output,{recursive:true,force:true});
 await cp('public',output,{recursive:true});
+const auxiliary='<link rel="stylesheet" href="/grace-utilities.css?v='+version+'"><script defer src="/grace-utilities.js?v='+version+'"></script>';
+for(const page of ['phone-alerts.html','central.html','notification-setup.html']){
+ const path=output+'/'+page;
+ const html=await readFile(path,'utf8');
+ await writeFile(path,update(html,'</head>',auxiliary+'</head>').replace('<body','<body class="gx-utility"'));
+}
 
 let main=bundle['index.html'];
 main=main.replaceAll('href="./','href="/workspace/').replaceAll('src="./','src="/workspace/');
@@ -123,11 +130,13 @@ for(const name of ['paper-desk','robot-desk','workspace-state']){
 main=installTrial({main,bundle,version}).main;
 main=installScanners({main,bundle,version}).main;
 main=await installAnalysisHome({main,bundle,version});
+main=await installTrustUX({main,bundle,version});
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
 const cspHash=s=>createHash('sha256').update(findRuntime(s)).digest('base64');
 original=update(original,"'sha256-"+cspHash(legacy)+"'","'sha256-"+cspHash(original)+"'");
+original=update(original,'</body>','<link rel="stylesheet" href="/grace-utilities.css?v='+version+'"></body>').replace('<body','<body class="gx-archive"');
 await writeFile(output+'/classic.html',original);
 main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v='+version+'"');
 await writeFile(output+'/index.html',main);

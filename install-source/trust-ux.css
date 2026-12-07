@@ -1,0 +1,5 @@
+#gx-wave-studies>summary{cursor:pointer;color:var(--grace-accent);font-size:.76rem;padding:5px 0}
+#back-live{max-width:98%;white-space:normal}
+.gx-home-extras{border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:var(--sub)}
+.gx-home-extras>summary{color:var(--grace-accent);font-weight:680;cursor:pointer}
+.gx-home-extras[open]>summary{margin-bottom:9px}

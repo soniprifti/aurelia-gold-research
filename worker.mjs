@@ -1,5 +1,5 @@
 import {runTrial,trialStatus} from './paper-trial.mjs';
-import {runCentral,centralStatus,signalDetail,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
+import {runCentral,centralStatus,selectedMarketScan,ownAlertReceipts,signalDetail,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
 import {runMonitor,monitorStatus,supported} from './monitor.mjs';
 import {validSubscription,deliver,PushDeliveryError} from './webpush.mjs';
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -52,6 +52,12 @@ export async function api(req,env,send=deliver){
   if(!readyBinding(env))return publicRobotJson(req,{error:'not_ready'},503);
   try{const row=await signalDetail(env.DB,path.slice('/api/robot/signal/'.length));return row?publicRobotJson(req,row):publicRobotJson(req,{error:'signal_not_found'},404)}catch{return publicRobotJson(req,{error:'robot_status_unavailable'},503)}
  }
+ if(path.startsWith('/api/robot/market/')){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{const row=await selectedMarketScan(env.DB,path.slice('/api/robot/market/'.length));return row?json(row):json({error:'invalid_market'},400)}
+  catch{return json({error:'robot_status_unavailable'},503)}
+ }
  if(path==='/api/robot/trial'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   if(!readyBinding(env))return json({error:'not_ready'},503);
@@ -85,6 +91,7 @@ export async function api(req,env,send=deliver){
     return json(await removeCentral(env.DB,sub,token));
    }
    if(path==='/api/v2/status')return json({ok:true,filter:row.filter,headsUp:row.heads_up===1});
+  if(path==='/api/v2/receipts')return json({ok:true,receipts:await ownAlertReceipts(env.DB,row)});
    if(path==='/api/v2/test'){
     const now=Date.now();const claim=await env.DB.prepare("INSERT INTO alerts(tag,created_at,lease_until) VALUES(?,?,?) ON CONFLICT(tag) DO UPDATE SET created_at=excluded.created_at,lease_until=excluded.lease_until WHERE alerts.lease_until IS NULL OR alerts.lease_until<=?").bind('v2-test-'+row.id,now,now+60000,now).run();
     if(claim.meta?.changes!==1)return json({error:'wait_one_minute'},429);
