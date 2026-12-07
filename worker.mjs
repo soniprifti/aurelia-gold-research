@@ -1,3 +1,4 @@
+import {runTrial,trialStatus} from './paper-trial.mjs';
 import {runCentral,centralStatus,signalDetail,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
 import {runMonitor,monitorStatus,supported} from './monitor.mjs';
 import {validSubscription,deliver,PushDeliveryError} from './webpush.mjs';
@@ -50,6 +51,11 @@ export async function api(req,env,send=deliver){
   if(req.method!=='GET')return publicRobotJson(req,{error:'method_not_allowed'},405);
   if(!readyBinding(env))return publicRobotJson(req,{error:'not_ready'},503);
   try{const row=await signalDetail(env.DB,path.slice('/api/robot/signal/'.length));return row?publicRobotJson(req,row):publicRobotJson(req,{error:'signal_not_found'},404)}catch{return publicRobotJson(req,{error:'robot_status_unavailable'},503)}
+ }
+ if(path==='/api/robot/trial'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{return json(await trialStatus(env.DB))}catch{return json({error:'trial_unavailable'},503)}
  }
  if(path==='/api/robot'){
   if(req.method!=='GET')return publicRobotJson(req,{error:'method_not_allowed'},405);
@@ -142,7 +148,7 @@ export async function api(req,env,send=deliver){
  }catch{return json({error:'request_failed'},400)}
 }
 export default {
- async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));},
+ async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));ctx.waitUntil(runTrial(env).catch(()=>{}));},
  async fetch(req,env){
   if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
   return env.ASSETS.fetch(req);

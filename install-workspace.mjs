@@ -1,3 +1,5 @@
+import {installScanners} from './install-source/scanners/install.mjs';
+import {installTrial} from './install-source/trial-install.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
@@ -5,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.23';
+const version='2026.12.07.24';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -42,7 +44,7 @@ main=update(main,'<section class="desk" aria-label="Market chart">',`<section cl
 main=update(main,'<li><strong>Heads-up</strong><span id="strategy-watch-count">—</span><small>Watching for a break</small></li>',`<li><button type="button" id="gx-active-watch-button" disabled aria-controls="gx-active-watch-sheet"><strong>Heads-up</strong><span id="strategy-watch-count">—</span><small>Watching for a break</small></button></li>`);
 main=update(main,'<div id="signal-body"></div>','<p class="fine" id="gx-active-watch-note" role="status"></p><div id="signal-body"></div>');
 main=update(main,'<dialog id="signal-detail"',`<dialog id="gx-active-watch-sheet" aria-labelledby="gx-watch-title"><header><h2 id="gx-watch-title">Running Heads-ups</h2><button type="button" class="quiet" data-close>Done</button></header><div class="sheet-body" id="gx-watch-choices"></div></dialog><dialog id="signal-detail"`);
-main=main.replace('</head>','<link rel="stylesheet" href="/workspace/signal-chart.css?v=23"></head>');
+main=main.replace('</head>','<link rel="stylesheet" href="/workspace/signal-chart.css?v=24"></head>');
 bundle['signal-chart-panel.js']=await readFile('install-source/signal-chart-panel.js','utf8');
 bundle['signal-chart.css']=await readFile('install-source/signal-chart.css','utf8');
 
@@ -74,11 +76,11 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"button('Reason & chart',
 bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  strip();if(visible()){","  strip();signalChart.render();if(visible()){");
 
 main=update(main,'<fieldset class="ticket-direction">','<label class="gx-risk-field">Paper risk (USD)<input name="paperRisk" value="25" inputmode="decimal" autocomplete="off"></label><fieldset class="ticket-direction">');
-main=main.replace('</head>','<link rel="stylesheet" href="/workspace/trade-history.css?v=23"></head>');
+main=main.replace('</head>','<link rel="stylesheet" href="/workspace/trade-history.css?v=24"></head>');
 bundle['trade-history.css']=await readFile('install-source/trade-history.css','utf8');
 bundle['trade-history.js']=await readFile('install-source/trade-history.js','utf8');
 bundle['workspace-state.js']=update(bundle['workspace-state.js'],"entry:text('entry'),stop:","entry:text('entry'),paperRisk:text('paperRisk'),stop:");
-bundle['paper-desk.js']="import {tradeHistoryRow,parsePaperRisk} from './trade-history.js?v=23';\n"+bundle['paper-desk.js'];
+bundle['paper-desk.js']="import {tradeHistoryRow,parsePaperRisk} from './trade-history.js?v=24';\n"+bundle['paper-desk.js'];
 bundle['paper-desk.js']=update(bundle['paper-desk.js'],"  else host.append(...rows.map(cardOf));",`  else if(view==='history'){
    const list=node('div');list.className='gx-history-list';
    list.append(...rows.map(p=>tradeHistoryRow(p,{label:marketName(p.market),hide:privateResults()})).filter(Boolean));host.append(list);
@@ -89,7 +91,7 @@ bundle['paper-desk.js']=update(bundle['paper-desk.js'],"  reviewed={...plan,mark
   if(paperRiskUsd===null){fail('Enter a simulated dollar risk from $0.01 to $1,000,000.');return;}
   reviewed={...plan,market:selected,at:Date.now(),pendingEntry:trigger,paperRiskUsd};`);
 bundle['paper-desk.js']=update(bundle['paper-desk.js'],"  el('review-risk').textContent='Target '","  el('review-risk').textContent='Planned paper risk $'+money(paperRiskUsd)+' · Target '");
-bundle['robot-desk.js']="import {tradeHistoryRow} from './trade-history.js?v=23';\n"+bundle['robot-desk.js'];
+bundle['robot-desk.js']="import {tradeHistoryRow} from './trade-history.js?v=24';\n"+bundle['robot-desk.js'];
 const oldResultsStart="  }else{\n   const results=(data?.trades||[]).filter(p=>p.test!==true);";
 const oldResultsEnd="\n }\n function enter(){";
 const resultsIndex=bundle['robot-desk.js'].indexOf(oldResultsStart);
@@ -114,15 +116,18 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const rows=view==='his
   const rows=view==='history'?`);
 for(const name of ['paper-desk','robot-desk','workspace-state']){
  const anchor="'./"+name+".js'";
- bundle['workspace.js']=update(bundle['workspace.js'],anchor,"'./"+name+".js?v=23'");
+ bundle['workspace.js']=update(bundle['workspace.js'],anchor,"'./"+name+".js?v=24'");
 }
+
+main=installTrial({main,bundle,version}).main;
+main=installScanners({main,bundle,version}).main;
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
 const cspHash=s=>createHash('sha256').update(findRuntime(s)).digest('base64');
 original=update(original,"'sha256-"+cspHash(legacy)+"'","'sha256-"+cspHash(original)+"'");
 await writeFile(output+'/classic.html',original);
-main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v=23"');
+main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v=24"');
 await writeFile(output+'/index.html',main);
 await writeFile(output+'/release.json',JSON.stringify({version,path:'index.html'})+'\n');
 bundle['installed-controls.js']=await readFile('install-source/installed-controls.js','utf8');
