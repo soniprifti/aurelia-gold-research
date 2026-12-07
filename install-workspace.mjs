@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.07.26';
+const version='2026.12.07.27';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -121,6 +121,54 @@ for(const name of ['paper-desk','robot-desk','workspace-state']){
 
 main=installTrial({main,bundle,version}).main;
 main=installScanners({main,bundle,version}).main;
+
+const rev='?v='+version;
+for(const key of ['candle-clock','kraken-bars','live-merge','study-momentum','history-core','live-protocol','chart-history']){
+ bundle[key+'.js']=(await readFile('market-data-next/'+key+'.mjs','utf8')).replaceAll("'./candle-clock.mjs'","'./candle-clock.js"+rev+"'").replaceAll("'./history-core.mjs'","'./history-core.js"+rev+"'");
+}
+let rest=bundle['live-feed.js'];
+rest=update(rest,"'15m':15,'1h':60,'4h':240","'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080");
+rest=update(rest,'{fetcher=fetch,now=Date.now}={}){','{fetcher=fetch,now=Date.now,limit=240}={}){');
+rest=update(rest,'krakenBars(await r.json(),interval,now())','krakenBars(await r.json(),interval,now(),Math.max(2,Math.min(720,limit)))');
+const candleStart=rest.indexOf('export function krakenBars('),candleEnd=rest.indexOf('export async function fetchCandles',candleStart);
+assert.ok(candleStart>=0&&candleEnd>candleStart);
+bundle['live-feed.js']="import {krakenFreshChartBars} from './kraken-bars.js"+rev+"';\n"+rest.slice(0,candleStart)+"export const krakenBars=krakenFreshChartBars;\n"+rest.slice(candleEnd);
+bundle['stream.js']=(await readFile('market-data-next/browser-stream.js','utf8')).replace("'./live-protocol.js'","'./live-protocol.js"+rev+"'").replace("'./live-merge.js'","'./live-merge.js"+rev+"'");
+bundle['workspace.js']=update(bundle['workspace.js'],'{overlayMarketRows,streamCandles}','{overlayMarketRows,streamCandles,retryDelay}');
+bundle['workspace.js']=update(bundle['workspace.js'],'let disconnect=null,retry=null,lastTick=0','let disconnect=null,retry=null,retryAttempts=0,lastTick=0');
+bundle['workspace.js']=update(bundle['workspace.js'],'lastTick=Date.now();streamed=','retryAttempts=0;lastTick=Date.now();streamed=');
+bundle['workspace.js']=update(bundle['workspace.js'],' },onDisconnect(){',' },onConnect(){if(g===epoch)void refresh();},onDisconnect(){');
+bundle['workspace.js']=update(bundle['workspace.js'],'startStream()},4000);','startStream()},retryDelay(retryAttempts++));');
+bundle['workspace.js']=update(bundle['workspace.js'],'lastTick=0;streamed=[];viewport','lastTick=0;retryAttempts=0;streamed=[];viewport');
+bundle['workspace.js']="import {closedDecisionRows} from './live-merge.js"+rev+"';\n"+bundle['workspace.js'];
+bundle['workspace.js']="import {prependHistory,retainChartHistory} from './chart-history.js"+rev+"';\n"+bundle['workspace.js'];
+bundle['workspace.js']=update(bundle['workspace.js'],"function chart(rows){",`let historyJob=null,historyLoaded=false;
+async function askOlderHistory(){
+ if(!rec?.at||historyJob||historyLoaded)return;
+ const token=Symbol(),g=epoch,m=market,tf=timeframe;
+ historyJob=token;el('market-history-note').textContent='Loading earlier candles…';
+ try{
+  const archive=await fetchCandles(m,tf,{limit:720});if(g!==epoch||!rec?.rows)return;
+  rec={...rec,rows:prependHistory(rec.rows,archive)};cache.set(m+':'+tf,rec);
+  historyLoaded=true;chart(rec.rows);
+  el('market-history-note').textContent='Loaded available recent history. Full archive not connected.';
+ }catch{if(g===epoch)el('market-history-note').textContent='Earlier candles could not be verified. Try dragging again.';}
+ finally{if(historyJob===token)historyJob=null;}
+}
+function chart(rows){`);
+bundle['workspace.js']=update(bundle['workspace.js'],'const g=++epoch; market=sym;',"const g=++epoch;historyJob=null;historyLoaded=false;el('market-history-note').textContent=''; market=sym;");
+bundle['workspace.js']=update(bundle['workspace.js'],'onViewportChange:viewport,','onViewportChange:viewport,requestOlder:askOlderHistory,');
+bundle['workspace.js']=update(bundle['workspace.js'],'failed=false;rec={rows:active?overlayMarketRows(rows,streamed):rows,at:Date.now()};','const merged=historyLoaded?retainChartHistory(rec?.rows,rows):rows;failed=false;rec={rows:active?overlayMarketRows(merged,streamed):merged,at:Date.now()};');
+main=update(main,'id="gx-chart-range" class="visually-hidden"></p>','id="gx-chart-range" class="visually-hidden"></p><p id="market-history-note" class="fine" role="status"></p>');
+
+bundle['workspace.js']=update(bundle['workspace.js'],'scanner.read(rows,intervals[timeframe]*60000)','scanner.read(closedDecisionRows(rows,intervals[timeframe]*60000,Date.now())||[],intervals[timeframe]*60000)');
+bundle['workspace.js']=update(bundle['workspace.js'],"Connecting to Kraken","Connecting to the market feed");
+main=update(main,'Opening BTC/USD and checking Kraken spot prices.','Opening BTC/USD and checking the market feed.');
+main=update(main,'id="installed-update-note" role="status"></p>','id="installed-update-note" role="status"></p><details id="gx-source-credits"><summary>Data Sources &amp; Licences</summary><p>Crypto spot quotes and candles: Kraken. FX coverage where available: biquote. A market uses one venue at a time. Chart history starts where verified data is available; no missing candles are invented.</p></details>');
+for(const name of Object.keys(bundle).filter(n=>n.endsWith('.js'))){
+ bundle[name]=bundle[name].replace(/(['"])\.\/(live-feed|stream)\.js(?:\?v=[^'"]+)?\1/g,(_all,q,mod)=>q+'./'+mod+'.js'+rev+q);
+}
+
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];

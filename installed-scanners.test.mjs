@@ -12,7 +12,8 @@ const waveURL=url(script('trendwave.js'));
 const {trendWave,trendWaveChart}=await import(waveURL);
 const patternURL=url(script('patterns.js'));
 const {detectChartPattern}=await import(patternURL);
-const visualsURL=url(script('wave-visuals.js'));
+const oscillatorURL=url(readFileSync(new URL('./market-data-next/study-momentum.mjs',import.meta.url),'utf8'));
+const visualsURL=url(script('wave-visuals.js').replace('./study-momentum.js',oscillatorURL));
 const {waveVisuals}=await import(visualsURL);
 const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL)));
 const start=Date.UTC(2026,10,23);
@@ -139,13 +140,13 @@ test('TrendWave is opt-in, ignores old picker choices and clears levels on loss 
 test('installation ships only TrendWave; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
  const bundle=JSON.parse(gunzipSync(Buffer.from(raw.trim(),'base64')));
- const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.26'});
+ const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.27'});
  assert.match(result.main,/aria-controls="gx-scanner-note">TrendWave/);
  assert.doesNotMatch(result.main,/id="gx-scanner-pick" aria-describedby|Clean Entry|Pattern Map|Reversal Lab|Session Watch/);
  assert.equal(bundle['scanner-model.js'],undefined);
  assert.match(bundle['chart.js'],/paintScannerLayer\(doc,svg,g,scannerOverlay/);
  assert.match(bundle['workspace.js'],/scanner\.read\(rows,intervals\[timeframe\]/);
- assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.26/);
+ assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.27/);
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{
@@ -153,7 +154,7 @@ test('generated workspace modules use one chart-state module identity',()=>{
  const uris=paths.flatMap(p=>[...readFileSync(new URL('./build-public/workspace/'+p,import.meta.url),'utf8').matchAll(/'\.\/chart\.js(\?v=[^']+)?'/g)].map(m=>m[0]));
  assert.ok(uris.length>=3);
  assert.equal(new Set(uris).size,1);
- assert.match(uris[0],/v=2026\.12\.07\.26/);
+ assert.match(uris[0],/v=2026\.12\.07\.27/);
 });
 
 test('closed-candle double patterns require a neckline break, reject gaps and do not look ahead',()=>{
