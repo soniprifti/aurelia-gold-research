@@ -16,3 +16,14 @@
 .gx-chart-check-badge[data-check=ready]{color:var(--mint)}
 .gx-chart-check-badge[data-check=unverified]{color:var(--gold)}
 @media(max-width:330px){.gx-chart-check-badge{white-space:normal;max-width:90px}}
+
+/* Neutral price pane and solid directional candles; rest of the app retains Grace Obsidian. */
+#market-chart{
+ --gx-chart-bg:#131722;--gx-chart-space:#191e2b;--gx-chart-grid:#2a2e39;
+ --gx-chart-axis:#c6ccda;--gx-chart-cross:#9098ab;--gx-chart-tag:#363e50;
+ --gx-chart-up:#26a69a;--gx-chart-down:#ef5350;--gx-chart-label-ink:#081015;
+}
+:root[data-theme=day] #market-chart{
+ --gx-chart-bg:#fff;--gx-chart-space:#f4f6fa;--gx-chart-grid:#e4e7ef;
+ --gx-chart-axis:#424957;--gx-chart-cross:#646d7d;--gx-chart-tag:#565e70;
+}
