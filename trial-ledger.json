@@ -1,5 +1,5 @@
 {
- "count": 720,
+ "count": 722,
  "trials": [
   {
    "lab": "scanner",
@@ -6480,6 +6480,32 @@
    "gracexNetR": -8.13,
    "referenceNetR": -6.36,
    "proven": "00"
+  },
+  {
+   "lab": "consensus",
+   "at": "2026-12-08T21:41:55.655Z",
+   "key": "consensus|5m|current",
+   "config": "5m entry, 0.2% round-trip cost, 30 coins, Coinbase candles",
+   "rule": "4 of 5 agree, 1h and 4h must confirm",
+   "trades": 1675,
+   "expectancyR": -0.3,
+   "netR": -503.21,
+   "pf": 0.66,
+   "maxDrawdownR": 553.83,
+   "winRate": 0.356
+  },
+  {
+   "lab": "consensus",
+   "at": "2026-12-08T21:41:55.655Z",
+   "key": "consensus|5m|plain",
+   "config": "5m entry, 0.2% round-trip cost, 30 coins, Coinbase candles",
+   "rule": "any 4 of 5 timeframes agree",
+   "trades": 3087,
+   "expectancyR": -0.383,
+   "netR": -1181.49,
+   "pf": 0.59,
+   "maxDrawdownR": 1233.1,
+   "winRate": 0.338
   }
  ]
 }
