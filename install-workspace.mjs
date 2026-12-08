@@ -18,6 +18,7 @@ import {installTrustUX} from './install-source/trust-ux.mjs';
 import {installAnalysisHome} from './install-source/analysis-home.mjs';
 import {installScanners} from './install-source/scanners/install.mjs';
 import {installTrial} from './install-source/trial-install.mjs';
+import {installLiveIntel} from './install-source/live-intel.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
@@ -25,7 +26,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.50';
+const version='2026.12.08.51';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -163,6 +164,7 @@ main=installFreeChart({main,bundle,version});
 main=installClearChart({main,bundle});
 main=installGestureRefresh({main,bundle,version});
 main=installChartRedesign({main,bundle,version});
+main=await installLiveIntel({main,bundle,version});
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
@@ -175,6 +177,10 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>New GraceX Intelligence on Home: watch the robot replay its latest real scan on live candles, with a trend ribbon and Bull/Bear flips, then see its decision.</li>'
+ +'<li>Active signals now show a ring of the timeframes that agree, so you can see several signals at once.</li>'
+ +'<li>A live feed of the latest checks, with the time since the last good scan.</li></ul>'
+ +'<p><strong>Version 2026.12.08.50:</strong></p><ul>'
  +'<li>These update notes now open automatically in Help, so you can read them without a tap.</li></ul>'
  +'<p><strong>Version 2026.12.08.49:</strong></p><ul>'
  +'<li>The scanner now covers the 100 most liquid markets (top crypto by trading volume and the major currency pairs), so each market is checked about every 2 hours instead of every 12.</li>'

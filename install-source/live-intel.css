@@ -1,0 +1,61 @@
+/* GraceX Intelligence card on Home */
+.gx-intel{display:flex;flex-direction:column;gap:10px;padding:14px;margin:0 0 14px;border-radius:22px;background:#171022;border:1px solid #3a2a4d;color:#f4eefa}
+.gx-intel-top{display:flex;gap:12px;align-items:center}
+.gx-orb{position:relative;width:58px;height:58px;flex:none}
+.gx-orb i{position:absolute;border-radius:50%}
+.gx-orb-halo{inset:4px;background:rgba(226,185,250,.12);animation:gx-intel-breathe 3.6s ease-in-out infinite}
+.gx-orb-ring{inset:0;border:1px dashed #4a3560;animation:gx-intel-spin 10s linear infinite}
+.gx-orb-ring::before{content:"";position:absolute;left:25px;top:-3px;width:6px;height:6px;border-radius:50%;background:#7fe0b9}
+.gx-orb-core{inset:17px;background:radial-gradient(circle at 35% 30%,#fff1d6,#f4c77e 35%,#a971d6 100%);animation:gx-intel-core 3.6s ease-in-out infinite}
+.gx-intel-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.gx-intel-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gx-intel-head h2{margin:0;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#f6cdab;font-weight:700}
+.gx-intel-market{font-size:11px;font-weight:700}
+.gx-intel-thought{margin:0;font-size:12px;font-weight:600;line-height:16px;min-height:32px}
+.gx-intel-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.gx-intel-steps div{display:flex;flex-direction:column;gap:3px}
+.gx-intel-steps span{height:3px;border-radius:2px;background:#3a2a4d;transition:background .3s}
+.gx-intel-steps small{font-size:9px;color:#9c8cae}
+.gx-intel-steps [data-state=done] span{background:#7fe0b9}
+.gx-intel-steps [data-state=now] span{background:#f4c77e;box-shadow:0 0 8px rgba(244,199,126,.7)}
+.gx-intel-steps [data-state=now] small{color:#f4eefa}
+.gx-intel-chart{position:relative;background:#110c1a;border:1px solid #2a1f38;border-radius:14px;overflow:hidden}
+.gx-intel-chart svg{display:block;width:100%;height:150px;font-family:inherit}
+.gx-intel-candle{transform-box:fill-box;transform-origin:bottom;animation:gx-intel-grow .3s ease-out both}
+.gx-intel-pop{animation:gx-intel-fade .4s ease-out both}
+.gx-intel-beam,.gx-intel-bot{transition:transform .38s linear,opacity .4s}
+.gx-intel-ping{fill:#f4c77e;fill-opacity:.18;transform-box:fill-box;transform-origin:center;animation:gx-intel-ping 1.4s ease-out infinite}
+.gx-intel-verdict{position:absolute;left:8px;bottom:8px;margin:0;padding:4px 9px;border-radius:9px;font-size:11px;font-weight:700;background:#221a2f;border:1px solid #3a2a4d;color:#b8a8c8;animation:gx-intel-fade .4s ease-out both}
+.gx-intel-verdict[data-side=long]{background:#13241d;border-color:#2d5a48;color:#7fe0b9}
+.gx-intel-verdict[data-side=short]{background:#33181f;border-color:#5a2a33;color:#f69587}
+.gx-intel-sub{display:flex;justify-content:space-between;align-items:baseline}
+.gx-intel-sub h3{margin:0;font-size:14px;font-weight:600}
+.gx-intel-sub small{font-size:11px;color:#b8a8c8}
+.gx-intel-last{color:#7fe0b9!important}
+.gx-intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gx-intel-tile{display:flex;gap:9px;align-items:center;padding:10px;min-height:66px;background:#110c1a;border:1px solid #2e2240;border-radius:16px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gx-intel-tile:hover,.gx-intel-tile:focus-visible{border-color:#e2b9fa}
+.gx-intel-tile .gx-ring{flex:none}
+.gx-intel-tile div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gx-intel-tile strong{font-size:13px}
+.gx-intel-tile small{font-size:10px;color:#b8a8c8}
+.gx-side{align-self:flex-start;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:#13241d;color:#7fe0b9}
+.gx-side[data-side=short]{background:#33181f;color:#f69587}
+.gx-intel-feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.gx-intel-feed li{display:flex;align-items:center;gap:9px;padding:8px 11px;background:#110c1a;border:1px solid #2a1f38;border-radius:12px;font-size:11px}
+.gx-intel-feed strong{font-size:13px;width:74px;flex:none}
+.gx-intel-feed li>span:not(.gx-dot){flex:1;min-width:0;color:#b8a8c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gx-intel-feed small{color:#9c8cae}
+.gx-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#6e5d80}
+.gx-dot[data-side=long]{background:#7fe0b9}.gx-dot[data-side=short]{background:#f69587}
+.gx-new{animation:gx-intel-in .5s cubic-bezier(.2,.8,.2,1) both}
+/* The live card replaces the older activity box and the simulated demo. */
+#home-page .home-live,#home-page .home-demo{display:none}
+@keyframes gx-intel-spin{to{transform:rotate(360deg)}}
+@keyframes gx-intel-breathe{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.12);opacity:1}}
+@keyframes gx-intel-core{0%,100%{box-shadow:0 0 14px 3px rgba(244,199,126,.35)}50%{box-shadow:0 0 22px 8px rgba(226,185,250,.45)}}
+@keyframes gx-intel-ping{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.8);opacity:0}}
+@keyframes gx-intel-grow{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+@keyframes gx-intel-fade{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes gx-intel-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gx-intel *{animation:none!important;transition:none!important}}
