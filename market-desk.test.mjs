@@ -470,3 +470,37 @@ test("background replay preserves the specific stop label in the journal", () =>
   }]);
   assert.equal(result.trades[0].exitReason, "TRAILING STOP");
 });
+
+test("timeframe consensus treats 1m as optional unless 1m is selected", () => {
+  const opts = { mode: "trend", selectedInterval: "5m", analysis: { watchSide: "long" }, quoteFresh: true };
+  const rowsWith = (sides, overrides = {}) => ["1m", "5m", "15m", "1h", "4h"].map((interval, i) => ({
+    interval, status: "ready", watchSide: sides[i], ...overrides[interval],
+  }));
+  const allLong = ["long", "long", "long", "long", "long"];
+  const oneMinuteError = { "1m": { status: "error", watchSide: undefined } };
+
+  const full = combineTimeframeSignals(rowsWith(allLong), opts);
+  assert.deepEqual([full.side, full.aligned, full.total], ["long", 5, 5]);
+
+  const without1m = combineTimeframeSignals(rowsWith(allLong, oneMinuteError), opts);
+  assert.deepEqual([without1m.side, without1m.aligned, without1m.total], ["long", 4, 4]);
+
+  const threeOfFour = combineTimeframeSignals(rowsWith(["long", "long", "none", "long", "long"], oneMinuteError), opts);
+  assert.deepEqual([threeOfFour.side, threeOfFour.aligned, threeOfFour.total], ["long", 3, 4]);
+
+  const fourHourAgainst = combineTimeframeSignals(rowsWith(["long", "long", "long", "long", "short"]), opts);
+  assert.equal(fourHourAgainst.side, "none");
+  assert.equal(fourHourAgainst.reason, "4h must confirm the selected direction.");
+
+  const threeOfFive = combineTimeframeSignals(rowsWith(["none", "long", "none", "long", "long"]), opts);
+  assert.equal(threeOfFive.side, "none");
+  assert.equal(threeOfFive.reason, "3/5 intervals align; at least 4/5 are required.");
+
+  const selected1m = combineTimeframeSignals(rowsWith(allLong, oneMinuteError), { ...opts, selectedInterval: "1m" });
+  assert.equal(selected1m.side, "none");
+  assert.equal(selected1m.reason, "1m, 5m, 15m, 1h, 4h need usable closed-candle data.");
+
+  const missing4h = combineTimeframeSignals(rowsWith(allLong).filter(row => row.interval !== "4h"), opts);
+  assert.equal(missing4h.side, "none");
+  assert.equal(missing4h.reason, "5m, 15m, 1h, 4h need usable closed-candle data.");
+});
