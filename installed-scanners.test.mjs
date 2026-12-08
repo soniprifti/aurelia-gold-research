@@ -222,3 +222,16 @@ test('chart draws Bull/Bear flips, the stop, entry and three targets, and a one-
  const later=new Node('svg');paintScannerLayer(doc,later,view,{...model,scanStart:Date.now()-5000},'url(#plot)');
  assert.ok(!later.children.some(n=>n.attrs.class==='gx-scan-beam'));
 });
+
+test('every Bull/Bear tag on the chart is a GraceX Flow signal on that candle',()=>{
+ const step=300000;let close=100;
+ const bars=Array.from({length:160},(_,i)=>{const open=close;close+=Math.sin(i/14)*.9+Math.cos(i/3)*.3;return {time:start+i*step,open,close,high:Math.max(open,close)+.3,low:Math.min(open,close)-.3,volume:100+(i%7),trades:9};});
+ // What the live chart shows at each close: the tag on the newest candle must come with a signal.
+ const flips=bars.slice(70).map(b=>waveVisuals(bars,step,b.time).slice(-2)).filter(([a,b])=>a.bull!==b.bull).map(([,b])=>b);
+ assert.ok(flips.length>=2,'fixture has trend changes');
+ for(const f of flips){
+  const r=trendWave(bars,step,f.time);
+  assert.equal(r.signal?.trendChange,true,'signal at '+f.time);assert.equal(r.signal.side,f.bull?'BUY':'SELL');
+  assert.ok(f.bull?r.signal.stop<r.signal.entry&&r.signal.tp1>r.signal.entry:r.signal.stop>r.signal.entry&&r.signal.tp1<r.signal.entry);
+ }
+});
