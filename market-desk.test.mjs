@@ -159,6 +159,20 @@ test("automatic entry side must match four-of-five timeframe consensus including
   }).side, "none");
 });
 
+test("a stale 1m feed does not block the consensus unless 1m is selected", () => {
+  const row = (interval, watchSide = "long", status = "ready") => ({ interval, status, watchSide, signalSide: watchSide, biasSide: watchSide, qualityPassed: true });
+  const opts = { mode: "trend", selectedInterval: "5m", analysis: { watchSide: "long" }, quoteFresh: true };
+  const no1m = row("1m", "none", "error");
+  const ok = combineTimeframeSignals([no1m, row("5m"), row("15m"), row("1h"), row("4h")], opts);
+  assert.equal(ok.side, "long");
+  assert.equal(ok.total, 4);
+  assert.equal(combineTimeframeSignals([no1m, row("5m"), row("15m", "short"), row("1h"), row("4h")], opts).side, "long");
+  assert.equal(combineTimeframeSignals([no1m, row("5m"), row("15m"), row("1h"), row("4h", "short")], opts).side, "none");
+  assert.equal(combineTimeframeSignals([row("1m", "short"), row("5m"), row("15m", "short"), row("1h"), row("4h")], opts).side, "none");
+  assert.equal(combineTimeframeSignals([no1m, row("5m"), row("15m"), row("1h"), row("4h")], { ...opts, selectedInterval: "1m" }).side, "none");
+  assert.equal(combineTimeframeSignals([row("1m"), row("5m"), row("15m"), row("1h")], opts).side, "none");
+});
+
 test("selected-timeframe watches stay visible while the stricter automatic paper gate waits", () => {
   const analysis = { signalMode: "trend", watchSide: "long", signalSide: "none" };
   const rows = ["1m", "5m", "15m", "1h", "4h"].map(interval => ({
