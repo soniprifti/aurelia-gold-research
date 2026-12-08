@@ -27,8 +27,9 @@ export function learnFromTrade(state,trade){
 }
 
 // Apply what the robot learned to a new paper plan: widen the stop by the market's multiplier
-// and never place it closer than three times the current spread. The target keeps its R multiple.
-export function applyLearning(plan,state,quote,spreadMultiple=3){
+// and never place it closer than five times the current spread, so round-trip spread cost stays at
+// most 20% of the risk (trading reference, page 4). The target keeps its R multiple.
+export function applyLearning(plan,state,quote,spreadMultiple=5){
  if(!plan||!['long','short'].includes(plan.side)||!(plan.risk>0))return plan;
  const d=plan.side==='long'?1:-1,mult=Number(state?.stopMult)>=1?Number(state.stopMult):1;
  const bid=Number(quote?.bid),ask=Number(quote?.ask),spread=bid>0&&ask>=bid?ask-bid:0;

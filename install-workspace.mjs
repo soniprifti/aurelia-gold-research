@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.59';
+const version='2026.12.08.60';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -185,6 +185,8 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Scanners now also run with the settings from your trading reference (EMA 21/50 up to 15m and 50/200 on 1h, RSI 9 on 5m, breakout volume 1.5×, swings 3 bars each side, minimum stop 1.3–1.5 ATR). Both settings were backtested on 30 coins × 5m/15m/1h; each market and timeframe uses the winner, shown in the status line as PDF settings or GraceX settings. Proven combinations went from 11 to 21.</li>'
+ +'<li>Robot paper stops are now at least 5× the spread away (was 3×), so the spread costs at most 20% of the risk.</li>'
  +'<li>GraceX Flow now gives a signal on every trend change: Bull (EMA 20 crosses above EMA 50) is a Buy, Bear is a Sell, with stop and targets. Backtest redone: Flow is now proven on AAVE, ATOM and SUI 1h; elsewhere the signal is drawn faded as not proven.</li>'
  +'<li>No Back to live button: the chart is always live. After you scroll back it returns by itself 10 seconds after your last touch, so you have time to look at past trades.</li>'
  +'<li>The chart is always live: after you scroll back or zoom, it returns to the newest candle with prices fitted after you let go. It opens live and fitted too.</li>'

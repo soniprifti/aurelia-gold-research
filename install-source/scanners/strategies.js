@@ -14,7 +14,9 @@ function plan(side,bar,stop,atr,{min=.5,max=3}={}){
  return {side,at:bar.time,entry,stop,risk,tp1:entry+d*risk,tp2:entry+d*2*risk,tp3:entry+d*3*risk};
 }
 // Context arrays are computed once per replay; live callers pass only bars.
-export function context(bars){const c=bars.map(b=>b.close);return {c,e20:emaSeries(c,20),e50:emaSeries(c,50),e55:emaSeries(c,55),rsi:rsiSeries(c)};}
+// p (from presets.js) swaps in the reference settings: trend EMAs, RSI length and minimum stop in ATR.
+export function context(bars,p=null){const c=bars.map(b=>b.close);return p?{c,e20:emaSeries(c,p.mid),e50:emaSeries(c,p.slow),e55:emaSeries(c,p.slow),rsi:rsiSeries(c,p.rsi),stopAtr:p.stopAtr}:{c,e20:emaSeries(c,20),e50:emaSeries(c,50),e55:emaSeries(c,55),rsi:rsiSeries(c),stopAtr:1};}
+const room=x=>({min:x.stopAtr,max:Math.max(3,x.stopAtr+1)});
 
 // Sniper: trend on EMA 55, pullback into the middle band, RSI turns back through 50.
 // One entry, then the stop steps up as the trade gains (managed in replay and paper).
@@ -28,7 +30,7 @@ export function sniper(bars,i=bars.length-1,x=context(bars)){
  if(!(dir>0?r[i-1]<50&&r[i]>=50:r[i-1]>50&&r[i]<=50))return {signal:null,reason:'Waiting for RSI to turn back through 50.'};
  if(dir*(b.close-b.open)<=0)return {signal:null,reason:'The trigger candle closed the wrong way.'};
  const swing=dir>0?Math.min(lo(bars.slice(i-6,i+1)),b.close-atr):Math.max(hi(bars.slice(i-6,i+1)),b.close+atr);
- const p=plan(dir>0?'BUY':'SELL',b,swing-dir*.1*atr,atr,{min:1,max:3});
+ const p=plan(dir>0?'BUY':'SELL',b,swing-dir*.1*atr,atr,room(x));
  return p?{signal:{...p,manage:'steps'},reason:'Trend, pullback and RSI turn agreed.'}:{signal:null,reason:'Stop would be too close or too far.'};
 }
 
@@ -43,7 +45,7 @@ export function squeeze(bars,i=bars.length-1,x=context(bars)){
  if(!dir)return {signal:null,reason:'Squeeze is coiling; waiting for the breakout.'};
  const box=bars.slice(i-run,i),edge=dir>0?lo(box):hi(box),mid=(hi(box)+lo(box))/2;
  const stop=dir>0?Math.min(edge,b.close-atr):Math.max(edge,b.close+atr);
- const p=plan(dir>0?'BUY':'SELL',b,stop,atr,{min:1,max:3});
+ const p=plan(dir>0?'BUY':'SELL',b,stop,atr,room(x));
  return p?{signal:{...p,manage:'breakeven'},reason:'Volatility opened after a '+run+'-candle squeeze.'}:{signal:null,reason:'Stop would be too close or too far.'};
 }
 
@@ -61,7 +63,7 @@ export function reversal(bars,i=bars.length-1,x=context(bars)){
   const div=dir>0?r[at]>r[prior]+3&&r[at]<40:r[at]<r[prior]-3&&r[at]>60;
   if(!div)continue;
   if(!(dir>0?b.close>p.high&&b.close>b.open:b.close<p.low&&b.close<b.open))return {signal:null,reason:'Divergence found; waiting for the turn candle.'};
-  const pl=plan(dir>0?'BUY':'SELL',b,ext-dir*.2*atr,atr,{min:1,max:3});
+  const pl=plan(dir>0?'BUY':'SELL',b,ext-dir*.2*atr,atr,room(x));
   return pl?{signal:{...pl,manage:'breakeven'},reason:'New extreme with RSI divergence, then a turn candle.'}:{signal:null,reason:'Stop would be too close or too far.'};
  }
  return {signal:null,reason:'No exhausted extreme with RSI divergence.'};
