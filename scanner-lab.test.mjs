@@ -36,3 +36,14 @@ test('reference (PDF) settings never look ahead either, and change what the scan
  const own=replay(bars,step,'sniper'),ref=replay(bars,step,'sniper',{p});
  assert.notDeepEqual([own.trades,own.netR],[ref.trades,ref.netR]);
 });
+
+test('robot reads every timeframe with the reference settings and checks structure, ADX/DMI and volume',async()=>{
+ const {TIMEFRAME_PROFILES,inspectLatestSetup,spreadTooWide}=await import('./gracex-core.mjs');
+ assert.deepEqual([TIMEFRAME_PROFILES['5m'].fast,TIMEFRAME_PROFILES['5m'].slow,TIMEFRAME_PROFILES['5m'].trend,TIMEFRAME_PROFILES['5m'].rsiLength],[9,21,50,9]);
+ assert.deepEqual(TIMEFRAME_PROFILES['5m'].macd,[8,17,5]);assert.equal(TIMEFRAME_PROFILES['1h'].trend,200);
+ const bars=walk(400).map((b,i)=>({...b,volume:100+i%9})),higher=walk(120,3);
+ const s=inspectLatestSetup(bars,higher,undefined,'1h','4h');
+ for(const k of ['structure','adx','volume'])assert.ok(s.indicators[k],k);
+ assert.match(s.indicators.adx,/^ADX \d/);assert.ok(s.confluence.selected>=6);
+ assert.equal(spreadTooWide({bid:100,ask:100.25},1),true,'spread above 20% of risk skips the entry');
+});
