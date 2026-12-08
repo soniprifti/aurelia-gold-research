@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.55';
+const version='2026.12.08.56';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -183,6 +183,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Each scanner now works only on the market whose chart is open. Picking Sniper on BTC does not change ETH or any other chart. Each market remembers its own scanner on every timeframe, and the status line names the market.</li>'
  +'<li>The robot now learns from every closed paper trade, per market. After a loss where price jumped past the stop, its next stop on that market is 1.5× wider. After 3 stops in a row it widens 1.2×. Wins ease it back. The widest is 4×.</li>'
  +'<li>Every paper stop is now at least 3× the market\'s spread away, so tiny stops on wide-spread pairs no longer get jumped.</li>'
  +'<li>No daily limit and no blocked markets: the robot keeps testing everything and records the real result of every trade.</li>'

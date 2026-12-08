@@ -133,12 +133,13 @@ test('GraceX Flow is on by default, can be turned off, and clears levels on loss
  scanner.reset('TESTUSD:1m');
  const read=scanner.read(rows,step);
  assert.equal(read(Infinity),null);assert.equal(pick.attrs['aria-pressed'],'true');assert.match(status(),/Waiting/);
- pick.listeners.click();assert.equal(saved,'off');assert.equal(pick.attrs['aria-pressed'],'false');
- pick.listeners.click();assert.equal(saved,'on');assert.match(status(),/Waiting/);
+ const on=()=>JSON.parse(saved).TESTUSD.enabled;
+ pick.listeners.click();assert.equal(on(),false);assert.equal(pick.attrs['aria-pressed'],'false');
+ pick.listeners.click();assert.equal(on(),true);assert.match(status(),/Waiting/);
  scanner.feed('live');assert.ok(read(Infinity).signal);assert.equal(plan.hidden,false);
  assert.equal(read(rows.at(-2).time).signal,null);assert.match(status(),/Historical/);
  read(Infinity);scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Data unverified');assert.equal(plan.hidden,true);
- pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,3);assert.equal(read(Infinity),null);
+ pick.listeners.click();assert.equal(on(),false);assert.equal(draws,3);assert.equal(read(Infinity),null);
 });
 test('installation ships only GraceX scanners; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
@@ -162,6 +163,16 @@ test('scanner signals stay hidden where the backtest did not pass',()=>{
  const m=read(Infinity);assert.equal(m.signal,null);assert.match(m.state,/not proven/);
  const untested=bindChartScanner(doc,()=>{},store,at,{results:{}});
  untested.reset('TESTUSD:1m');read=untested.read(rows,step);untested.feed('live');assert.equal(read(Infinity).signal,null);
+});
+
+test('a scanner picked on one chart works only on that market',()=>{
+ const nodes=new Map(),events={},doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);},defaultView:{addEventListener:(t,f)=>events[t]=f,dispatchEvent(){},CustomEvent:class{}}};
+ let saved=null;const scanner=bindChartScanner(doc,()=>{},{getItem:()=>saved,setItem:(_,v)=>saved=v},Date.now,{results:{}});
+ scanner.reset('BTCUSD:1h');events['gx-scanner-select']({detail:{strategy:'sniper'}});assert.equal(scanner.strategy(),'sniper');
+ scanner.reset('ETHUSD:1h');assert.equal(scanner.strategy(),'flow');
+ doc.getElementById('gx-scanner-pick').listeners.click();
+ scanner.reset('BTCUSD:15m');assert.equal(scanner.strategy(),'sniper','same market keeps its scanner on any timeframe');
+ assert.deepEqual(JSON.parse(saved),{BTCUSD:{strategy:'sniper',enabled:true},ETHUSD:{strategy:'flow',enabled:false}});
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{
