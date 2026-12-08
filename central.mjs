@@ -25,6 +25,7 @@ export async function init(db){
  'CREATE INDEX IF NOT EXISTS gx11_followups_due ON gx11_followups(due_at)',
  'CREATE TABLE IF NOT EXISTS gx12_scan_log(symbol TEXT NOT NULL,checked_at INTEGER NOT NULL,bar_time INTEGER,state TEXT NOT NULL,detail TEXT,side TEXT,PRIMARY KEY(symbol,checked_at))',
  'CREATE INDEX IF NOT EXISTS gx12_scan_log_time ON gx12_scan_log(checked_at)',
+ 'CREATE TABLE IF NOT EXISTS gx13_health(id INTEGER PRIMARY KEY CHECK(id=1),down_since INTEGER)',
  'CREATE TABLE IF NOT EXISTS gx8_lock(id INTEGER PRIMARY KEY CHECK(id=1),until_at INTEGER NOT NULL,lease TEXT NOT NULL)'
  ]) await db.prepare(q).run();
  await db.prepare('INSERT OR IGNORE INTO gx8_control VALUES(1,1,0)').run();
@@ -86,14 +87,14 @@ async function getCatalog(db,now,fetcher){
 async function fanout(db,env,signal,send){
  const subs=await all(db,'SELECT s.*,COALESCE(p.heads_up,0) AS heads_up FROM gx8_subs s LEFT JOIN gx9_alert_prefs p ON p.id=s.id AND p.token_hash=s.token_hash ORDER BY s.updated_at DESC LIMIT 12');let legacy;try{legacy=await first(db,'SELECT subscription FROM device WHERE id=1')}catch{}
  if(legacy){const s=parse(legacy.subscription,null);if(validSubscription(s)){const id=await hash(s.endpoint);if(!subs.some(r=>r.id===id))subs.push({id,subscription:legacy.subscription,filter:'*'})}}
- const targets=subs.filter(row=>(signal.stage!=='watch'||row.heads_up===1)&&(row.filter==='*'||row.filter.split(',').includes(signal.symbol)));
+ const targets=subs.filter(row=>signal.stage==='health'||(signal.stage!=='watch'||row.heads_up===1)&&(row.filter==='*'||row.filter.split(',').includes(signal.symbol)));
  if(!targets.length)return;
  const claimed=await db.batch(targets.map(row=>db.prepare('INSERT OR IGNORE INTO gx8_delivery VALUES(?,?,?)').bind(signal.id,row.id,'claimed')));
  const pending=targets.filter((_,i)=>claimed[i]?.meta?.changes===1),updates=[];
  for(let i=0;i<pending.length;i+=3){
   await Promise.all(pending.slice(i,i+3).map(async row=>{
    let status='transport_error';
-   try{const response=await send(parse(row.subscription,null),alertPayload(signal),env);
+   try{const response=await send(parse(row.subscription,null),signal.payload||alertPayload(signal),env);
     status=response.ok?'accepted':'http_'+response.status;
     if([404,410].includes(response.status)&&row.token_hash)updates.push(db.prepare('DELETE FROM gx8_subs WHERE id=? AND token_hash=? AND updated_at=?').bind(row.id,row.token_hash,row.updated_at));
    }catch{}
@@ -230,7 +231,23 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   await saveScan();
   return !signalSide&&!watch;
   }
- }finally{await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+ }finally{try{await scannerHealth(db,env,now,send)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+}
+export const SCANNER_DOWN_MS=15*60000;
+const utc=t=>new Date(t).toISOString().slice(11,16)+' UTC';
+// One push when no scan has succeeded for 15 minutes, one when scans succeed again.
+export async function scannerHealth(db,env,now=Date.now(),send=deliver){
+ const last=(await first(db,"SELECT checked_at AS t FROM gx12_scan_log WHERE state='ready' ORDER BY checked_at DESC LIMIT 1"))?.t;if(!Number.isFinite(last))return null;
+ const state=await first(db,'SELECT down_since FROM gx13_health WHERE id=1'),down=now-last>SCANNER_DOWN_MS,since=state?.down_since??null;
+ const notice=(id,title,body)=>fanout(db,env,{id,stage:'health',payload:{type:'gracex-signal-v1',title,body,tag:'gracex-scanner-health',signalId:null,ttl:3600}},send);
+ if(down&&since===null){
+  await run(db,'INSERT INTO gx13_health VALUES(1,?) ON CONFLICT(id) DO UPDATE SET down_since=excluded.down_since',last);
+  await notice('gx8-health-down-'+last,'GRACEX · Scanner paused','No market scan has succeeded since '+utc(last)+'. Signals can be missed until scans recover.');
+ }else if(!down&&since!==null){
+  await run(db,'UPDATE gx13_health SET down_since=NULL WHERE id=1');
+  await notice('gx8-health-up-'+since,'GRACEX · Scanner back','Market scans are succeeding again. They had stopped at '+utc(since)+'.');
+ }
+ return {lastReadyScan:last,down,downSince:down?(since??last):null};
 }
 // Selected-market lookup is separate from the capped dashboard feed.
 export async function selectedMarketScan(db,symbol){
@@ -249,7 +266,7 @@ export async function ownAlertReceipts(db,row){
  }).slice(0,8);
 }
 export async function centralStatus(db,now=Date.now()){
- await init(db);const control=await first(db,'SELECT enabled,updated_at FROM gx8_control WHERE id=1'),cat=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');const markets=parse(cat?.markets,defaultMarkets);const scans=await all(db,'SELECT * FROM gx8_scans ORDER BY checked_at DESC');
+ await init(db);const control=await first(db,'SELECT enabled,updated_at FROM gx8_control WHERE id=1'),cat=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');const markets=parse(cat?.markets,defaultMarkets);const scans=await all(db,'SELECT * FROM gx8_scans ORDER BY checked_at DESC');const lastReady=(await first(db,"SELECT checked_at AS t FROM gx12_scan_log WHERE state='ready' ORDER BY checked_at DESC LIMIT 1"))?.t??null;
  const trades=(await all(db,'SELECT data FROM gx8_trades ORDER BY updated_at DESC LIMIT 200')).map(r=>parse(r.data,{}));const bySymbol=new Map(scans.map(r=>[r.symbol,r]));const signals=(await all(db,'SELECT data FROM gx8_signals ORDER BY created_at DESC,id DESC LIMIT 50')).map(r=>parse(r.data,{})).map(r=>withSignalStatus(r,bySymbol.get(r.symbol),now));
  const totals=await first(db,"SELECT COUNT(*) total,SUM(CASE WHEN status='OPEN' THEN 1 ELSE 0 END) open,SUM(CASE WHEN status='CLOSED' THEN 1 ELSE 0 END) closed,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')>0.05 THEN 1 ELSE 0 END) wins,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')< -0.05 THEN 1 ELSE 0 END) losses,SUM(CASE WHEN status='CLOSED' THEN json_extract(data,'$.pnlR') ELSE 0 END) netR FROM gx8_trades");
  const risk=await first(db,`WITH equity AS (SELECT id,json_extract(data,'$.closedAt') AS closedAt,SUM(COALESCE(json_extract(data,'$.pnlR'),0)) OVER(ORDER BY json_extract(data,'$.closedAt'),id ROWS UNBOUNDED PRECEDING) AS r FROM gx8_trades WHERE status='CLOSED'), peaks AS (SELECT r,MAX(r) OVER(ORDER BY closedAt,id ROWS UNBOUNDED PRECEDING) AS peak FROM equity) SELECT COALESCE(MAX(MAX(peak,0)-r),0) AS maxDrawdownR FROM peaks`);totals.maxDrawdownR=risk?.maxDrawdownR||0;
@@ -260,7 +277,7 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,totals,trades,signals,interval,mode,rotation:'One market per minute. Due setups can be checked as soon as their candle closes; open positions keep protected slots. BTC, ETH and SOL also get priority rechecks.'};
+ return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,trades,signals,interval,mode,rotation:'One market per minute. Due setups can be checked as soon as their candle closes; open positions keep protected slots. BTC, ETH and SOL also get priority rechecks.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;
