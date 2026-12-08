@@ -26,8 +26,8 @@
   const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:'none',role:'img','aria-label':'GraceX replaying its latest scan on live candles'});
   const defs=s('defs');const g=s('linearGradient',{id:'gx-intel-beam',x1:0,x2:1});g.append(s('stop',{offset:0,'stop-color':'#e2b9fa','stop-opacity':0}),s('stop',{offset:1,'stop-color':'#e2b9fa','stop-opacity':.22}));defs.append(g);
   const layer=s('g'),beam=s('g',{class:'gx-intel-beam'}),bot=s('g',{class:'gx-intel-bot'});
-  beam.append(s('rect',{x:-34,y:0,width:34,height:H,fill:'url(#gx-intel-beam)'}),s('line',{x1:0,x2:0,y1:0,y2:H,stroke:'#e2b9fa','stroke-opacity':.7}));
-  bot.append(s('circle',{r:11,class:'gx-intel-ping'}),s('circle',{r:6,fill:'#f4c77e',stroke:'#1a1026','stroke-width':1.5}),s('path',{d:'M-2.2-2.2l4.4 4.4M2.2-2.2l-4.4 4.4',stroke:'#1a1026','stroke-width':1.4,'stroke-linecap':'round'}));
+  beam.append(s('rect',{x:-34,y:0,width:34,height:H,fill:'url(#gx-intel-beam)'}),s('line',{x1:0,x2:0,y1:0,y2:H,class:'gx-beam-line'}));
+  bot.append(s('circle',{r:11,class:'gx-intel-ping'}),s('circle',{r:6,class:'gx-bot-core','stroke-width':1.5}),s('path',{d:'M-2.2-2.2l4.4 4.4M2.2-2.2l-4.4 4.4',class:'gx-bot-x','stroke-width':1.4,'stroke-linecap':'round'}));
   svg.append(defs,layer,beam,bot);
   const verdict=h('p',{class:'gx-intel-verdict',hidden:''});
   box.append(svg,verdict);
@@ -53,10 +53,10 @@
   const y=v=>TOP+(hi-v)/span*(BOT-TOP),step=(W-24)/c.length,x=i=>6+i*step;
   const fast=ema(c.map(k=>k.close),.4),slow=ema(c.map(k=>k.close),.15);
   const nodes=c.map((k,i)=>{
-   const up=k.close>=k.open,col=up?'#7fe0b9':'#f69587',g=s('g',{class:'gx-intel-candle'});
+   const up=k.close>=k.open,g=s('g',{class:'gx-intel-candle '+(up?'gx-up':'gx-down')});
    const cx=x(i)+step*.3;
-   g.append(s('line',{x1:cx,x2:cx,y1:y(k.high),y2:y(k.low),stroke:col,'stroke-width':1.2}),
-    s('rect',{x:x(i),y:Math.min(y(k.open),y(k.close)),width:Math.max(2,step*.6),height:Math.max(1.5,Math.abs(y(k.open)-y(k.close))),rx:1.2,fill:col}));
+   g.append(s('line',{x1:cx,x2:cx,y1:y(k.high),y2:y(k.low),'stroke-width':1.2}),
+    s('rect',{x:x(i),y:Math.min(y(k.open),y(k.close)),width:Math.max(2,step*.6),height:Math.max(1.5,Math.abs(y(k.open)-y(k.close))),rx:1.2}));
    return {g,cx,cy:y(k.close),bull:fast[i]>=slow[i],i};
   });
   const ribbon=s('g',{class:'gx-intel-ribbon'});parts.layer.append(ribbon);
@@ -65,7 +65,7 @@
    const a=nodes[n-1],b=nodes[n];
    if(b){
     parts.layer.insertBefore(b.g,flips.parentNode?flips:null);
-    if(a){ribbon.append(s('polygon',{points:`${a.cx},${y(fast[n-1])} ${b.cx},${y(fast[n])} ${b.cx},${y(slow[n])} ${a.cx},${y(slow[n-1])}`,fill:b.bull?'#9d8cff':'#f26b7f','fill-opacity':.35}));
+    if(a){ribbon.append(s('polygon',{points:`${a.cx},${y(fast[n-1])} ${b.cx},${y(fast[n])} ${b.cx},${y(slow[n])} ${a.cx},${y(slow[n-1])}`,class:b.bull?'gx-rib-bull':'gx-rib-bear'}));
      if(n>3&&a.bull!==b.bull){const bull=b.bull,ty=bull?Math.min(BOT-2,y(c[n].low)+16):Math.max(12,y(c[n].high)-8);
       const t=s('g',{class:'gx-intel-pop'});t.append(s('rect',{x:b.cx-15,y:ty-10,width:30,height:14,rx:4,fill:bull?'#6c5ce7':'#d9435e'}),s('text',{x:b.cx,y:ty,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#fff'},bull?'Bull':'Bear'));flips.append(t);}}
     parts.beam.style.transform=`translateX(${b.cx}px)`;parts.bot.style.transform=`translate(${b.cx}px,${b.cy}px)`;
@@ -91,9 +91,9 @@
  function ring(checks){
   const svg=s('svg',{viewBox:'0 0 46 46',width:46,height:46,class:'gx-ring'}),g=s('g',{transform:'rotate(-90 23 23)'});
   const C=2*Math.PI*18,n=Math.max(1,checks.length),seg=C/n;
-  checks.forEach((k,i)=>g.append(s('circle',{cx:23,cy:23,r:18,fill:'none','stroke-width':5,stroke:k.aligned?'#7fe0b9':'#3a2a4d','stroke-dasharray':`${seg-3} ${C-seg+3}`,'stroke-dashoffset':-i*seg})));
+  checks.forEach((k,i)=>g.append(s('circle',{cx:23,cy:23,r:18,fill:'none','stroke-width':5,class:k.aligned?'gx-ring-on':'gx-ring-off','stroke-dasharray':`${seg-3} ${C-seg+3}`,'stroke-dashoffset':-i*seg})));
   const agree=checks.filter(k=>k.aligned).length;
-  svg.append(g,s('text',{x:23,y:27,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#f4eefa'},agree+'/'+checks.length));
+  svg.append(g,s('text',{x:23,y:27,'text-anchor':'middle','font-size':12,'font-weight':700,class:'gx-ring-txt'},agree+'/'+checks.length));
   svg.setAttribute('role','img');svg.setAttribute('aria-label',agree+' of '+checks.length+' timeframes agree: '+checks.map(k=>k.interval+(k.aligned?' yes':' no')).join(', '));
   return svg;
  }
