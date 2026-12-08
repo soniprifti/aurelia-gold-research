@@ -25,7 +25,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.49';
+const version='2026.12.08.50';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -172,7 +172,11 @@ original=update(original,'</body>','<link rel="stylesheet" href="/grace-utilitie
 await writeFile(output+'/classic.html',original);
 main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v='+version+'"');
 // Release notes for this version go first, above the earlier notes.
+// Open the notes by default so they show without a tap.
+main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>These update notes now open automatically in Help, so you can read them without a tap.</li></ul>'
+ +'<p><strong>Version 2026.12.08.49:</strong></p><ul>'
  +'<li>The scanner now covers the 100 most liquid markets (top crypto by trading volume and the major currency pairs), so each market is checked about every 2 hours instead of every 12.</li>'
  +'<li>No signal or paper trade when the bid/ask spread is too wide for a safe stop. This caused the recent large paper losses on exotic currency pairs.</li>'
  +'<li>Crypto data switches to Coinbase automatically when Kraken is unavailable.</li>'
