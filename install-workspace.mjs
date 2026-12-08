@@ -19,6 +19,7 @@ import {installAnalysisHome} from './install-source/analysis-home.mjs';
 import {installScanners} from './install-source/scanners/install.mjs';
 import {installTrial} from './install-source/trial-install.mjs';
 import {installLiveIntel} from './install-source/live-intel.mjs';
+import {installTouchFeel} from './install-source/touch-feel.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
@@ -165,6 +166,7 @@ main=installClearChart({main,bundle});
 main=installGestureRefresh({main,bundle,version});
 main=installChartRedesign({main,bundle,version});
 main=await installLiveIntel({main,bundle,version});
+main=await installTouchFeel({main,bundle,version});
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
@@ -183,7 +185,9 @@ main=update(main,'<summary>What changed in this update</summary>','<summary>What
  +'<li>Chart: TrendWave scanning is on by default. Each chart opens with the robot\'s scan sweep, a stronger trend ribbon and Bull/Bear tags where the trend flips.</li>'
  +'<li>Chart: when TrendWave finds a setup, it draws the full trade plan: shaded risk and reward zones, stop loss, entry (Long or Short) and three targets, each with its price, R multiple and % distance.</li>'
  +'<li>Chart: each level updates as price moves, with ✓ Hit on targets reached and Stopped if the stop was touched.</li>'
- +'<li>The new Home card also follows Day mode.</li></ul>'
+ +'<li>The new Home card also follows Day mode.</li>'
+ +'<li>Every button and tab now presses in, catches the light and ripples like water when you tap it.</li>'
+ +'<li>Cleaner pages: no focus box around page titles, and calmer empty paper lists.</li></ul>'
  +'<p><strong>Version 2026.12.08.50:</strong></p><ul>'
  +'<li>These update notes now open automatically in Help, so you can read them without a tap.</li></ul>'
  +'<p><strong>Version 2026.12.08.49:</strong></p><ul>'
