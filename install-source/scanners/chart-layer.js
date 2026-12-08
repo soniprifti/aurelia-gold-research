@@ -2,6 +2,12 @@ const NS='http://www.w3.org/2000/svg';
 export function paintScannerLayer(doc,svg,g,model,clip){
  paintRibbon(doc,svg,g,model?.visuals,clip);
  paintPattern(doc,svg,g,model?.pattern,clip);
+ // A drawn plan carries the side on its Entry tag, so the BUY/SELL marker is only for setups without one.
+ if(!paintPlan(doc,svg,g,model?.signal,clip))paintCallout(doc,svg,g,model,clip);
+ paintScan(doc,svg,g,model?.scanStart,clip);
+}
+
+function paintCallout(doc,svg,g,model,clip){
  const l=model?.layers?.[0];
  if(l?.kind!=='callout')return;
  const index=g.visible.findIndex(b=>b.time===l.time);
@@ -40,13 +46,74 @@ function paintRibbon(doc,svg,g,values,clip){
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
  const group=el('g',{class:'gx-wave-ribbon','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
  for(let i=1;i<rows.length;i++){
-  const a=rows[i-1],b=rows[i],color=b.v.bull?'var(--mint)':'var(--rust)';
+  const a=rows[i-1],b=rows[i],color=b.v.bull?'var(--gx-wave-bull)':'var(--gx-wave-bear)';
   const points=[[a.x,g.y(a.v.upper)],[b.x,g.y(b.v.upper)],[b.x,g.y(b.v.lower)],[a.x,g.y(a.v.lower)]];
   if(points.some(p=>p.some(v=>!Number.isFinite(v))))continue;
   group.append(el('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:color,opacity:.12}));
+ }
+ // Bull/Bear tags where the ribbon changes direction. Visual study only, not a signal.
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];if(a.v.bull===b.v.bull)continue;
+  const bar=g.visible[g.visible.findIndex(v=>v.time===b.v.time)];if(!bar)continue;
+  const bull=b.v.bull,w=30,y=bull?Math.min(g.bottom-16,g.y(bar.low)+12):Math.max(g.top+2,g.y(bar.high)-26);
+  const x=Math.max(g.left,Math.min(g.right-w,b.x-w/2));
+  group.append(el('rect',{x,y,width:w,height:14,rx:4,class:bull?'gx-flip-bull':'gx-flip-bear'}));
+  const t=el('text',{x:x+w/2,y:y+10.5,'text-anchor':'middle',class:'gx-flip-label'});t.textContent=bull?'Bull':'Bear';group.append(t);
  }
  for(const [key,color] of [['fast','var(--gx-wave-rsi)'],['slow','var(--gx-wave-stoch)']]){
   group.append(el('polyline',{points:rows.map(r=>r.x+','+g.y(r.v[key])).join(' '),fill:'none',stroke:color,'stroke-width':1.25,opacity:.9}));
  }
  svg.append(group);
+}
+
+// Trade plan of the latest TrendWave setup: risk and reward zones, stop, entry and three
+// targets with R multiple, distance and whether price has reached each level since the setup.
+function paintPlan(doc,svg,g,s,clip){
+ if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return false;
+ const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return false;
+ const risk=s.entry-s.stop;if(!risk)return false;
+ const up=risk>0,tp3=s.entry+3*risk;
+ const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n);
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-wave-plan-layer','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const after=g.visible.slice(index+1);
+ const reached=p=>after.some(b=>up?b.high>=p:b.low<=p);
+ const stopped=after.findIndex(b=>up?b.low<=s.stop:b.high>=s.stop);
+ const x0=g.x(index),xr=g.right,yE=g.y(s.entry),yS=g.y(s.stop),yT=g.y(tp3);
+ const box=(ya,yb,cls)=>{const t=Math.max(g.top,Math.min(ya,yb)),h=Math.min(g.bottom,Math.max(ya,yb))-t;if(h>0&&Number.isFinite(t))group.append(el('rect',{x:x0,y:t,width:Math.max(0,xr-x0),height:h,class:cls}));};
+ box(yE,yT,'gx-zone-reward');box(yE,yS,'gx-zone-risk');
+ const pct=p=>{const v=(p-s.entry)/s.entry*100;return (v>0?'+':'')+v.toFixed(Math.abs(v)<1?2:1)+'%';};
+ const rows=[
+  {label:'Stop loss',p:s.stop,kind:'stop',note:pct(s.stop),done:stopped>=0,doneText:'Stopped'},
+  {label:'Entry',p:s.entry,kind:'entry',note:s.side==='BUY'?'Long':'Short'},
+  {label:'TP1',p:s.tp1,kind:'tp',note:((s.tp1-s.entry)/risk).toFixed(1)+'R · '+pct(s.tp1)},
+  {label:'TP2',p:s.tp2,kind:'tp',note:((s.tp2-s.entry)/risk).toFixed(1)+'R · '+pct(s.tp2)},
+  {label:'TP3',p:tp3,kind:'tp',note:'3R · '+pct(tp3)}
+ ];
+ for(const r of rows)if(r.kind==='tp'){r.done=reached(r.p);r.doneText='Hit';}
+ const shown=rows.map(r=>({...r,y:g.y(r.p)})).filter(r=>Number.isFinite(r.y)&&r.y>=g.top&&r.y<=g.bottom).sort((a,b)=>a.y-b.y);
+ // Lines stay at their prices; tags are nudged apart so close targets stay readable.
+ let prev=-Infinity;for(const r of shown){r.ty=Math.max(r.y,prev+17);prev=r.ty;}
+ group.append(el('circle',{cx:x0,cy:yE,r:4,class:'gx-plan-entry-dot'}));
+ for(const r of shown){
+  group.append(el('line',{x1:x0,x2:xr,y1:r.y,y2:r.y,class:'gx-plan-'+r.kind+(r.done?' gx-plan-done':'')}));
+  const text=(r.done?'✓ ':'')+r.label+' '+fmt(r.p)+' · '+(r.done?r.doneText:r.note),w=text.length*5.3+10,x=Math.max(g.left+2,xr-w-2);
+  group.append(el('rect',{x,y:r.ty-8,width:w,height:16,rx:4,class:'gx-plan-tag gx-plan-'+r.kind+(r.done?' gx-plan-done':'')}));
+  const t=el('text',{x:x+5,y:r.ty+4,class:'gx-plan-text'});t.textContent=text;group.append(t);
+ }
+ svg.append(group);
+ return shown.length>0;
+}
+
+// The robot's scan beam sweeps the chart once when a market or timeframe opens.
+const SCAN_MS=2400;
+function paintScan(doc,svg,g,start,clip){
+ const age=Date.now()-start;
+ if(!Number.isFinite(age)||age<0||age>=SCAN_MS)return;
+ if(doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-scan-beam','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const move=el('g',{class:'gx-scan-move',style:`--gx-scan-from:${g.left}px;--gx-scan-to:${g.right}px;animation-delay:-${age}ms`});
+ move.append(el('rect',{x:-40,y:g.top,width:40,height:g.bottom-g.top,class:'gx-scan-glow'}),el('line',{x1:0,x2:0,y1:g.top,y2:g.bottom,class:'gx-scan-line'}));
+ group.append(move);svg.append(group);
 }

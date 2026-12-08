@@ -58,6 +58,6 @@ export function installClearChart({main,bundle}){
  el('back-live').hidden=!inspecting;`,' historyMode=inspecting;');
  bundle['workspace.js']=w;
  const layer=bundle['scanner-layer.js'];
- bundle['scanner-layer.js']=swap(layer,'fill:color,opacity:.12','fill:color,opacity:.055');
+ bundle['scanner-layer.js']=swap(layer,'fill:color,opacity:.12','fill:color,opacity:.2');
  return main;
 }

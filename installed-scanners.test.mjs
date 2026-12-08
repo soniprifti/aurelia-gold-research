@@ -120,21 +120,23 @@ test('the chart SVG label is clipped, readable and cannot intercept touches',()=
  const view={visible:rows.slice(-32),x:i=>10+i*5,dx:5,y:p=>145-p,left:8,right:220,top:0,bottom:100};
  paintScannerLayer(doc,svg,view,trendWave(rows,60000),'url(#plot)');
  const layer=svg.children[0];assert.equal(layer.attrs['pointer-events'],'none');assert.equal(layer.attrs['clip-path'],'url(#plot)');
- assert.equal(layer.children.find(n=>n.tag==='text').textContent,'BUY');
+ // With a drawn plan the Entry tag names the side instead of a separate BUY marker.
+ assert.ok(layer.children.some(n=>n.tag==='text'&&/^Entry .* · Long$/.test(n.textContent)));
  assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
-test('TrendWave is opt-in, ignores old picker choices and clears levels on loss of data',()=>{
+test('TrendWave is on by default, can be turned off, and clears levels on loss of data',()=>{
  const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
  let saved='range',draws=0;
  const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent,plan=doc.getElementById('gx-wave-plan');
  const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000);
  const read=scanner.read(rows,step);
- assert.equal(read(Infinity),null);assert.equal(pick.attrs['aria-pressed'],'false');
+ assert.equal(read(Infinity),null);assert.equal(pick.attrs['aria-pressed'],'true');assert.match(status(),/Waiting/);
+ pick.listeners.click();assert.equal(saved,'off');assert.equal(pick.attrs['aria-pressed'],'false');
  pick.listeners.click();assert.equal(saved,'on');assert.match(status(),/Waiting/);
  scanner.feed('live');assert.ok(read(Infinity).signal);assert.equal(plan.hidden,false);
  assert.equal(read(rows.at(-2).time).signal,null);assert.match(status(),/Historical/);
  read(Infinity);scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Data unverified');assert.equal(plan.hidden,true);
- pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,2);assert.equal(read(Infinity),null);
+ pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,3);assert.equal(read(Infinity),null);
 });
 test('installation ships only TrendWave; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
@@ -178,4 +180,20 @@ test('visual studies only use completed contiguous bars and work in both directi
  assert.deepEqual(waveVisuals([...rows,{...rows.at(-1),time:rows.at(-1).time+step,isOpen:true,close:999}],step),visuals);
  assert.equal(waveVisuals(rows.filter((_,i)=>i!==45),step).length,0);
  assert.ok(waveVisuals(setup(step,true),step).at(-1).momentum<0);
+});
+
+test('chart draws Bull/Bear flips, the stop, entry and three targets, and a one-time scan beam',()=>{
+ const svg=new Node('svg'),rows=setup(),doc={createElementNS:(_,tag)=>new Node(tag)};
+ const view={visible:rows.slice(-32),x:i=>10+i*5,dx:5,y:p=>145-p,left:8,right:220,top:-1000,bottom:1000};
+ const model=trendWave(rows,60000);
+ const vis=view.visible.map((b,i)=>({time:b.time,fast:b.close,slow:b.close,upper:b.close+1,lower:b.close-1,bull:i>=20}));
+ paintScannerLayer(doc,svg,view,{...model,visuals:vis,scanStart:Date.now()},'url(#plot)');
+ const texts=n=>n.children.flatMap(c=>c.tag==='text'?[c.textContent]:texts(c));
+ const all=texts(svg);
+ assert.ok(all.includes('Bull'));
+ for(const label of ['Stop loss','Entry','TP1','TP2','TP3'])assert.ok(all.some(t=>t.replace('✓ ','').startsWith(label+' ')),label);
+ assert.ok(all.some(t=>/^TP3 .* · 3R · [+-]/.test(t)));
+ assert.ok(svg.children.some(n=>n.attrs.class==='gx-scan-beam'));
+ const later=new Node('svg');paintScannerLayer(doc,later,view,{...model,scanStart:Date.now()-5000},'url(#plot)');
+ assert.ok(!later.children.some(n=>n.attrs.class==='gx-scan-beam'));
 });
