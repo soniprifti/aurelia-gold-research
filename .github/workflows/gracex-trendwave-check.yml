@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
       - run: node verify-release.mjs
       - run: node --test trendwave-backtest.test.mjs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: gracex-review-build
           path: build-public/
