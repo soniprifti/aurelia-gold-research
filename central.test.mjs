@@ -246,3 +246,13 @@ test('catalog keeps only the most liquid coins, no stablecoins, and major FX pai
  const noTicker=await discoverMarkets(async url=>url.includes('Ticker')?new Response(null,{status:503}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  assert.equal(noTicker.cryptoOK,false,'keep the previous catalog when volume ranking is unavailable');
 });
+test('robot learns from a jumped stop: next paper stop on that market is wider, no daily pause',async()=>{const {sql,DB,env}=fixture();await init(DB);let barTime=Date.now()-600000,now=Date.now(),side='long',bid=100,ask=100.02;
+ const options=()=>({now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side,quote:{bid,ask,timestamp:new Date().toISOString()},plan:side==='none'?null:{side,entry:100,stop:95,target:110,risk:5,rewardRisk:2,stopAtrMultiple:1.5},detail:'confirmed'}),send:async()=>new Response(null,{status:201})});
+ await runCentral(env,options());now+=60000;barTime+=300000;await runCentral(env,options());
+ let d=await centralStatus(DB,now);assert.equal(d.totals.open,1);
+ side='none';bid=85;ask=85.02;now+=60000;await runCentral(env,options());
+ d=await centralStatus(DB,now);assert.equal(d.totals.closed,1);assert.ok(d.trades[0].pnlR< -1.5);
+ assert.equal(d.learning[0].symbol,'BTCUSD');assert.equal(d.learning[0].stopMult,1.5);assert.match(d.learning[0].lessons[0].text,/jumped/);
+ side='long';bid=100;ask=100.02;barTime=now+3*300000;now=barTime+360000;await runCentral(env,options());
+ d=await centralStatus(DB,now);const open=d.trades.find(t=>t.status==='OPEN');assert.ok(open,'trades again after a big loss');assert.equal(open.risk,7.5);assert.equal(open.stop,92.5);assert.equal(open.target,115);
+ sql.close()});
