@@ -37,3 +37,5 @@
 html[data-gx-motion=reduced] .gx-scan-pill{transition:none}
 @media(prefers-reduced-motion:reduce){.gx-scan-pill{transition:none}}
 .gx-home-chips .gx-chip-proof{display:none}
+/* The chart is always live (it returns by itself 10s after a scroll), so no Back to live button. */
+#back-live{display:none!important}

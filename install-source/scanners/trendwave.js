@@ -30,6 +30,16 @@ export function trendWave(input,step,cutoff=Infinity,now=null){
  const base=recent.slice(-9,-1),boundary=direction>0?high(base):low(base);
  const outcome={trend:direction,activity,rsi,k,d,boundary};
  const wait=why=>done('No confirmed signal',why,null,outcome);
+ // Trend change: EMA 20 crossing EMA 50 on the latest close (the chart's Bull/Bear tag) is a signal by itself.
+ const span=scoped.filter(r=>!r.isOpen).slice(-140);let fe=span[0].close,se=fe;const bulls=span.map(r=>(fe+=(r.close-fe)*2/21,se+=(r.close-se)*2/51,fe>=se));
+ if(span.length>=51&&bulls.at(-1)!==bulls.at(-2)&&span.every((r,i)=>!i||r.time-span[i-1].time===step)){
+  const flip=bulls.at(-1)?1:-1,tail=recent.slice(-15),atr=avg(tail.slice(1).map((r,i)=>Math.max(r.high-r.low,Math.abs(r.high-tail[i].close),Math.abs(r.low-tail[i].close))));
+  const entry=bar.close,swing=flip>0?low(recent.slice(-6))-.15*atr:high(recent.slice(-6))+.15*atr,risk=Math.max(flip*(entry-swing),atr);
+  if(atr>0&&entry-flip*risk>0){
+   const signal={side:flip>0?'BUY':'SELL',at:bar.time,confirmedAt:bar.time+step,entry,stop:entry-flip*risk,tp1:entry+flip*1.5*risk,tp2:entry+flip*2.5*risk,anchor:flip>0?bar.low:bar.high,trendChange:true,targetMode:'Risk-based projections'};
+   return done(signal.side,flip>0?'Trend changed to Bull: EMA 20 crossed above EMA 50 at the candle close.':'Trend changed to Bear: EMA 20 crossed below EMA 50 at the candle close.',signal,outcome);
+  }
+ }
  if(!direction)return wait('EMA 20 and EMA 50 don’t agree on direction.');
  const prev=recent.at(-2),previousBase=recent.slice(-10,-2),old=direction>0?high(previousBase):low(previousBase);
  if(direction*(bar.close-boundary)<=0||direction*(prev.close-old)>0||direction*(bar.close-bar.open)<=0)
