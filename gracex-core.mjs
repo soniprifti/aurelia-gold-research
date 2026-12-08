@@ -745,19 +745,22 @@ export function unifiedAutoPaperSide(candidateSide, consensusSide) {
 }
 
 export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval = "5m", analysis, quoteFresh = true } = {}) {
-  const waiting = (reason, aligned = 0) => ({ side: "none", aligned, total: SCAN_INTERVALS.length, reason });
+  const waiting = (reason, aligned = 0, total = SCAN_INTERVALS.length) => ({ side: "none", aligned, total, reason });
   if (!quoteFresh) return waiting("Quote is stale or the market is closed.");
-  if (!Array.isArray(rows) || rows.length !== SCAN_INTERVALS.length) return waiting("Waiting for all five timeframe checks.");
+  if (!Array.isArray(rows)) return waiting("Waiting for timeframe checks.");
   const byInterval = new Map(rows.map(row => [row.interval, row]));
-  if (SCAN_INTERVALS.some(interval => byInterval.get(interval)?.status !== "ready")) return waiting("All five intervals need usable closed-candle data.");
+  // 1m is optional unless selected: one stale 1m feed must not block the whole market.
+  const required = SCAN_INTERVALS.filter(interval => interval !== "1m" || selectedInterval === "1m");
+  if (required.some(interval => byInterval.get(interval)?.status !== "ready")) return waiting(`${required.join(", ")} need usable closed-candle data.`);
+  const ready = SCAN_INTERVALS.filter(interval => byInterval.get(interval)?.status === "ready");
   const strict = mode === "strict", side = strict ? analysis?.signalSide : analysis?.watchSide;
   if (!["long", "short"].includes(side)) return waiting(strict
     ? `Waiting for a fresh EMA crossover on ${selectedInterval}.` : `No aligned Trend watch on ${selectedInterval}.`);
   const confirms = row => strict ? row?.qualityPassed === true && row.biasSide === side : row?.watchSide === side;
   for (const interval of ["1h", "4h"]) if (!confirms(byInterval.get(interval))) return waiting(`${interval} must confirm the selected direction.`);
-  const aligned = SCAN_INTERVALS.filter(interval => confirms(byInterval.get(interval))).length;
-  if (aligned < 4) return waiting(`${aligned}/5 intervals align; at least 4/5 are required.`, aligned);
-  return { side, aligned, total: SCAN_INTERVALS.length, reason: `${aligned}/5 interval checks align, including 1h and 4h confirmation.` };
+  const total = ready.length, aligned = ready.filter(interval => confirms(byInterval.get(interval))).length;
+  if (aligned < total - 1) return waiting(`${aligned}/${total} intervals align; at least ${total - 1}/${total} are required.`, aligned, total);
+  return { side, aligned, total, reason: `${aligned}/${total} interval checks align, including 1h and 4h confirmation.` };
 }
 
 export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, quote, quoteFresh: suppliedFresh, alreadyRecorded = false, openPositions = 0, dailyLossPaused = false, cooldownUntil = 0 }) {

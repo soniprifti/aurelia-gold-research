@@ -31,3 +31,16 @@ test('notification worker displays a push and opens the matching detail with or 
  handlers.notificationclick({notification,waitUntil:p=>task=p});await task;
  assert.equal(received.id,id);assert.ok(focused);assert.equal(opened.length,1);
 });
+
+test('1m is optional in the timeframe consensus unless it is selected', async () => {
+  const { combineTimeframeSignals: c } = await import('./gracex-core.mjs');
+  const row = (interval, watchSide = 'long', status = 'ready') => ({ interval, status, watchSide });
+  const opts = { mode: 'trend', selectedInterval: '5m', analysis: { watchSide: 'long' }, quoteFresh: true };
+  const no1m = row('1m', 'none', 'insufficient');
+  assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h')], opts).side, 'long');
+  assert.equal(c([no1m, row('5m'), row('15m', 'short'), row('1h'), row('4h')], opts).side, 'long');
+  assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h', 'short')], opts).side, 'none');
+  assert.equal(c([row('1m', 'short'), row('5m'), row('15m', 'short'), row('1h'), row('4h')], opts).side, 'none');
+  assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h')], { ...opts, selectedInterval: '1m' }).side, 'none');
+  assert.equal(c([row('1m'), row('5m'), row('15m'), row('1h')], opts).side, 'none');
+});
