@@ -25,7 +25,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.48';
+const version='2026.12.08.49';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -171,6 +171,14 @@ original=update(original,"'sha256-"+cspHash(legacy)+"'","'sha256-"+cspHash(origi
 original=update(original,'</body>','<link rel="stylesheet" href="/grace-utilities.css?v='+version+'"></body>').replace('<body','<body class="gx-archive"');
 await writeFile(output+'/classic.html',original);
 main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v='+version+'"');
+// Release notes for this version go first, above the earlier notes.
+main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>The scanner now covers the 100 most liquid markets (top crypto by trading volume and the major currency pairs), so each market is checked about every 2 hours instead of every 12.</li>'
+ +'<li>No signal or paper trade when the bid/ask spread is too wide for a safe stop. This caused the recent large paper losses on exotic currency pairs.</li>'
+ +'<li>Crypto data switches to Coinbase automatically when Kraken is unavailable.</li>'
+ +'<li>Alert subscribers get a phone alert if the scanner stops working, and another when it recovers.</li>'
+ +'<li>A missing 1-minute feed no longer blocks a signal, unless you selected 1m.</li>'
+ +'<li>Fixed the update notice that kept appearing after updating.</li></ul><p><strong>Earlier updates:</strong></p>');
 await writeFile(output+'/index.html',main);
 await writeFile(output+'/release.json',JSON.stringify({version,path:'index.html'})+'\n');
 bundle['installed-controls.js']=update(await readFile('install-source/installed-controls.js','utf8'),"'__GRACEX_VERSION__'","'"+version+"'");
