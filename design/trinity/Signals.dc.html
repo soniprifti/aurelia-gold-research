@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signals — Trinity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07060C}
+a{color:#C4B5FD;text-decoration:none}a:hover{color:#E9E3FF}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.h{font-family:'Space Grotesk',system-ui,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;min-height:860px;box-sizing:border-box;background:#07060C;color:#EEEAF8;font-family:Inter,system-ui,sans-serif;font-size:14px;position:relative;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;top:-180px;left:-120px;width:520px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(124,92,255,0.22),rgba(124,92,255,0))"></div>
+<div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:18px 16px 0">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;gap:10px"><div class="h" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(167,139,250,0.45);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#D8CCFF;background:#15112A">GX</div><div class="h" style="font-weight:600;letter-spacing:0.14em;font-size:15px">GRACEX</div></div>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#E4DCFF;background:rgba(167,139,250,0.14)"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;background:#A78BFA"></span>Robot on · Paper</span></div>
+<div><h1 class="h" style="margin:4px 0 4px;font-size:30px;font-weight:600;letter-spacing:-0.01em">Signals</h1><div style="font-size:13px;color:#9C96B4">Every Trinity signal, and what the robot did with it.</div></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div style="background:#110F1B;border:1px solid rgba(196,181,253,0.12);border-radius:14px;padding:12px"><div style="font-size:11px;color:#9C96B4">Today</div><div class="m" style="font-size:20px;margin-top:4px">6</div></div><div style="background:#110F1B;border:1px solid rgba(196,181,253,0.12);border-radius:14px;padding:12px"><div style="font-size:11px;color:#9C96B4">Taken</div><div class="m" style="font-size:20px;margin-top:4px">3</div></div><div style="background:#110F1B;border:1px solid rgba(196,181,253,0.12);border-radius:14px;padding:12px"><div style="font-size:11px;color:#9C96B4">Net R</div><div class="m" style="font-size:20px;margin-top:4px">+0.2</div></div>
+</div>
+<div role="group" aria-label="Filter" style="display:flex;gap:6px;overflow:hidden"><button type="button" style="min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(196,181,253,0.12);font:600 12px Inter,sans-serif;color:#EEEAF8;background:#221C3D">All</button><button type="button" style="min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(196,181,253,0.12);font:600 12px Inter,sans-serif;color:#9C96B4;background:transparent">Taken</button><button type="button" style="min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(196,181,253,0.12);font:600 12px Inter,sans-serif;color:#9C96B4;background:transparent">Skipped</button><button type="button" style="min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(196,181,253,0.12);font:600 12px Inter,sans-serif;color:#9C96B4;background:transparent">Long</button><button type="button" style="min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(196,181,253,0.12);font:600 12px Inter,sans-serif;color:#9C96B4;background:transparent">Short</button></div>
+<ul style="margin:0;padding:0"><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#5B9BFF"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">BTC/USD</span><span style="font-size:12px;color:#5B9BFF;font-weight:600">Long</span><span class="m" style="font-size:11px;color:#9C96B4">15m</span></div>
+<div style="font-size:12px;color:#9C96B4">Entry 47,363 · target Exit 2</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#E4DCFF;background:rgba(167,139,250,0.16)">Paper · open</span><span class="m" style="font-size:15px;color:#8FE3C0">+0.4R</span></div></li><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#5B9BFF"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">SOL/USD</span><span style="font-size:12px;color:#5B9BFF;font-weight:600">Long</span><span class="m" style="font-size:11px;color:#9C96B4">30m</span></div>
+<div style="font-size:12px;color:#9C96B4">Closed at Exit 2 · after costs</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#8FE3C0;background:rgba(80,210,160,0.12)">Paper · won</span><span class="m" style="font-size:15px;color:#8FE3C0">+0.9R</span></div></li><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#FF5C7A"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">ETH/USD</span><span style="font-size:12px;color:#FF5C7A;font-weight:600">Short</span><span class="m" style="font-size:11px;color:#9C96B4">15m</span></div>
+<div style="font-size:12px;color:#9C96B4">30m value area above price</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#9C96B4;background:rgba(156,150,180,0.12)">Skipped</span><span class="m" style="font-size:15px;color:#9C96B4">—</span></div></li><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#5B9BFF"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">XRP/USD</span><span style="font-size:12px;color:#5B9BFF;font-weight:600">Long</span><span class="m" style="font-size:11px;color:#9C96B4">1h</span></div>
+<div style="font-size:12px;color:#9C96B4">Hit invalidation · after costs</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#FFB3C1;background:rgba(255,92,122,0.12)">Paper · lost</span><span class="m" style="font-size:15px;color:#FF5C7A">−1.1R</span></div></li><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#5B9BFF"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">LINK/USD</span><span style="font-size:12px;color:#5B9BFF;font-weight:600">Long</span><span class="m" style="font-size:11px;color:#9C96B4">15m</span></div>
+<div style="font-size:12px;color:#9C96B4">Red news USD at 13:30</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#9C96B4;background:rgba(156,150,180,0.12)">Skipped</span><span class="m" style="font-size:15px;color:#9C96B4">—</span></div></li><li style="list-style:none;display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid rgba(196,181,253,0.12)">
+<span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:4px;background:#FF5C7A"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600">AVAX/USD</span><span style="font-size:12px;color:#FF5C7A;font-weight:600">Short</span><span class="m" style="font-size:11px;color:#9C96B4">5m</span></div>
+<div style="font-size:12px;color:#9C96B4">Price left entry before fill</div></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#9C96B4;background:rgba(156,150,180,0.12)">Expired</span><span class="m" style="font-size:15px;color:#9C96B4">—</span></div></li></ul>
+<div style="font-size:11px;color:#9C96B4;line-height:1.5">Paper trades only. No real orders. Results include 0.2% round-trip cost.</div>
+<nav aria-label="Main" style="margin:6px -16px 0;padding:8px 12px 22px;border-top:1px solid rgba(196,181,253,0.12);background:rgba(9,8,15,0.92);display:flex;justify-content:space-around"><a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;min-height:48px;justify-content:center;color:#9C96B4;font-size:11px;font-weight:500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Home<span aria-hidden="true" style="height:2px"></span></a><a href="Chart.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;min-height:48px;justify-content:center;color:#9C96B4;font-size:11px;font-weight:500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Chart<span aria-hidden="true" style="height:2px"></span></a><a href="Signals.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;min-height:48px;justify-content:center;color:#EEEAF8;font-size:11px;font-weight:500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Signals<span aria-hidden="true" style="width:18px;height:2px;border-radius:2px;background:#A78BFA"></span></a><a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;min-height:48px;justify-content:center;color:#9C96B4;font-size:11px;font-weight:500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8l5.5-.8z"/></svg>Watchlist<span aria-hidden="true" style="height:2px"></span></a></nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":860}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
