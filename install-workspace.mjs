@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.61';
+const version='2026.12.08.62';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -185,6 +185,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Scanner backtests now count price moves only, with no trading cost. 86 of 360 market/timeframe combinations are now proven (was 21), so more scanner signals show in full.</li>'
  +'<li>GraceX intelligence now follows your trading reference on every timeframe. EMA 9/21/50 on 1m–15m and 20/50/200 on 1h–4h, RSI 7/9/14 and MACD 6-13-5 / 8-17-5 / 12-26-9 by timeframe, stops at 1.5–2 ATR. The robot now also checks structure (the slow EMA), ADX/DMI trend strength, VWAP, RSI and volume against its 20-bar average, and confirms an entry only when the candle closes 0.1 ATR beyond the prior bar. A trade is skipped when the spread costs more than 20% of the risk. Backtest on 30 coins: losses roughly halved on 5m and 15m and cut by about 80% on 1h; 11 of 30 coins profitable on 1h (was 4).</li>'
  +'<li>Scanners now also run with the settings from your trading reference (EMA 21/50 up to 15m and 50/200 on 1h, RSI 9 on 5m, breakout volume 1.5×, swings 3 bars each side, minimum stop 1.3–1.5 ATR). Both settings were backtested on 30 coins × 5m/15m/1h; each market and timeframe uses the winner, shown in the status line as PDF settings or GraceX settings. Proven combinations went from 11 to 21.</li>'
  +'<li>Robot paper stops are now at least 5× the spread away (was 3×), so the spread costs at most 20% of the risk.</li>'
