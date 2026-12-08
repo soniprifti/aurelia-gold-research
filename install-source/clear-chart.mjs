@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 const swap=(s,a,b)=>{assert.equal(s.split(a).length,2,'Clear chart anchor: '+a.slice(0,90));return s.replace(a,()=>b);};
 export function installClearChart({main,bundle}){
+ const old='<button type="button" id="back-live" class="quiet smaller" hidden aria-label="Viewing earlier candles. Back to live">Viewing history · Back to live</button>';
+ main=swap(main,old,'');
+ main=swap(main,'<button type="button" id="refresh-market"',`<button type="button" id="back-live" class="quiet" data-view="latest" title="Return to the latest candle">Back to live</button><button type="button" id="refresh-market"`);
  let c=bundle['chart.js'];
  c=swap(c,'gutter=0,volume=false){','gutter=0,volume=false,allowRightSpace=false){');
  c=swap(c,'const edge=clamp(end||rows.length,count,rows.length);','const edge=clamp(end||rows.length,count,rows.length+(allowRightSpace?Math.min(rows.length-2,Math.floor(count*.62)):0));');
@@ -45,9 +48,14 @@ export function installClearChart({main,bundle}){
  w=swap(w,'function viewport(atLive,visible){','function viewport(atLive,visible,rightSpace=false){');
  w=swap(w,` const inspecting=!atLive;
  if(inspecting===historyMode)return;`,` const inspecting=!atLive;
- const back=el('back-live'),caption=rightSpace?'Right margin · Back to live':'Viewing history · Back to live';
- if(back.textContent!==caption){back.textContent=caption;back.setAttribute('aria-label',caption);}
+ const back=el('back-live'),view=atLive?'latest':rightSpace?'right-margin':'history';
+ if(back.dataset.view!==view){
+  back.dataset.view=view;
+  back.title=view==='history'?'Viewing history. Return to the latest candle':view==='right-margin'?'Viewing right margin. Return to the latest candle':'Return to the latest candle';
+ }
  if(inspecting===historyMode)return;`);
+ w=swap(w,` historyMode=inspecting;
+ el('back-live').hidden=!inspecting;`,' historyMode=inspecting;');
  bundle['workspace.js']=w;
  const layer=bundle['scanner-layer.js'];
  bundle['scanner-layer.js']=swap(layer,'fill:color,opacity:.12','fill:color,opacity:.055');

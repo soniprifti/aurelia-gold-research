@@ -27,3 +27,10 @@
  --gx-chart-bg:#fff;--gx-chart-space:#f4f6fa;--gx-chart-grid:#e4e7ef;
  --gx-chart-axis:#424957;--gx-chart-cross:#646d7d;--gx-chart-tag:#565e70;
 }
+.desk .tools #back-live{
+ position:static;margin:0;min-height:42px;padding-inline:8px;
+ font-size:.73rem;white-space:nowrap;color:var(--sub);
+}
+.desk .tools #back-live:not([data-view=latest]){
+ color:var(--mint);border-color:var(--gx-clear-edge);
+}
