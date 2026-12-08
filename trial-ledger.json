@@ -1,0 +1,6548 @@
+{
+ "count": 724,
+ "trials": [
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.47,
+   "referenceNetR": -0.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.5,
+   "referenceNetR": 4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.74,
+   "referenceNetR": 2.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.17,
+   "referenceNetR": 1.83,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18.53,
+   "referenceNetR": 19.47,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.56,
+   "referenceNetR": -5.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.18,
+   "referenceNetR": 5.43,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.56,
+   "referenceNetR": -0.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 30.3,
+   "referenceNetR": 22.55,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.51,
+   "referenceNetR": -18.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.36,
+   "referenceNetR": -1.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AAVEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.79,
+   "referenceNetR": 2.7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.05,
+   "referenceNetR": 5.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.5,
+   "referenceNetR": -4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.04,
+   "referenceNetR": -6.08,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.64,
+   "referenceNetR": 5.26,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.97,
+   "referenceNetR": 5.54,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.5,
+   "referenceNetR": 5.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.41,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.94,
+   "referenceNetR": -3.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 20.71,
+   "referenceNetR": 9.24,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.09,
+   "referenceNetR": -0.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.6,
+   "referenceNetR": 8.48,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ADAUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.24,
+   "referenceNetR": -1.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.54,
+   "referenceNetR": 1.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.88,
+   "referenceNetR": 8.88,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.78,
+   "referenceNetR": 3.78,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.61,
+   "referenceNetR": 2.15,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.48,
+   "referenceNetR": -4.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18.44,
+   "referenceNetR": -6.37,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.71,
+   "referenceNetR": -3.01,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.95,
+   "referenceNetR": -5.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 14.7,
+   "referenceNetR": 17.53,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.87,
+   "referenceNetR": 20.7,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.96,
+   "referenceNetR": 11.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ALGOUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.92,
+   "referenceNetR": 0.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.89,
+   "referenceNetR": -1.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.66,
+   "referenceNetR": -6.51,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.19,
+   "referenceNetR": 1.81,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.29,
+   "referenceNetR": 1.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.26,
+   "referenceNetR": 9.38,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.12,
+   "referenceNetR": 15.76,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.09,
+   "referenceNetR": 4.15,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.08,
+   "referenceNetR": 3.08,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.49,
+   "referenceNetR": 19.38,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.63,
+   "referenceNetR": -13.44,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.13,
+   "referenceNetR": 0.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "APTUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.16,
+   "referenceNetR": -10.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.22,
+   "referenceNetR": -0.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.89,
+   "referenceNetR": -2.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.9,
+   "referenceNetR": -0.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.48,
+   "referenceNetR": -3.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.58,
+   "referenceNetR": -1.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.33,
+   "referenceNetR": 14.94,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.88,
+   "referenceNetR": 0.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.23,
+   "referenceNetR": 2.77,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.37,
+   "referenceNetR": 11.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18,
+   "referenceNetR": 21.42,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.25,
+   "referenceNetR": 3.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ARBUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.93,
+   "referenceNetR": -9.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 15.79,
+   "referenceNetR": 17.67,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.8,
+   "referenceNetR": 3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.73,
+   "referenceNetR": -0.44,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.95,
+   "referenceNetR": 5.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 27.02,
+   "referenceNetR": 10.06,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2,
+   "referenceNetR": 17.17,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.72,
+   "referenceNetR": 1.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.07,
+   "referenceNetR": 3.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.04,
+   "referenceNetR": 6.81,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.9,
+   "referenceNetR": -12.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.36,
+   "referenceNetR": 2.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ATOMUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9.56,
+   "referenceNetR": -9.56,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 21.98,
+   "referenceNetR": 20.61,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18.16,
+   "referenceNetR": 4.95,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9.62,
+   "referenceNetR": -9.62,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.86,
+   "referenceNetR": 8.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -16.73,
+   "referenceNetR": -4.73,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.04,
+   "referenceNetR": -3.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.28,
+   "referenceNetR": -0.73,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.28,
+   "referenceNetR": 4.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -19.85,
+   "referenceNetR": -8.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 27.5,
+   "referenceNetR": 3.81,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.11,
+   "referenceNetR": -6.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "AVAXUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.6,
+   "referenceNetR": 5.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.99,
+   "referenceNetR": 18.74,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 17.22,
+   "referenceNetR": 10.98,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.3,
+   "referenceNetR": -2.3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.03,
+   "referenceNetR": 4.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18.56,
+   "referenceNetR": 21.19,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.5,
+   "referenceNetR": 9.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -8.13,
+   "referenceNetR": 1.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.91,
+   "referenceNetR": -0.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.79,
+   "referenceNetR": 14.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 24.29,
+   "referenceNetR": -3.65,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.8,
+   "referenceNetR": -0.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BCHUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.07,
+   "referenceNetR": 0,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.47,
+   "referenceNetR": -7.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.82,
+   "referenceNetR": -2.48,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.4,
+   "referenceNetR": 3.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.4,
+   "referenceNetR": -0.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.53,
+   "referenceNetR": 2.55,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.14,
+   "referenceNetR": 12.72,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.41,
+   "referenceNetR": 0,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.83,
+   "referenceNetR": -1.29,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.63,
+   "referenceNetR": -4.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.5,
+   "referenceNetR": 18.69,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1,
+   "referenceNetR": 1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BONKUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.79,
+   "referenceNetR": -1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.96,
+   "referenceNetR": 1.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.49,
+   "referenceNetR": 2.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.01,
+   "referenceNetR": 6.01,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1,
+   "referenceNetR": 3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.76,
+   "referenceNetR": 4.76,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.18,
+   "referenceNetR": 13.33,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.93,
+   "referenceNetR": 3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.19,
+   "referenceNetR": 0.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.11,
+   "referenceNetR": -16.49,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.36,
+   "referenceNetR": 6.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.02,
+   "referenceNetR": -0.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "BTCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.01,
+   "referenceNetR": -8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.4,
+   "referenceNetR": 20.01,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6,
+   "referenceNetR": 4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.22,
+   "referenceNetR": 9.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.99,
+   "referenceNetR": 2.66,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.18,
+   "referenceNetR": 3.42,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.2,
+   "referenceNetR": 2.75,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.76,
+   "referenceNetR": -3.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.94,
+   "referenceNetR": -0.94,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.7,
+   "referenceNetR": 28.36,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.31,
+   "referenceNetR": 29.2,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 15.4,
+   "referenceNetR": 16.85,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOGEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.89,
+   "referenceNetR": -3.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.08,
+   "referenceNetR": 5.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.58,
+   "referenceNetR": -7.59,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.24,
+   "referenceNetR": -3.24,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.67,
+   "referenceNetR": 0.66,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.35,
+   "referenceNetR": 5.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.31,
+   "referenceNetR": -1.86,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.83,
+   "referenceNetR": -3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.99,
+   "referenceNetR": 7.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -21.9,
+   "referenceNetR": -10.12,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.98,
+   "referenceNetR": 1.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.45,
+   "referenceNetR": -2.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "DOTUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.13,
+   "referenceNetR": -3.87,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 17.82,
+   "referenceNetR": 9.99,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 8.5,
+   "referenceNetR": 6.9,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.47,
+   "referenceNetR": 2.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.47,
+   "referenceNetR": 1.26,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.98,
+   "referenceNetR": -15.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -12.63,
+   "referenceNetR": 5.12,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.16,
+   "referenceNetR": 0.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.74,
+   "referenceNetR": 0.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.24,
+   "referenceNetR": 21.24,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.45,
+   "referenceNetR": -13.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0,
+   "referenceNetR": 0,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.6,
+   "referenceNetR": -5.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4,
+   "referenceNetR": -7.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9.98,
+   "referenceNetR": -5.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.88,
+   "referenceNetR": 8.87,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1,
+   "referenceNetR": -1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.72,
+   "referenceNetR": 8.18,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.33,
+   "referenceNetR": 24,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.8,
+   "referenceNetR": 1.94,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.99,
+   "referenceNetR": -1.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.61,
+   "referenceNetR": 8.1,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.19,
+   "referenceNetR": -7.56,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.14,
+   "referenceNetR": 0.22,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "ETHUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -16.95,
+   "referenceNetR": -12.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 11.26,
+   "referenceNetR": 12.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.49,
+   "referenceNetR": 0.49,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.17,
+   "referenceNetR": 5.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.5,
+   "referenceNetR": 2.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.29,
+   "referenceNetR": -0.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 12.6,
+   "referenceNetR": 14.49,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.96,
+   "referenceNetR": 1.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.64,
+   "referenceNetR": 11.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.03,
+   "referenceNetR": -2.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.61,
+   "referenceNetR": 4.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.33,
+   "referenceNetR": 3.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "FILUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.4,
+   "referenceNetR": -8.78,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.12,
+   "referenceNetR": 9.01,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -11.11,
+   "referenceNetR": -0.61,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.37,
+   "referenceNetR": -9.09,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.41,
+   "referenceNetR": 5.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.35,
+   "referenceNetR": 6.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.5,
+   "referenceNetR": 14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.2,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.93,
+   "referenceNetR": -2.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.76,
+   "referenceNetR": -4.15,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.89,
+   "referenceNetR": 2.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.02,
+   "referenceNetR": -2.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "HBARUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9.57,
+   "referenceNetR": -7.8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -13.97,
+   "referenceNetR": -6.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 22.85,
+   "referenceNetR": 4.84,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.87,
+   "referenceNetR": 8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.83,
+   "referenceNetR": 4.01,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -13.53,
+   "referenceNetR": -3.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -13.21,
+   "referenceNetR": -3.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.06,
+   "referenceNetR": 0.97,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.32,
+   "referenceNetR": 1.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 24.11,
+   "referenceNetR": 27.32,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.84,
+   "referenceNetR": 20.65,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.57,
+   "referenceNetR": -2.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "INJUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.87,
+   "referenceNetR": 12.66,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -20.17,
+   "referenceNetR": -8.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.21,
+   "referenceNetR": 9.96,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.52,
+   "referenceNetR": 3.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.2,
+   "referenceNetR": 0.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.43,
+   "referenceNetR": 14.4,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.76,
+   "referenceNetR": 13.33,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.01,
+   "referenceNetR": -7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.02,
+   "referenceNetR": 1.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -13.85,
+   "referenceNetR": 3.76,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.35,
+   "referenceNetR": 5.94,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.42,
+   "referenceNetR": -3.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LINKUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.54,
+   "referenceNetR": 3.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.51,
+   "referenceNetR": -9.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 14.49,
+   "referenceNetR": 11.99,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -8.33,
+   "referenceNetR": -1.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.02,
+   "referenceNetR": 0.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 14.75,
+   "referenceNetR": 12.76,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 8,
+   "referenceNetR": 5.9,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.04,
+   "referenceNetR": 8.17,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.02,
+   "referenceNetR": 1.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -13.12,
+   "referenceNetR": -3.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 11.77,
+   "referenceNetR": 6.36,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.68,
+   "referenceNetR": 5.86,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "LTCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.91,
+   "referenceNetR": 9.28,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 8.05,
+   "referenceNetR": -10.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.5,
+   "referenceNetR": -3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.96,
+   "referenceNetR": -1.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.18,
+   "referenceNetR": -0.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.34,
+   "referenceNetR": 6.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -15.1,
+   "referenceNetR": -6.65,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.84,
+   "referenceNetR": -1.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.92,
+   "referenceNetR": -4.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.68,
+   "referenceNetR": 3.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.2,
+   "referenceNetR": -1.69,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.41,
+   "referenceNetR": 1.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "NEARUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.22,
+   "referenceNetR": 1.41,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.49,
+   "referenceNetR": -12.44,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.25,
+   "referenceNetR": -0.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3,
+   "referenceNetR": -4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.12,
+   "referenceNetR": 5.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.71,
+   "referenceNetR": 10.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.57,
+   "referenceNetR": -0.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.01,
+   "referenceNetR": 1.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.62,
+   "referenceNetR": 6.29,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.23,
+   "referenceNetR": -6.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.56,
+   "referenceNetR": -2.22,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.14,
+   "referenceNetR": 2.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "OPUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.64,
+   "referenceNetR": -7.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.75,
+   "referenceNetR": -3.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.28,
+   "referenceNetR": 3.59,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.08,
+   "referenceNetR": 7.3,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.6,
+   "referenceNetR": 4.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.59,
+   "referenceNetR": 24.64,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.76,
+   "referenceNetR": 7.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.25,
+   "referenceNetR": 1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.38,
+   "referenceNetR": -4.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 24.2,
+   "referenceNetR": 19.4,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.04,
+   "referenceNetR": 28.24,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.5,
+   "referenceNetR": -2.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "PEPEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1,
+   "referenceNetR": -11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.63,
+   "referenceNetR": 14.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.09,
+   "referenceNetR": -2.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.14,
+   "referenceNetR": -1.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.63,
+   "referenceNetR": -7.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 5.45,
+   "referenceNetR": -6.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6,
+   "referenceNetR": -0.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.95,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.6,
+   "referenceNetR": 0.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 20.02,
+   "referenceNetR": 15.69,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 11.74,
+   "referenceNetR": 12.57,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.16,
+   "referenceNetR": 3.16,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SEIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.92,
+   "referenceNetR": 4.52,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 8.37,
+   "referenceNetR": 5.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.54,
+   "referenceNetR": 6.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.43,
+   "referenceNetR": 9.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7,
+   "referenceNetR": -4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -18.03,
+   "referenceNetR": 4.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -8,
+   "referenceNetR": -16.04,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.5,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.17,
+   "referenceNetR": -4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.23,
+   "referenceNetR": -3.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 8.92,
+   "referenceNetR": 10.45,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3,
+   "referenceNetR": 3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SHIBUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.52,
+   "referenceNetR": 0.78,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 10.39,
+   "referenceNetR": 12.32,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.83,
+   "referenceNetR": 4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.92,
+   "referenceNetR": 6.84,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.84,
+   "referenceNetR": -0.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.81,
+   "referenceNetR": 12.25,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.95,
+   "referenceNetR": 15.22,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 12.75,
+   "referenceNetR": 6.09,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.77,
+   "referenceNetR": 1.23,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 14.35,
+   "referenceNetR": 18.73,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.67,
+   "referenceNetR": 8.48,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.81,
+   "referenceNetR": -5.81,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SOLUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9,
+   "referenceNetR": -10,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.43,
+   "referenceNetR": 0.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2,
+   "referenceNetR": -7.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.02,
+   "referenceNetR": 1.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.05,
+   "referenceNetR": 2.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 20.14,
+   "referenceNetR": 18.05,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.85,
+   "referenceNetR": 23.63,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 11.08,
+   "referenceNetR": 5.02,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.05,
+   "referenceNetR": -3.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 31.94,
+   "referenceNetR": 29.81,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 21.44,
+   "referenceNetR": 19.15,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.82,
+   "referenceNetR": -9.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "SUIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.47,
+   "referenceNetR": -5.77,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.22,
+   "referenceNetR": 6.68,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.06,
+   "referenceNetR": 0.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.58,
+   "referenceNetR": 7.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.34,
+   "referenceNetR": -0.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -14.89,
+   "referenceNetR": -5.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.5,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.78,
+   "referenceNetR": 2.88,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -9.03,
+   "referenceNetR": -8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 12.97,
+   "referenceNetR": 6.77,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -7.84,
+   "referenceNetR": -3.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5,
+   "referenceNetR": -5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "TIAUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -1.77,
+   "referenceNetR": -0.72,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.69,
+   "referenceNetR": -1.21,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 13.38,
+   "referenceNetR": 7.5,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.02,
+   "referenceNetR": 2.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.19,
+   "referenceNetR": 3.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.64,
+   "referenceNetR": 1.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.66,
+   "referenceNetR": 1.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 1.66,
+   "referenceNetR": 0.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.12,
+   "referenceNetR": 5.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -0.3,
+   "referenceNetR": 4.8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -17.54,
+   "referenceNetR": -19.24,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.23,
+   "referenceNetR": -1.21,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "UNIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -10.15,
+   "referenceNetR": -6.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 2.71,
+   "referenceNetR": 10.54,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.54,
+   "referenceNetR": 7.28,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 11.14,
+   "referenceNetR": 11,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 3.4,
+   "referenceNetR": 4.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 16.6,
+   "referenceNetR": 19.18,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.01,
+   "referenceNetR": -6.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.7,
+   "referenceNetR": 1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.95,
+   "referenceNetR": -3.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 18,
+   "referenceNetR": 10.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 15.2,
+   "referenceNetR": 15.41,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.86,
+   "referenceNetR": 7.78,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XLMUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -2.92,
+   "referenceNetR": -2.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 19.45,
+   "referenceNetR": 27.35,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 7.5,
+   "referenceNetR": 1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -3.06,
+   "referenceNetR": -4.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -5.07,
+   "referenceNetR": -4.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 9.49,
+   "referenceNetR": 9.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 6.39,
+   "referenceNetR": -8.37,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 4.87,
+   "referenceNetR": -5.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -4.13,
+   "referenceNetR": 1.97,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 14.09,
+   "referenceNetR": 7.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -19.23,
+   "referenceNetR": 9.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": -6.75,
+   "referenceNetR": -3.75,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:35.730Z",
+   "key": "XRPUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0% round-trip cost",
+   "gracexNetR": 0.85,
+   "referenceNetR": 7.32,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.48,
+   "referenceNetR": -9.7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.27,
+   "referenceNetR": -2.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.15,
+   "referenceNetR": 0.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.38,
+   "referenceNetR": 0.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 14.9,
+   "referenceNetR": 16.01,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.17,
+   "referenceNetR": -13.56,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.03,
+   "referenceNetR": 4.56,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.33,
+   "referenceNetR": -1.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 10.76,
+   "referenceNetR": 3.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -42.57,
+   "referenceNetR": -60.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.07,
+   "referenceNetR": -6.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AAVEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.98,
+   "referenceNetR": -10.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.62,
+   "referenceNetR": -0.59,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.78,
+   "referenceNetR": -11.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.47,
+   "referenceNetR": -11.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.22,
+   "referenceNetR": 3.37,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.37,
+   "referenceNetR": 1.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.85,
+   "referenceNetR": -1.55,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.97,
+   "referenceNetR": -3.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.06,
+   "referenceNetR": -4.91,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.37,
+   "referenceNetR": -22.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -42.36,
+   "referenceNetR": -51.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.6,
+   "referenceNetR": 0.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ADAUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.38,
+   "referenceNetR": -17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.19,
+   "referenceNetR": -8.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.64,
+   "referenceNetR": 3.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.32,
+   "referenceNetR": 1.29,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.41,
+   "referenceNetR": 0.86,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.8,
+   "referenceNetR": -7.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 11.2,
+   "referenceNetR": -14.44,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.26,
+   "referenceNetR": -3.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.03,
+   "referenceNetR": -6.69,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.5,
+   "referenceNetR": 4.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.74,
+   "referenceNetR": -22.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.41,
+   "referenceNetR": 8.76,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ALGOUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.53,
+   "referenceNetR": -10.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.78,
+   "referenceNetR": -10.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -16.67,
+   "referenceNetR": -11.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.03,
+   "referenceNetR": 0.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.6,
+   "referenceNetR": -0.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.09,
+   "referenceNetR": 6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.45,
+   "referenceNetR": 10.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.21,
+   "referenceNetR": 3.91,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.55,
+   "referenceNetR": 1.77,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.76,
+   "referenceNetR": -1.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -27.52,
+   "referenceNetR": -45.56,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.44,
+   "referenceNetR": -0.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "APTUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.39,
+   "referenceNetR": -23.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.05,
+   "referenceNetR": -7.44,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -22.55,
+   "referenceNetR": -8.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.11,
+   "referenceNetR": -3.26,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.48,
+   "referenceNetR": -4.14,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -16.38,
+   "referenceNetR": -5.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.14,
+   "referenceNetR": 8.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 4.04,
+   "referenceNetR": -0.15,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.82,
+   "referenceNetR": 1.7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19,
+   "referenceNetR": -6.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.69,
+   "referenceNetR": -10.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.26,
+   "referenceNetR": 1.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ARBUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.44,
+   "referenceNetR": -17.81,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7,
+   "referenceNetR": 10.73,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.06,
+   "referenceNetR": -6.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.83,
+   "referenceNetR": -4.69,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.19,
+   "referenceNetR": 3.82,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 21.58,
+   "referenceNetR": 5.54,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.28,
+   "referenceNetR": 9.83,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.08,
+   "referenceNetR": 1.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.34,
+   "referenceNetR": 1.59,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -35.19,
+   "referenceNetR": -16.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -37.4,
+   "referenceNetR": -56.46,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.51,
+   "referenceNetR": -1.79,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ATOMUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -15.8,
+   "referenceNetR": -18.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 12.3,
+   "referenceNetR": 12.5,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.38,
+   "referenceNetR": -3.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.85,
+   "referenceNetR": -14.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 6.79,
+   "referenceNetR": 5.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -21.93,
+   "referenceNetR": -7.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.32,
+   "referenceNetR": -11.08,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.75,
+   "referenceNetR": -1.15,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.96,
+   "referenceNetR": 3.48,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -51.66,
+   "referenceNetR": -37.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.83,
+   "referenceNetR": -39.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.68,
+   "referenceNetR": -13.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "AVAXUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.7,
+   "referenceNetR": -12.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.01,
+   "referenceNetR": 6.12,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.03,
+   "referenceNetR": 4.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.84,
+   "referenceNetR": -4.46,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.87,
+   "referenceNetR": 1.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 9.31,
+   "referenceNetR": 14.86,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.15,
+   "referenceNetR": 1.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.16,
+   "referenceNetR": 0.47,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.99,
+   "referenceNetR": -2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -36.2,
+   "referenceNetR": -7.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.98,
+   "referenceNetR": -51.62,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.39,
+   "referenceNetR": -9.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BCHUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.38,
+   "referenceNetR": -11.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.05,
+   "referenceNetR": -15.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.04,
+   "referenceNetR": -7.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.9,
+   "referenceNetR": 2.16,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.85,
+   "referenceNetR": -1.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.55,
+   "referenceNetR": -0.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.86,
+   "referenceNetR": 7.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 6.2,
+   "referenceNetR": -0.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.36,
+   "referenceNetR": -2.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.41,
+   "referenceNetR": -8.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.26,
+   "referenceNetR": 9.73,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.57,
+   "referenceNetR": 0.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BONKUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.67,
+   "referenceNetR": -3.56,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.28,
+   "referenceNetR": -18.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -33.49,
+   "referenceNetR": -12.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.56,
+   "referenceNetR": -1.75,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.91,
+   "referenceNetR": -2.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.78,
+   "referenceNetR": -1.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.11,
+   "referenceNetR": -0.81,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.66,
+   "referenceNetR": 2.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.63,
+   "referenceNetR": -1.3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -36.36,
+   "referenceNetR": -53.72,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -50.67,
+   "referenceNetR": -48,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.92,
+   "referenceNetR": -15.64,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "BTCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.78,
+   "referenceNetR": -24.79,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 4.47,
+   "referenceNetR": 10.83,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -27.02,
+   "referenceNetR": -3.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.83,
+   "referenceNetR": 5.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.79,
+   "referenceNetR": 0.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 9.3,
+   "referenceNetR": 0.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.33,
+   "referenceNetR": -7.8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.25,
+   "referenceNetR": -4.87,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.8,
+   "referenceNetR": -2.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.46,
+   "referenceNetR": 7.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -34.34,
+   "referenceNetR": -28.04,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7.15,
+   "referenceNetR": 9.09,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOGEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.56,
+   "referenceNetR": -17.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.56,
+   "referenceNetR": -4.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -18.97,
+   "referenceNetR": -16.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.29,
+   "referenceNetR": -7.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.24,
+   "referenceNetR": -2.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.43,
+   "referenceNetR": 1.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.35,
+   "referenceNetR": -9.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.37,
+   "referenceNetR": -3.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.82,
+   "referenceNetR": 5.55,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -61.87,
+   "referenceNetR": -44.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -33.96,
+   "referenceNetR": -44.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.71,
+   "referenceNetR": -5.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "DOTUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -18.88,
+   "referenceNetR": -17.79,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.71,
+   "referenceNetR": -0.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.06,
+   "referenceNetR": -1.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.9,
+   "referenceNetR": 0.91,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.11,
+   "referenceNetR": -1.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.5,
+   "referenceNetR": -21.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.13,
+   "referenceNetR": -4.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.25,
+   "referenceNetR": -0.37,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.71,
+   "referenceNetR": -0.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.5,
+   "referenceNetR": 10.93,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -23.18,
+   "referenceNetR": -39.92,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0,
+   "referenceNetR": 0,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.17,
+   "referenceNetR": -18.54,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.69,
+   "referenceNetR": -25.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -35.17,
+   "referenceNetR": -13.99,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.79,
+   "referenceNetR": 0.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.37,
+   "referenceNetR": -2.29,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.55,
+   "referenceNetR": 3.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.88,
+   "referenceNetR": 12.26,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.91,
+   "referenceNetR": -0.03,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.7,
+   "referenceNetR": -3.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.35,
+   "referenceNetR": -1.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -50.7,
+   "referenceNetR": -58.37,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.8,
+   "referenceNetR": -13.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "ETHUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -27.3,
+   "referenceNetR": -25.01,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.05,
+   "referenceNetR": 2.88,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.3,
+   "referenceNetR": -6.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.9,
+   "referenceNetR": 2.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.29,
+   "referenceNetR": 1.01,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.01,
+   "referenceNetR": -4.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 6.67,
+   "referenceNetR": 6.86,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.17,
+   "referenceNetR": 0.7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.28,
+   "referenceNetR": 10.59,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.84,
+   "referenceNetR": -22.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.26,
+   "referenceNetR": -28.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.09,
+   "referenceNetR": 1.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "FILUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.64,
+   "referenceNetR": -21.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.8,
+   "referenceNetR": -2.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -26.44,
+   "referenceNetR": -7.96,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.78,
+   "referenceNetR": -12.7,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.9,
+   "referenceNetR": 3.49,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.77,
+   "referenceNetR": -0.23,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.54,
+   "referenceNetR": 4.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.43,
+   "referenceNetR": -2.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.81,
+   "referenceNetR": -4.21,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -30.31,
+   "referenceNetR": -30.72,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -22.44,
+   "referenceNetR": -46.08,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.08,
+   "referenceNetR": -6.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "HBARUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -21.76,
+   "referenceNetR": -22.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.87,
+   "referenceNetR": -12.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 13.42,
+   "referenceNetR": 0.35,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7.97,
+   "referenceNetR": 6.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.59,
+   "referenceNetR": 2.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -18.63,
+   "referenceNetR": -6.06,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -18.03,
+   "referenceNetR": -8.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.89,
+   "referenceNetR": 0.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.32,
+   "referenceNetR": 0.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.76,
+   "referenceNetR": 8.3,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.21,
+   "referenceNetR": -8.91,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.53,
+   "referenceNetR": -4.79,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "INJUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.22,
+   "referenceNetR": 1.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -34.1,
+   "referenceNetR": -19.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -18.78,
+   "referenceNetR": 2.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.95,
+   "referenceNetR": -0.37,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.01,
+   "referenceNetR": -0.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.65,
+   "referenceNetR": 11.17,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.67,
+   "referenceNetR": 4.87,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.69,
+   "referenceNetR": -7.86,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.53,
+   "referenceNetR": 0.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -43.67,
+   "referenceNetR": -19.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -36.68,
+   "referenceNetR": -43.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.09,
+   "referenceNetR": -12.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LINKUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.59,
+   "referenceNetR": -9.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -22.55,
+   "referenceNetR": -24.67,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.6,
+   "referenceNetR": 4.52,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.34,
+   "referenceNetR": -7.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.53,
+   "referenceNetR": -1.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7.56,
+   "referenceNetR": 8.36,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.05,
+   "referenceNetR": -4.07,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.07,
+   "referenceNetR": 6.72,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.05,
+   "referenceNetR": -1.48,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -49.13,
+   "referenceNetR": -34.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.78,
+   "referenceNetR": -40.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.86,
+   "referenceNetR": -6.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "LTCUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.35,
+   "referenceNetR": -3.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.01,
+   "referenceNetR": -16.46,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.01,
+   "referenceNetR": -8.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.73,
+   "referenceNetR": -4.46,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.26,
+   "referenceNetR": -1.76,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.09,
+   "referenceNetR": 2.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.32,
+   "referenceNetR": -12.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.53,
+   "referenceNetR": -1.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.32,
+   "referenceNetR": -5.9,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -21.75,
+   "referenceNetR": -14.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -32.58,
+   "referenceNetR": -30.46,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.54,
+   "referenceNetR": -2.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "NEARUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 9.31,
+   "referenceNetR": -7.78,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.64,
+   "referenceNetR": -23.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.44,
+   "referenceNetR": -8.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.1,
+   "referenceNetR": -5.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.63,
+   "referenceNetR": 3.92,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 10.72,
+   "referenceNetR": 8.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -15.63,
+   "referenceNetR": -4.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.84,
+   "referenceNetR": 1.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.26,
+   "referenceNetR": 5.49,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.88,
+   "referenceNetR": -21.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.66,
+   "referenceNetR": -27.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.79,
+   "referenceNetR": 0.79,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "OPUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.27,
+   "referenceNetR": -15.62,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.77,
+   "referenceNetR": -12.86,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.73,
+   "referenceNetR": -1.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.55,
+   "referenceNetR": 4.26,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 3.52,
+   "referenceNetR": 3.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.95,
+   "referenceNetR": 21.68,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -13.09,
+   "referenceNetR": 1.01,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.49,
+   "referenceNetR": 0.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.21,
+   "referenceNetR": -5.43,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 10.07,
+   "referenceNetR": 5.58,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.2,
+   "referenceNetR": 5.16,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.29,
+   "referenceNetR": -4.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "PEPEUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.27,
+   "referenceNetR": -15.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -16.54,
+   "referenceNetR": 4.23,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.8,
+   "referenceNetR": -9.62,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.89,
+   "referenceNetR": -1.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.29,
+   "referenceNetR": -9.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.6,
+   "referenceNetR": -9.55,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.4,
+   "referenceNetR": -7.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.26,
+   "referenceNetR": -2.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.59,
+   "referenceNetR": -0.71,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.16,
+   "referenceNetR": 7.33,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.27,
+   "referenceNetR": -14.8,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.37,
+   "referenceNetR": 1.93,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SEIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.93,
+   "referenceNetR": -9.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.72,
+   "referenceNetR": -2.6,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.79,
+   "referenceNetR": -0.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7.37,
+   "referenceNetR": 6.54,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.96,
+   "referenceNetR": -6.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -26.89,
+   "referenceNetR": -1.57,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.63,
+   "referenceNetR": -23.2,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.83,
+   "referenceNetR": -2.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.11,
+   "referenceNetR": -4.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.39,
+   "referenceNetR": -8.97,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.79,
+   "referenceNetR": -4.38,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.88,
+   "referenceNetR": 1.88,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SHIBUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.64,
+   "referenceNetR": -4.34,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.81,
+   "referenceNetR": -0.45,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.71,
+   "referenceNetR": -4.21,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.66,
+   "referenceNetR": 1.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.35,
+   "referenceNetR": -1.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.9,
+   "referenceNetR": 6.98,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.98,
+   "referenceNetR": 7.89,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.56,
+   "referenceNetR": 5.58,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.15,
+   "referenceNetR": -0.11,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -15.5,
+   "referenceNetR": -13.66,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -42.75,
+   "referenceNetR": -43.08,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.18,
+   "referenceNetR": -20.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SOLUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.23,
+   "referenceNetR": -23.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.87,
+   "referenceNetR": -8.02,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.82,
+   "referenceNetR": -13.67,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.95,
+   "referenceNetR": -2.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 2.71,
+   "referenceNetR": 0.24,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 17.84,
+   "referenceNetR": 15.48,
+   "proven": "11"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.24,
+   "referenceNetR": 16.64,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 7.64,
+   "referenceNetR": 4.18,
+   "proven": "10"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.29,
+   "referenceNetR": -3.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 8.53,
+   "referenceNetR": 7.25,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -21.37,
+   "referenceNetR": -26.59,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -17.27,
+   "referenceNetR": -16,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "SUIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.23,
+   "referenceNetR": -18.75,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.29,
+   "referenceNetR": 0.35,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -10.8,
+   "referenceNetR": -5.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 4.51,
+   "referenceNetR": 5.63,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.93,
+   "referenceNetR": -1.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.94,
+   "referenceNetR": -7.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 4.2,
+   "referenceNetR": -7.31,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.57,
+   "referenceNetR": 2.32,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.04,
+   "referenceNetR": -8.74,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.02,
+   "referenceNetR": -15.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -26.97,
+   "referenceNetR": -33.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -5.85,
+   "referenceNetR": -5.89,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "TIAUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.48,
+   "referenceNetR": -13.22,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.85,
+   "referenceNetR": -7.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1,
+   "referenceNetR": 1.17,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -1.03,
+   "referenceNetR": -0.65,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.24,
+   "referenceNetR": 1.39,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.72,
+   "referenceNetR": -1.85,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.5,
+   "referenceNetR": -3.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.35,
+   "referenceNetR": 0.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.95,
+   "referenceNetR": 4.95,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -12.98,
+   "referenceNetR": -7.68,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -51.17,
+   "referenceNetR": -59.41,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.22,
+   "referenceNetR": -4.76,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "UNIUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -20.26,
+   "referenceNetR": -18.36,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -11.27,
+   "referenceNetR": -1.84,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -3.04,
+   "referenceNetR": -1.19,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 6.09,
+   "referenceNetR": 6.05,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 0.19,
+   "referenceNetR": 3.23,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 10.56,
+   "referenceNetR": 15.15,
+   "proven": "01"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.98,
+   "referenceNetR": -12.67,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -2.14,
+   "referenceNetR": 0.4,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -7.69,
+   "referenceNetR": -5.1,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.19,
+   "referenceNetR": -17.13,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -25.5,
+   "referenceNetR": -28.88,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -4.7,
+   "referenceNetR": -2.97,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XLMUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -14.56,
+   "referenceNetR": -18.5,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|15m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 5.55,
+   "referenceNetR": 14.21,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|15m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -15.48,
+   "referenceNetR": -9.27,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|15m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -9.48,
+   "referenceNetR": -10,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|15m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.75,
+   "referenceNetR": -6.42,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|1h|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": 1.08,
+   "referenceNetR": 2.83,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|1h|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.25,
+   "referenceNetR": -19.94,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|1h|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -0.84,
+   "referenceNetR": -8.97,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|1h|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -6.41,
+   "referenceNetR": 0.53,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|5m|flow",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.23,
+   "referenceNetR": -18.04,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|5m|sniper",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -64.07,
+   "referenceNetR": -41.28,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|5m|squeeze",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -19.06,
+   "referenceNetR": -14.18,
+   "proven": "00"
+  },
+  {
+   "lab": "scanner",
+   "at": "2026-12-08T21:30:50.607Z",
+   "key": "XRPUSD|5m|reversal",
+   "config": "GraceX vs reference settings, 0.2% round-trip cost",
+   "gracexNetR": -8.13,
+   "referenceNetR": -6.36,
+   "proven": "00"
+  },
+  {
+   "lab": "consensus",
+   "at": "2026-12-08T21:41:55.655Z",
+   "key": "consensus|5m|current",
+   "config": "5m entry, 0.2% round-trip cost, 30 coins, Coinbase candles",
+   "rule": "4 of 5 agree, 1h and 4h must confirm",
+   "trades": 1675,
+   "expectancyR": -0.3,
+   "netR": -503.21,
+   "pf": 0.66,
+   "maxDrawdownR": 553.83,
+   "winRate": 0.356
+  },
+  {
+   "lab": "consensus",
+   "at": "2026-12-08T21:41:55.655Z",
+   "key": "consensus|5m|plain",
+   "config": "5m entry, 0.2% round-trip cost, 30 coins, Coinbase candles",
+   "rule": "any 4 of 5 timeframes agree",
+   "trades": 3087,
+   "expectancyR": -0.383,
+   "netR": -1181.49,
+   "pf": 0.59,
+   "maxDrawdownR": 1233.1,
+   "winRate": 0.338
+  },
+  {
+   "lab": "highwin",
+   "at": "2026-12-08T22:19:50.675Z",
+   "key": "highwin|15m",
+   "config": "HighWin v1 rules, 0.2% cost, 30 coins, 2025-11-03 to 2026-12-08",
+   "trades": 1053,
+   "winRate": 0.302,
+   "expectancyR": -0.181,
+   "netR": -190.498,
+   "profitFactor": 0.519,
+   "maxDrawdownR": 194.456,
+   "doubleCostNetR": -395.074,
+   "frozen": {
+    "from": 1788912000000,
+    "to": 1796688000000,
+    "trades": 316,
+    "winRate": 0.316,
+    "expectancyR": -0.125,
+    "netR": -39.559,
+    "profitFactor": 0.635,
+    "maxDrawdownR": 42.233
+   },
+   "passed": false
+  },
+  {
+   "lab": "trinity",
+   "at": "2026-12-08T23:04:35.206Z",
+   "key": "trinity|v1",
+   "config": "Trinity v1 rules, 0.2% cost, 30 coins, 2025-11-03 to 2026-12-08, news off",
+   "trades": 861,
+   "winRate": 0.472,
+   "expectancyR": -0.146,
+   "netR": -125.344,
+   "profitFactor": 0.798,
+   "maxDrawdownR": 163.658,
+   "doubleCostNetR": -379.008
+  }
+ ]
+}

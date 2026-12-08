@@ -1,7 +1,8 @@
-import {parseOHLC,parseTicker,parseForexBars,parseForexQuote,cryptoCatalog,forexCatalog} from './market-feed.mjs';
+import {parseOHLC,parseTicker,parseForexBars,parseForexQuote,cryptoCatalog} from './market-feed.mjs';
 import {INTERVAL_MS} from './gracex-core.mjs';
 export class FeedError extends Error { constructor(code){super(code);this.code=code;} }
-export const defaultMarkets=[['BTCUSD','kraken','XBTUSD'],['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD'],['XRPUSD','kraken','XRPUSD'],['EURUSD','fx','EURUSD'],['GBPUSD','fx','GBPUSD'],['USDJPY','fx','USDJPY'],['AUDUSD','fx','AUDUSD']];
+// Robot universe is crypto only (no forex, no stablecoins).
+export const defaultMarkets=[['BTCUSD','kraken','XBTUSD'],['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD'],['XRPUSD','kraken','XRPUSD']];
 const hosts=new Set(['api.kraken.com','api.exchange.coinbase.com','biquote.io','api.biquote.io']);
 export async function requestJSON(url,fetcher=(...a)=>fetch(...a)){
  let u=new URL(url);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
@@ -53,8 +54,12 @@ async function primaryBars(m,interval,fetcher,now=Date.now()){
  }catch{throw new FeedError('invalid_candles')}
 
 }
-export async function marketQuote(m,fetcher){
+// The hourly catalog reads every Kraken ticker at once; quotes in that same run reuse it, saving one request per market.
+let tickerCache=null;
+export async function marketQuote(m,fetcher,now=Date.now()){
  if(m[1]!=='kraken')return primaryQuote(m,fetcher);
+ const row=tickerCache&&now-tickerCache.at>=0&&now-tickerCache.at<60000?tickerCache.rows[m[2]]:null;
+ if(row)try{return parseTicker({error:[],result:{[m[2]]:row}},now)}catch{}
  try{return await primaryQuote(m,fetcher)}catch(e){
   const product=coinbaseProduct(m[0]);if(!product)throw e;
   try{const d=await requestJSON('https://api.exchange.coinbase.com/products/'+encodeURIComponent(product)+'/ticker',fetcher);const bid=Number(d?.bid),ask=Number(d?.ask);
@@ -63,21 +68,20 @@ export async function marketQuote(m,fetcher){
 }
 async function primaryQuote(m,fetcher){const [symbol,venue,pair]=m;const u=venue==='kraken'?new URL('https://api.kraken.com/0/public/Ticker'):new URL('https://biquote.io/api/latest');u.searchParams.set(venue==='kraken'?'pair':'symbols',pair);const d=await requestJSON(u,fetcher);try{if(venue==='kraken')return parseTicker(d);const row=d[symbol];const quote=parseForexQuote({...row,time:row?.timestamp},symbol);if(row?.stale===true||row?.marketState==='closed')return {...quote,stale:true,marketState:'closed'};return quote}catch{throw new FeedError('invalid_quote')}}
 // Liquid universe: thin coins and exotic FX crosses gave wide spreads and a 12-hour rotation.
-export const CRYPTO_LIMIT=72;
-export const FX_MAJORS=new Set(['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']);
+export const CRYPTO_LIMIT=30;
 const USD_PER={USD:1,USDT:1,USDC:1,EUR:1.1,GBP:1.3}; // ranking only
 const STABLE=new Set(['USDT','USDC','USDG','DAI','PYUSD','FDUSD','TUSD','USDS','USDE','USDD','RLUSD','USD1','USDQ','USDR','EURC','EURT','EURQ','EURR','EUROP','AUDD']);
 // Pegged coins never trend; also catch unknown USD pegs by price and 24h range.
 export function isStable(base,row,quote){if(STABLE.has(base))return true;const p=Number(row?.p?.[1]),h=Number(row?.h?.[1]),l=Number(row?.l?.[1]);return ['USD','USDT','USDC'].includes(quote)&&Math.abs(p-1)<0.02&&p>0&&(h-l)/p<0.01}
 export function usdVolume(row,quote){const v=Number(row?.v?.[1]),p=Number(row?.p?.[1]),k=USD_PER[quote];return k&&v>0&&p>0?v*p*k:0}
-export async function discoverMarkets(fetcher){
- const result=await Promise.allSettled([requestJSON('https://api.kraken.com/0/public/AssetPairs',fetcher),requestJSON('https://biquote.io/api/symbols?type=Forex&quotedWithinDays=7',fetcher),requestJSON('https://api.kraken.com/0/public/Ticker',fetcher)]);
- const markets=[];let cryptoOK=false,fxOK=false;
- if(result[0].status==='fulfilled'&&result[2].status==='fulfilled')try{
-  const rows=cryptoCatalog(result[0].value),ticker=result[2].value?.result||{};const byCoin=new Map();
+// Top CRYPTO_LIMIT coins by 24h USD volume on Kraken, one pair per coin (USD preferred). No forex.
+export async function discoverMarkets(fetcher,now=Date.now()){
+ const result=await Promise.allSettled([requestJSON('https://api.kraken.com/0/public/AssetPairs',fetcher),requestJSON('https://api.kraken.com/0/public/Ticker',fetcher)]);
+ const markets=[];let cryptoOK=false;
+ if(result[0].status==='fulfilled'&&result[1].status==='fulfilled')try{
+  const rows=cryptoCatalog(result[0].value),ticker=result[1].value?.result||{};const byCoin=new Map();
   for(const r of rows){const [base,quote]=r.description.split('/');const rank=['USD','USDT','USDC','EUR','GBP','BTC','ETH'].indexOf(quote);if(rank<0)continue;const old=byCoin.get(base);if(!old||rank<old.rank)byCoin.set(base,{rank,r,volume:isStable(base,ticker[r.pair],quote)?0:usdVolume(ticker[r.pair],quote)});}
   const liquid=[...byCoin.values()].filter(x=>x.volume>0).sort((a,b)=>b.volume-a.volume||a.r.name.localeCompare(b.r.name)).slice(0,CRYPTO_LIMIT);
-  for(const {r} of liquid)markets.push([r.name,'kraken',r.pair]);cryptoOK=markets.length>0}catch{}
- if(result[1].status==='fulfilled')try{for(const r of forexCatalog(result[1].value))if(FX_MAJORS.has(r.name.slice(0,3))&&FX_MAJORS.has(r.name.slice(3)))markets.push([r.name,'fx',r.pair]);fxOK=markets.some(m=>m[1]==='fx')}catch{}
- return {markets,cryptoOK,fxOK};
+  for(const {r} of liquid)markets.push([r.name,'kraken',r.pair]);cryptoOK=markets.length>0;tickerCache={at:now,rows:ticker}}catch{}
+ return {markets,cryptoOK};
 }

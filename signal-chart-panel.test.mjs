@@ -36,3 +36,8 @@ test('the built app includes an explicit chart route and keeps the overlay out o
  assert.match(app,/rows.length===1\)\{chooseWatch\(rows\[0\].id\)/);
  assert.match(app,/watchChoices.replaceChildren/);
 });
+
+test('a demo signal is labelled DEMO on the chart',()=>{
+ const v=signalViewData({...signal,id:'gx8-BTCUSD-5m-1-long',stage:undefined,side:'long',demo:true,plan:{entry:100,stop:98,target:104}},[]);
+ assert.equal(v.levels.label,'DEMO ENTRY');
+});

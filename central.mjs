@@ -1,32 +1,35 @@
 import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from './signal-flow.mjs';
 import {GRACEX,spreadTooWide,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,paperCooldownUntil,managePaperTrade,quoteMidpoint,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
 import {learnFromTrade,applyLearning} from './learning.mjs';
-import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-feed.mjs';
+import {defaultMarkets,marketBars,marketQuote,discoverMarkets,CRYPTO_LIMIT} from './cloud-feed.mjs';
 import {deliver,validSubscription} from './webpush.mjs';
 import {trendWave} from './install-source/scanners/trendwave.js';
 import {detectChartPattern} from './install-source/scanners/patterns.js';
 import {STRATEGIES,context} from './install-source/scanners/strategies.js';
 import {PROOF} from './install-source/scanners/scanner-proof.js';
 import {preset} from './install-source/scanners/presets.js';
+import {TRINITY,liveView,trinityRead,trinityStep,exitsOf,newsBlock,currenciesOf} from './install-source/scanners/trinity.js';
 const SCANNER_NAMES={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
 // A scanner that passed its backtest on this coin and timeframe, firing on its latest closed candle,
 // is a GraceX signal too, while price is still within half the risk of the scanner's entry.
 // Larger timeframes are checked first. Markets are scanned in rotation, so this catches signals the
-// exact-close check would miss.
-export function provenScannerSignal(symbol,map,price,now,proof=PROOF){
+// exact-close check would miss. demo=true looks only at scanners NOT proven there (demo trades).
+export function provenScannerSignal(symbol,map,price,now,proof=PROOF,demo=false){
  const sym=String(symbol).replace('XBT','BTC');
  for(const iv of ['1h','15m','5m']){
   const step=INTERVAL_MS[iv],bars=(map.get(iv)||[]).filter(b=>!b.isOpen&&b.time+step<=now),last=bars.at(-1);
   if(!last||now-last.time-step>=step||bars.length<90)continue;
   for(const name of Object.keys(SCANNER_NAMES)){
-   const row=proof.results?.[sym+'|'+iv+'|'+name];if(row?.[0]!==1)continue;
-   const p=row[6]==='pdf'?preset(step):null;
+   const row=proof.results?.[sym+'|'+iv+'|'+name];if((row?.[0]===1)===demo)continue;
+   const p=row?.[6]==='pdf'?preset(step):null;
    const signal=name==='flow'?trendWave(bars,step,Infinity,now,p).signal:STRATEGIES[name](bars,bars.length-1,context(bars,p)).signal;
-   if(signal?.at===last.time&&Math.abs(price-signal.entry)<=.5*Math.abs(signal.entry-signal.stop))return {name,label:SCANNER_NAMES[name],interval:iv,signal,netR:row[3],trades:row[1],winRate:row[2]};
+   if(signal?.at===last.time&&Math.abs(price-signal.entry)<=.5*Math.abs(signal.entry-signal.stop))return {name,label:SCANNER_NAMES[name],interval:iv,signal,netR:row?.[3]??null,trades:row?.[1]??0,winRate:row?.[2]??0,...(demo?{demo:true}:{})};
   }
  }
  return null;
 }
+// Paper trades only on markets where at least one scanner passed the backtest with trading cost.
+export const provenMarket=(symbol,proof=PROOF)=>Object.entries(proof.results||{}).some(([k,v])=>v[0]===1&&k.startsWith(String(symbol).replace('XBT','BTC')+'|'));
 const run=(db,q,...a)=>db.prepare(q).bind(...a).run(), first=(db,q,...a)=>(a.length?db.prepare(q).bind(...a):db.prepare(q)).first(), all=async(db,q,...a)=>(await (a.length?db.prepare(q).bind(...a):db.prepare(q)).all()).results||[];
 const parse=(s,f)=>{try{return JSON.parse(s)||f}catch{return f}};
 const interval='5m',mode='trend',MAX_SUBSCRIBERS=12;
@@ -50,6 +53,9 @@ export async function init(db){
  'CREATE TABLE IF NOT EXISTS gx12_scan_log(symbol TEXT NOT NULL,checked_at INTEGER NOT NULL,bar_time INTEGER,state TEXT NOT NULL,detail TEXT,side TEXT,PRIMARY KEY(symbol,checked_at))',
  'CREATE INDEX IF NOT EXISTS gx12_scan_log_time ON gx12_scan_log(checked_at)',
  'CREATE TABLE IF NOT EXISTS gx13_health(id INTEGER PRIMARY KEY CHECK(id=1),down_since INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS gx15_trinity(id TEXT PRIMARY KEY,symbol TEXT NOT NULL,at INTEGER NOT NULL,data TEXT NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS gx15_trinity_at ON gx15_trinity(at DESC)',
+ 'CREATE TABLE IF NOT EXISTS gx15_news(id INTEGER PRIMARY KEY CHECK(id=1),checked_at INTEGER NOT NULL,fetched_at INTEGER NOT NULL,data TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS gx8_lock(id INTEGER PRIMARY KEY CHECK(id=1),until_at INTEGER NOT NULL,lease TEXT NOT NULL)'
  ]) await db.prepare(q).run();
  await db.prepare('INSERT OR IGNORE INTO gx8_control VALUES(1,1,0)').run();
@@ -69,18 +75,20 @@ export async function enroll(db,sub,token,filter='*',now=Date.now(),headsUp=fals
 }
 export async function subscriber(db,sub,token){if(!validSubscription(sub)||! /^[A-Za-z0-9_-]{43}$/.test(token))return null;return first(db,'SELECT s.*,COALESCE(p.heads_up,0) AS heads_up FROM gx8_subs s LEFT JOIN gx9_alert_prefs p ON p.id=s.id AND p.token_hash=s.token_hash WHERE s.id=? AND s.token_hash=?',await hash(sub.endpoint),await hash(token))}
 export async function remove(db,sub,token){const r=await subscriber(db,sub,token);if(!r)throw Error('not_registered');await db.batch([db.prepare('DELETE FROM gx8_subs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash),db.prepare('DELETE FROM gx9_alert_prefs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash)]);return {ok:true}}
+// One GraceX read per timeframe (1m-4h), each against its higher timeframe. Shared by the robot and consensus-lab.mjs.
+export const timeframeRows=(map,fresh=()=>true)=>SCAN_INTERVALS.map(i=>{const s=GRACEX.inspect(map.get(i),map.get(HIGHER_INTERVAL[i]),GRACEX.modelFor(i),i,HIGHER_INTERVAL[i]);return {interval:i,status:s&&fresh(map.get(i),i)?'ready':'insufficient',setup:s,watchSide:s?.watchSide||'none',signalSide:s?.signalSide||'none',biasSide:s?.bias==='bullish'?'long':s?.bias==='bearish'?'short':'none',qualityPassed:s?.quality?.passed===true}});
 export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
- const intervals=[...SCAN_INTERVALS,'1d'];const fetched=await Promise.allSettled(intervals.map(i=>marketBars(m,i,fetcher,now)));
- // A 1m feed gap must not block the 5m-1d analysis; combineTimeframes treats 1m as optional.
- const optional=new Set(['1m']);
+ const intervals=[...SCAN_INTERVALS,'1d','30m'];const fetched=await Promise.allSettled(intervals.map(i=>marketBars(m,i,fetcher,now)));
+ // A 1m feed gap must not block the 5m-1d analysis; combineTimeframes treats 1m as optional. 30m is Trinity only.
+ const optional=new Set(['1m','30m']);
  const bad=fetched.findIndex((r,j)=>r.status==='rejected'&&!optional.has(intervals[j]));if(bad>=0){const code=fetched[bad].reason?.code||'unexpected';return {state:'feed_error',detail:intervals[bad]+': '+code};}
  const map=new Map(intervals.map((i,j)=>[i,fetched[j].status==='fulfilled'?fetched[j].value:[]]));
  const fresh=(a,i)=>a.length>=40&&now-(a.at(-1).time+INTERVAL_MS[i])>=0&&now-(a.at(-1).time+INTERVAL_MS[i])<=INTERVAL_MS[i]+120000;
  if(intervals.some(i=>!optional.has(i)&&!fresh(map.get(i),i)))return {state:'stale_or_insufficient',detail:'Closed candle coverage incomplete'};
- let quote;try{quote=await marketQuote(m,fetcher)}catch(e){return {state:'feed_error',detail:'quote: '+(e.code||'unexpected')}}
+ let quote;try{quote=await marketQuote(m,fetcher,now)}catch(e){return {state:'feed_error',detail:'quote: '+(e.code||'unexpected')}}
  if(!GRACEX.quoteIsFresh(quote))return {state:'stale_or_closed',detail:'Quote not current'};
  try{
-  const rows=SCAN_INTERVALS.map(i=>{const s=GRACEX.inspect(map.get(i),map.get(HIGHER_INTERVAL[i]),GRACEX.modelFor(i),i,HIGHER_INTERVAL[i]);return {interval:i,status:s&&fresh(map.get(i),i)?'ready':'insufficient',setup:s,watchSide:s?.watchSide||'none',signalSide:s?.signalSide||'none',biasSide:s?.bias==='bullish'?'long':s?.bias==='bearish'?'short':'none',qualityPassed:s?.quality?.passed===true}});
+  const rows=timeframeRows(map,fresh);
   const selected=rows.find(r=>r.interval===interval)?.setup;if(!selected)return {state:'insufficient_history',detail:'Strategy warmup'};
   const analysis={...selected,bars:map.get(interval)};
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
@@ -94,31 +102,37 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const patternAligned=pattern?.status==='confirmed'&&pattern.direction===(waveSide==='long'?1:-1);
   const waveResearch=waveSide!=='none'&&patternAligned&&(!['long','short'].includes(side)||side===waveSide)?{side:waveSide,signal:wave.signal,pattern,checks:wave.checks,reason:wave.reason+' Confirmed '+pattern.bias+' '+pattern.pattern+'.'}:null;
   let confirmation=side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side);
-  let scannerSide=side,scannerPlan=plan;
-  if(side==='none'&&m[1]==='kraken'){
-   const hit=provenScannerSignal(m[0],map,quoteMidpoint(quote),now);
+  let scannerSide=side,scannerPlan=plan,demo=null;
+  const scannerTrade=hit=>{
    const d=hit?.signal.side==='BUY'?1:-1,risk=hit?Math.abs(hit.signal.entry-hit.signal.stop):0;
-   if(hit&&risk>0&&!spreadTooWide(quote,risk)){
-    const s=d>0?'long':'short',entry=Number(d>0?quote.ask:quote.bid);
-    if(entry>0&&entry-d*risk>0){
-     scannerSide=s;scannerPlan={side:s,entry,stop:entry-d*risk,target:entry+d*2*risk,risk,rewardRisk:2,stopAtrMultiple:Number(analysis.atr)>0?risk/Number(analysis.atr):null};
-     const base=confirmationSnapshot(rows,{reason:''},analysis.bars,s);
-     confirmation={...base,scanner:hit.label,scannerInterval:hit.interval,scannerAt:hit.signal.at,reason:hit.label+' fired on the '+hit.interval+' close. Proven on this coin and timeframe: '+(hit.netR>0?'+':'')+hit.netR+'R over '+hit.trades+' backtest trades, '+Math.round(hit.winRate*100)+'% wins.'};
-    }
-   }
+   if(!hit||!(risk>0)||spreadTooWide(quote,risk))return null;
+   const s=d>0?'long':'short',entry=Number(d>0?quote.ask:quote.bid);
+   if(!(entry>0&&entry-d*risk>0))return null;
+   const record=hit.netR===null?'No backtest on this coin and timeframe.':'Backtest with 0.2% cost: '+(hit.netR>0?'+':'')+hit.netR+'R over '+hit.trades+' trades, '+Math.round(hit.winRate*100)+'% wins.';
+   return {side:s,plan:{side:s,entry,stop:entry-d*risk,target:entry+d*2*risk,risk,rewardRisk:2,stopAtrMultiple:Number(analysis.atr)>0?risk/Number(analysis.atr):null},
+    confirmation:{...confirmationSnapshot(rows,{reason:''},analysis.bars,s),scanner:hit.label,scannerInterval:hit.interval,scannerAt:hit.signal.at,...(hit.demo?{demo:true}:{}),
+     reason:hit.demo?'DEMO. '+hit.label+' fired on the '+hit.interval+' close, but it is not proven here. '+record+' Not counted in results.':hit.label+' fired on the '+hit.interval+' close. Proven on this coin and timeframe. '+record}};
+  };
+  if(side==='none'&&m[1]==='kraken'){
+   const mid=quoteMidpoint(quote),proven=scannerTrade(provenScannerSignal(m[0],map,mid,now));
+   if(proven){scannerSide=proven.side;scannerPlan=proven.plan;confirmation=proven.confirmation;}
+   else demo=scannerTrade(provenScannerSignal(m[0],map,mid,now,PROOF,true));
   }
   if(confirmation&&waveResearch?.side===side){
    confirmation.reason+=' TrendWave: '+waveResearch.reason;
    confirmation.trendWave=waveResearch;
   }
-  return {state:'ready',detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
+  return {state:'ready',frames:m[1]==='kraken'?Object.fromEntries(map):null,detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,demo,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
+// Robot universe: top CRYPTO_LIMIT crypto by 24h USD volume, refreshed hourly, plus any market with an open paper trade.
 async function getCatalog(db,now,fetcher){
  const old=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');let markets=parse(old?.markets,defaultMarkets);
- if(!old||now-old.checked_at>=3600000){let discovered;try{discovered=await discoverMarkets(fetcher)}catch{discovered={markets:[],cryptoOK:false,fxOK:false}}
- const open=new Set((await all(db,"SELECT symbol FROM gx8_trades WHERE status='OPEN'")).map(r=>r.symbol));const by=new Map();for(const m of markets){if(open.has(m[0])||m[1]==='kraken'&&!discovered.cryptoOK||m[1]==='fx'&&!discovered.fxOK)by.set(m[0],m)}for(const m of discovered.markets)by.set(m[0],m);
- if(by.size)markets=[...by.values()];await run(db,'INSERT INTO gx8_catalog VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET markets=excluded.markets,checked_at=excluded.checked_at,state=excluded.state',JSON.stringify(markets),now,discovered.cryptoOK&&discovered.fxOK?'ready':'partial_or_fallback');}
+ if(!old||now-old.checked_at>=3600000||!String(old.state).startsWith('top')){let discovered;try{discovered=await discoverMarkets(fetcher,now)}catch{discovered={markets:[],cryptoOK:false}}
+ const open=new Set((await all(db,"SELECT symbol FROM gx8_trades WHERE status='OPEN'")).map(r=>r.symbol));const by=new Map();
+ const fallback=discovered.cryptoOK?[]:markets.filter(m=>m[1]==='kraken').slice(0,CRYPTO_LIMIT);
+ for(const m of markets)if(open.has(m[0]))by.set(m[0],m);for(const m of [...fallback,...discovered.markets])by.set(m[0],m);
+ if(by.size)markets=[...by.values()];await run(db,'INSERT INTO gx8_catalog VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET markets=excluded.markets,checked_at=excluded.checked_at,state=excluded.state',JSON.stringify(markets),now,discovered.cryptoOK?'top':'top_fallback');}
  return markets;
 }
 async function fanout(db,env,signal,send){
@@ -150,53 +164,52 @@ export function oldestMarket(markets,scanned,{only=null,skip=null}={}){
  }
  return chosen;
 }
-const CORE_MARKETS=new Set(['BTCUSD','ETHUSD','SOLUSD']);
-export function priorityCoreMarket(markets,scanned,{slot,now,hasOpen}){
- if(markets.length<12||!(slot===3||slot===2&&!hasOpen))return null;
- const due=new Set([...CORE_MARKETS].filter(symbol=>now-(scanned.get(symbol)?.checked_at||0)>=300000));
- return due.size?oldestMarket(markets,scanned,{only:due})??null:null;
+// Each cron run scans up to SCAN_PER_RUN markets: first any market unchecked for 6+ minutes, then due
+// follow-ups, then the longest-unchecked. 30 markets at 5 per minute (7 candle sets + quote each) re-checks each one every 6 minutes.
+export const SCAN_PER_RUN=5,MAX_SUBREQUESTS=45,MARKET_SUBREQUESTS=8,PUSH_RESERVE=2,RECHECK_MS=6*60000;
+export function scanQueue(markets,scanned,due=[],now=Date.now(),size=SCAN_PER_RUN){
+ const age=m=>now-(scanned.get(m[0])?.checked_at||0),oldest=[...markets].sort((a,b)=>age(b)-age(a)||a[0].localeCompare(b[0]));
+ const dueSet=new Set(due),out=new Map(),add=m=>{if(out.size<size&&!out.has(m[0]))out.set(m[0],m);};
+ for(const m of oldest)if(age(m)>=RECHECK_MS)add(m);
+ for(const m of markets)if(dueSet.has(m[0]))add(m);
+ for(const m of oldest)add(m);
+ return [...out.values()];
 }
-export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog}={}){
- const started=performance.now();
+export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog,proof=PROOF,main='trinity'}={}){
+ // main 'trinity': Trinity is the only strategy that opens trades; 'legacy' runs the old core rule and scanners.
+ // Every outbound request (feeds and push) is counted against MAX_SUBREQUESTS.
+ let used=0;const base=fetcher||((u,o)=>fetch(u,o)),counted=(u,o)=>used>=MAX_SUBREQUESTS-PUSH_RESERVE?Promise.reject(new TypeError('subrequest_budget')):(used++,base(u,o)),push=(...a)=>{used++;return send(...a)};
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
  try{
-  const markets=await catalog(db,now,fetcher);if(!markets.length)return;
+  const markets=await catalog(db,now,counted);if(!markets.length)return;
   const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans')).map(r=>[r.symbol,r]));
-  const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");const openSymbols=new Set(opened.map(r=>r.symbol));
-  // A due setup has one candle to confirm. Check the queue every minute,
-  // retaining alternating management slots while a paper position is open.
-  const slot=Math.floor(now/60000)%4;
-  const bySymbol=new Map(markets.map(row=>[row[0],row]));
-  const followups=slot%2===1||!openSymbols.size?await all(db,`WITH q AS (
+  const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");
+  const news=main==='trinity'?await trinityNews(db,counted,now):null;
+  // A due setup has one candle to confirm, so it goes first.
+  const followups=await all(db,`WITH q AS (
    SELECT symbol,expires_at AS due_at,0 AS stage FROM gx9_watches WHERE expires_at<=? AND expires_at>?
    UNION ALL
    SELECT symbol,due_at,1 AS stage FROM gx11_followups WHERE due_at<=? AND due_at>?
   ) SELECT q.symbol,q.due_at FROM q LEFT JOIN gx8_scans s ON s.symbol=q.symbol
    WHERE s.checked_at IS NULL OR s.checked_at<q.due_at OR (s.state!='ready' AND s.checked_at<?)
    ORDER BY q.due_at,q.stage,q.symbol LIMIT 24`,
-   now,now-INTERVAL_MS[interval],now,now-INTERVAL_MS[interval],now-90000):[];
-  const follow=followups.find(row=>bySymbol.has(row.symbol));
-  const priority=priorityCoreMarket(markets,scanned,{slot,now,hasOpen:openSymbols.size>0});
-  const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||priority||oldestMarket(markets,scanned);
-  const quiet=await scanOne(m);
-  // Disabled by default. Compare first on an isolated Worker before operating at two checks.
-  // Never starve a tracked paper position/watch or start more work after a slow/failed first scan.
-  if(env.GRACEX_SCAN_PILOT==='2'&&slot!==1&&!follow&&!opened.length&&quiet&&performance.now()-started<12000){
-   const next=oldestMarket(markets,scanned,{skip:m[0]});
-   // Keep both passes serialized even if the second triggers the maximum fanout.
-   if(next){
-    const kept=await run(db,'UPDATE gx8_lock SET until_at=? WHERE id=1 AND lease=?',now+120000,lease);
-    if(kept.meta?.changes===1)await scanOne(next);
-   }
+   now,now-INTERVAL_MS[interval],now,now-INTERVAL_MS[interval],now-90000);
+  for(const m of scanQueue(markets,scanned,followups.map(r=>r.symbol),now)){
+   // Stay under the subrequest budget: never start a market that could cross it.
+   if(used+MARKET_SUBREQUESTS+PUSH_RESERVE>MAX_SUBREQUESTS)break;
+   await scanOne(m);
   }
   async function scanOne(m){
   const symbol=m[0],prior=scanned.get(symbol);
-  let result;try{result=await analyze(m,{fetcher,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
+  let result;try{result=await analyze(m,{fetcher:counted,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
   const saveScan=()=>run(db,`INSERT INTO gx8_scans VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET checked_at=excluded.checked_at,bar_time=COALESCE(excluded.bar_time,gx8_scans.bar_time),state=excluded.state,detail=excluded.detail,side=excluded.side`,symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none')
    // History for Phase 0 research; gx8_scans keeps only the latest row per market. 7-day window keeps D1 small.
    .then(()=>run(db,'INSERT OR IGNORE INTO gx12_scan_log VALUES(?,?,?,?,?,?)',symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none'))
    .then(()=>run(db,'DELETE FROM gx12_scan_log WHERE checked_at<?',now-7*86400000));
   if(result.state!=='ready'){await saveScan();return}
+  // Demo mode: only while no proven-market signal is active anywhere.
+  if(result.demo&&!['long','short'].includes(result.side)&&!(await all(db,'SELECT data FROM gx8_signals WHERE created_at>?',now-86400000)).some(r=>{const x=parse(r.data,{});return !x.demo&&!x.test&&x.stage!=='watch'&&!x.archivedAt&&now<x.expiresAt;}))
+   result={...result,side:result.demo.side,plan:result.demo.plan,confirmation:result.demo.confirmation};
   const candles=(result.bars||[]).slice(-30).map(({time,open,high,low,close})=>({time,open,high,low,close}));
   const price=quoteMidpoint(result.quote);
   if(price!==null&&candles.length>1){
@@ -205,7 +218,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   }
   // Manage central positions with the existing strategy's quote and trailing-stop logic. No stale quotes.
   for(const row of opened.filter(r=>r.symbol===symbol)){
-   const t=parse(row.data,null);if(!t)continue;
+   const t=parse(row.data,null);if(!t||['highwin','trinity'].includes(t.strategy))continue;
    // Replay missed closed candles conservatively, with entries disabled, before the current quote.
    let next=t;const cursor=Number(t.lastManagedBar??t.signalAt);const entryTime=Date.parse(t.openedAt);
    const after=(result.bars||[]).filter(b=>b.time>cursor&&b.time>=entryTime);
@@ -214,8 +227,9 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    const closed=t.status==='OPEN'&&next.status==='CLOSED';
    await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',next.status,now,JSON.stringify(next),row.id);
    // Learn from every closed paper trade; this changes how the next trade on this market is placed.
-   if(closed){const old=await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol);await run(db,'INSERT INTO gx13_learning VALUES(?,?,?) ON CONFLICT(symbol) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',symbol,JSON.stringify(learnFromTrade(parse(old?.data,null),next)),now);}
+   if(closed&&!next.demo){const old=await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol);await run(db,'INSERT INTO gx13_learning VALUES(?,?,?) ON CONFLICT(symbol) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',symbol,JSON.stringify(learnFromTrade(parse(old?.data,null),next)),now);}
   }
+  if(main==='trinity'){if(result.frames)await trinityScan(db,env,symbol,result,now,{enabled:(await first(db,'SELECT enabled FROM gx8_control WHERE id=1'))?.enabled===1,send:push,news});await saveScan();return;}
   const age=now-(result.barTime+INTERVAL_MS[interval]);
   // An unseen market can record the actual latest close, not an old candle on startup.
   const firstFresh=!Number.isFinite(prior?.bar_time)&&Boolean(result.confirmation&&result.plan)&&age>=0&&age<=90000;
@@ -233,12 +247,14 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   if(isNew&&signalSide&&control?.enabled===1){
    const id=`gx8-${symbol}-${result.confirmation?.scannerInterval||interval}-${result.confirmation?.scannerAt||result.barTime}-${result.side}`;const existing=await first(db,'SELECT id FROM gx8_signals WHERE id=?',id);
    if(!existing){const journal=(await all(db,"SELECT data FROM gx8_trades WHERE status='OPEN' OR updated_at>=?",now-86400000)).map(r=>parse(r.data,{}));
-    const lesson=parse((await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol))?.data,null);if(result.plan)result.plan=applyLearning(result.plan,lesson,result.quote);
-    const mayEnter=result.plan&&!journal.some(t=>t.symbol===symbol&&t.status==='OPEN')&&result.barTime>=paperCooldownUntil(journal,symbol,interval);
+    const isDemo=result.confirmation?.demo===true,book=isDemo?journal:journal.filter(t=>!t.demo);
+    const lesson=parse((await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol))?.data,null);if(result.plan&&!isDemo)result.plan=applyLearning(result.plan,lesson,result.quote);
+    // Real paper trades only on markets proven with trading cost; demo trades never block them.
+    const mayEnter=result.plan&&(isDemo||provenMarket(symbol,proof))&&!book.some(t=>t.symbol===symbol&&t.status==='OPEN')&&result.barTime>=paperCooldownUntil(book,symbol,interval);
     const signal={id,symbol,side:result.side,barTime:result.barTime,createdAt:now,expiresAt:Math.max(now,result.barTime+2*INTERVAL_MS[interval]),entered:!!mayEnter,plan:result.plan||null,...result.confirmation};
     const statements=[db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal))];
-    if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,paperRiskUsd:25,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
-    const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,send);
+    if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,...(isDemo?{demo:true}:{}),initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,paperRiskUsd:25,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
+    const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,push);
    }
   }
   // Optional paper-research alerts only. No automatic positions or production activation.
@@ -250,7 +266,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
     const id=`gx8-wave-${symbol}-${interval}-${result.barTime}-${wave.side}`;
     const signal={id,symbol,side:wave.side,barTime:result.barTime,createdAt:now,expiresAt:result.barTime+2*INTERVAL_MS[interval],entered:false,strategy:'TrendWave',plan:{entry:w.entry,stop:w.stop,target:w.tp2,tp1:w.tp1,tp2:w.tp2,risk},reason:wave.reason,candles,trendWave:wave,checks:[]};
     const claim=await run(db,'INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)',id,symbol,now,JSON.stringify(signal));
-    if(claim.meta?.changes===1)await fanout(db,env,signal,send);
+    if(claim.meta?.changes===1)await fanout(db,env,signal,push);
    }
   }
   // Same closed candle may be scanned more than once as price nears the trigger.
@@ -260,7 +276,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    const id=`gx9-watch-${symbol}-${watch.barTime}-${watch.side}`;
    const message={...watch,id,symbol,interval,stage:'watch',createdAt:now,candles,checks:result.watchChecks};
    const claim=await run(db,'INSERT OR IGNORE INTO gx9_watches VALUES(?,?,?,?)',id,symbol,watch.expiresAt,JSON.stringify(message));
-   if(claim.meta?.changes===1)await fanout(db,env,message,send);
+   if(claim.meta?.changes===1)await fanout(db,env,message,push);
   }
   await run(db,'DELETE FROM gx9_watches WHERE expires_at<?',now-86400000);
   const nextClose=result.barTime+2*INTERVAL_MS[interval];
@@ -272,7 +288,66 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   await saveScan();
   return !signalSide&&!watch;
   }
- }finally{try{await scannerHealth(db,env,now,send)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+ }finally{try{await scannerHealth(db,env,now,push)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+}
+export const TRINITY_MODE='PAPER',NEWS_URL='https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+// Forex Factory's weekly calendar (high-impact events only), fetched at most once an hour; after a failed
+// fetch, again in 10 minutes. A copy older than 24 hours is not used: trades are then blocked.
+export async function trinityNews(db,fetcher,now){
+ const row=await first(db,'SELECT checked_at,fetched_at,data FROM gx15_news WHERE id=1');
+ if(!row||now-row.checked_at>=3600000){
+  let events=null;try{const r=await fetcher(NEWS_URL,{headers:{accept:'application/json'}});if(r.ok){const j=await r.json();if(Array.isArray(j))events=j.filter(e=>e?.impact==='High').map(({title,country,date,impact})=>({title,country,date,impact}));}}catch{}
+  if(events){await run(db,'INSERT INTO gx15_news VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET checked_at=excluded.checked_at,fetched_at=excluded.fetched_at,data=excluded.data',now,now,JSON.stringify(events));return events;}
+  await run(db,"INSERT INTO gx15_news VALUES(1,?,0,'null') ON CONFLICT(id) DO UPDATE SET checked_at=excluded.checked_at",now-3000000);
+ }
+ const cached=await first(db,'SELECT fetched_at,data FROM gx15_news WHERE id=1');
+ return cached&&now-cached.fetched_at<864e5?parse(cached.data,null):null;
+}
+const triId=(symbol,w)=>`gx8-tri-${symbol}-${w.tf}-${w.at}-${w.side}`;
+// GraceX Trinity in the robot: the shared module (install-source/scanners/trinity.js) on the candles this
+// scan already fetched and the live quote. Every Wave signal is recorded with what the robot did: opened,
+// or skipped with the reason (news, bias, confirm x/8, volume, price away from entry, limits, expired).
+export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=deliver,news=null}={}){
+ const trades=(await all(db,"SELECT data FROM gx8_trades WHERE status='OPEN'")).map(r=>parse(r.data,{})).filter(t=>t.strategy==='trinity'),out=[];
+ // 1. Open trades: every closed 1m candle since the last one managed, then the live quote. Stop first.
+ const m1=(result.frames?.['1m']||[]).filter(b=>!b.isOpen&&b.time+6e4<=now);
+ for(const t of trades.filter(t=>t.symbol===symbol)){
+  let x=t;for(const b of m1)if(x.status==='OPEN'&&b.time>=x.fillAt&&b.time>(x.lastManagedBar??-1))x={...trinityStep(x,b),lastManagedBar:b.time};
+  const mark=Number(x.side==='long'?result.quote?.bid:result.quote?.ask);if(x.status==='OPEN'&&mark>0)x=trinityStep(x,{open:mark,high:mark,low:mark});
+  if(x!==t){if(x.status==='CLOSED')x={...x,closedAt:new Date(now).toISOString()};await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',x.status,now,JSON.stringify(x),t.id);Object.assign(t,x);}
+ }
+ // 2. The Trinity read: closed candles at now and the price a fill would get (ask for a buy, bid for a sell).
+ const view=liveView(result.frames||{},now),q=result.quote,mid=(Number(q?.bid)+Number(q?.ask))/2;
+ let r=mid>0?trinityRead(view,mid):null;
+ if(r?.wave){const fill=Number(r.wave.side==='long'?q.ask:q.bid);if(fill>0)r=trinityRead(view,fill);}
+ if(r?.wave){
+  const w=r.wave,id=triId(symbol,w),old=parse((await first(db,'SELECT data FROM gx15_trinity WHERE id=?',id))?.data,null);
+  if(old?.action!=='opened'){
+   let action='skipped',reason=r.decision.reason;const block=newsBlock(news,currenciesOf(symbol),now),open=trades.filter(t=>t.status==='OPEN');
+   if(block)reason=block;
+   else if(r.decision.action==='enter'){
+    if(!enabled)reason='Robot paused.';
+    else if(open.some(t=>t.symbol===symbol))reason='A Trinity trade on this coin is already open.';
+    else if(open.length>=TRINITY.maxOpen)reason='Limit reached: '+TRINITY.maxOpen+' Trinity trades open.';
+    else [action,reason]=['opened','Paper position opened. '+r.decision.reason];
+   }
+   const record={id,symbol,mode:TRINITY_MODE,action,reason,tf:w.tf,side:w.side,at:w.at,expiresAt:w.expiresAt,entry:w.entry,stop:w.stop,exits:exitsOf(w),plan:action==='opened'?r.plan:null,score:r.confirm.score,notes:r.notes,firstSeen:old?.firstSeen??now,checkedAt:now};
+   if(!old||old.action!==action||old.reason!==reason){
+    const st=[db.prepare('INSERT INTO gx15_trinity VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').bind(id,symbol,w.at,JSON.stringify(record))];let signal=null;
+    if(action==='opened'){
+     const t={...r.plan,id,symbol,interval:w.tf,strategy:'trinity',status:'OPEN',automatic:true,signalAt:w.at,fillAt:now,openedAt:new Date(now).toISOString(),initialRisk:r.plan.risk,paperRiskUsd:25,costPct:TRINITY.costPct,notes:r.notes};
+     signal={id,symbol,side:w.side,barTime:w.at,createdAt:now,expiresAt:w.expiresAt,entered:true,plan:r.plan,strategy:'trinity',scanner:'TRINITY',scannerInterval:w.tf,scannerAt:w.at,reason:'TRINITY. '+r.decision.reason,checks:[]};
+     st.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)),db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal)));trades.push(t);
+    }
+    const done=await db.batch(st);if(signal&&done[1]?.meta?.changes===1)await fanout(db,env,signal,send);
+   }
+   out.push(record);
+  }
+ }
+ // 3. Skipped signals whose 3 candles have passed are marked expired.
+ for(const row of await all(db,'SELECT data FROM gx15_trinity WHERE symbol=? AND at>?',symbol,now-864e5)){const x=parse(row.data,null);if(x?.action==='skipped'&&!x.expired&&x.expiresAt<=now)await run(db,'UPDATE gx15_trinity SET data=? WHERE id=?',JSON.stringify({...x,expired:true,reason:'Expired after 3 candles. Last check: '+x.reason}),x.id);}
+ await run(db,'DELETE FROM gx15_trinity WHERE at<?',now-14*864e5);
+ return out;
 }
 export const SCANNER_DOWN_MS=15*60000;
 const utc=t=>new Date(t).toISOString().slice(11,16)+' UTC';
@@ -310,8 +385,8 @@ export async function centralStatus(db,now=Date.now()){
  await init(db);const control=await first(db,'SELECT enabled,updated_at FROM gx8_control WHERE id=1'),cat=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');const markets=parse(cat?.markets,defaultMarkets);const scans=await all(db,'SELECT * FROM gx8_scans ORDER BY checked_at DESC');const lastReady=(await first(db,"SELECT checked_at AS t FROM gx12_scan_log WHERE state='ready' ORDER BY checked_at DESC LIMIT 1"))?.t??null;
  const learning=(await all(db,'SELECT symbol,data FROM gx13_learning ORDER BY updated_at DESC LIMIT 30')).map(r=>({symbol:r.symbol,...parse(r.data,{})}));
  const trades=(await all(db,'SELECT data FROM gx8_trades ORDER BY updated_at DESC LIMIT 200')).map(r=>parse(r.data,{}));const bySymbol=new Map(scans.map(r=>[r.symbol,r]));const signals=(await all(db,'SELECT data FROM gx8_signals ORDER BY created_at DESC,id DESC LIMIT 50')).map(r=>parse(r.data,{})).map(r=>withSignalStatus(r,bySymbol.get(r.symbol),now));
- const totals=await first(db,"SELECT COUNT(*) total,SUM(CASE WHEN status='OPEN' THEN 1 ELSE 0 END) open,SUM(CASE WHEN status='CLOSED' THEN 1 ELSE 0 END) closed,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')>0.05 THEN 1 ELSE 0 END) wins,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')< -0.05 THEN 1 ELSE 0 END) losses,SUM(CASE WHEN status='CLOSED' THEN json_extract(data,'$.pnlR') ELSE 0 END) netR FROM gx8_trades");
- const risk=await first(db,`WITH equity AS (SELECT id,json_extract(data,'$.closedAt') AS closedAt,SUM(COALESCE(json_extract(data,'$.pnlR'),0)) OVER(ORDER BY json_extract(data,'$.closedAt'),id ROWS UNBOUNDED PRECEDING) AS r FROM gx8_trades WHERE status='CLOSED'), peaks AS (SELECT r,MAX(r) OVER(ORDER BY closedAt,id ROWS UNBOUNDED PRECEDING) AS peak FROM equity) SELECT COALESCE(MAX(MAX(peak,0)-r),0) AS maxDrawdownR FROM peaks`);totals.maxDrawdownR=risk?.maxDrawdownR||0;
+ const totals=await first(db,"SELECT COUNT(*) total,SUM(CASE WHEN status='OPEN' THEN 1 ELSE 0 END) open,SUM(CASE WHEN status='CLOSED' THEN 1 ELSE 0 END) closed,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')>0.05 THEN 1 ELSE 0 END) wins,SUM(CASE WHEN status='CLOSED' AND json_extract(data,'$.pnlR')< -0.05 THEN 1 ELSE 0 END) losses,SUM(CASE WHEN status='CLOSED' THEN json_extract(data,'$.pnlR') ELSE 0 END) netR FROM gx8_trades WHERE COALESCE(json_extract(data,'$.demo'),0)=0");
+ const risk=await first(db,`WITH equity AS (SELECT id,json_extract(data,'$.closedAt') AS closedAt,SUM(COALESCE(json_extract(data,'$.pnlR'),0)) OVER(ORDER BY json_extract(data,'$.closedAt'),id ROWS UNBOUNDED PRECEDING) AS r FROM gx8_trades WHERE status='CLOSED' AND COALESCE(json_extract(data,'$.demo'),0)=0), peaks AS (SELECT r,MAX(r) OVER(ORDER BY closedAt,id ROWS UNBOUNDED PRECEDING) AS peak FROM equity) SELECT COALESCE(MAX(MAX(peak,0)-r),0) AS maxDrawdownR FROM peaks`);totals.maxDrawdownR=risk?.maxDrawdownR||0;
  const p=await first(db,'SELECT data FROM gx10_home_preview WHERE id=1');
  const preview=parse(p?.data,null);
  const watchRows=control.enabled===1?await all(db,'SELECT data FROM gx9_watches WHERE expires_at>? ORDER BY expires_at DESC LIMIT 12',now):[];
@@ -319,7 +394,8 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed').length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'One market per minute. Due setups can be checked as soon as their candle closes; open positions keep protected slots. BTC, ETH and SOL also get priority rechecks.'};
+ const trinity={mode:TRINITY_MODE,records:(await all(db,'SELECT data FROM gx15_trinity ORDER BY at DESC LIMIT 200')).map(r=>parse(r.data,{}))};
+ return {trinity,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 6 minutes. GraceX Trinity is the robot strategy (paper only).'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

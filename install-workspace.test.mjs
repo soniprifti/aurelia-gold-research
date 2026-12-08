@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.63','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.65','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.63');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.65');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.63'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.65'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -311,8 +311,8 @@ test('the update check knows its own release version, so it never offers the ins
 test('Home carries the GraceX Intelligence card fed by the shared robot feed',async()=>{
  const {readFile}=await import('node:fs/promises');
  const main=await readFile('build-public/index.html','utf8');
- assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.08.63'));
- assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.08.63'));
+ assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.08.65'));
+ assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.08.65'));
  const desk=await readFile('build-public/workspace/robot-desk.js','utf8');
  assert.ok(desk.includes("dispatchEvent(new CustomEvent('gx-robot-data'"));
 });

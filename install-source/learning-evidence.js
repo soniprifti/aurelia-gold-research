@@ -7,7 +7,7 @@ export function summarizeLearningEvidence(trades){
  const seen=new Set(),dates=new Set(),reasons=new Map();
  const counts={graded:0,ungraded:0,wins:0,losses:0,breakeven:0,netR:0,costCount:0,costTotal:0,stopGapCount:0,stopGapTotal:0};
  for(const t of Array.isArray(trades)?trades:[]){
-  if(!t||t.automatic!==true||t.test===true||t.status!=='CLOSED'||typeof t.id!=='string'||!t.id||seen.has(t.id)||skipReasons.has(reason(t)))continue;
+  if(!t||t.automatic!==true||t.test===true||t.demo===true||t.status!=='CLOSED'||typeof t.id!=='string'||!t.id||seen.has(t.id)||skipReasons.has(reason(t)))continue;
   seen.add(t.id);
   if(!Number.isFinite(t.pnlR)){counts.ungraded++;continue;}
   counts.graded++;counts.netR+=t.pnlR;

@@ -47,7 +47,7 @@ export function handlePaperExit(t,a,now){
   if(b.t*1000<t.openedAt)continue;
   const hit=d>0?b.l<=t.stop:b.h>=t.stop,won=d>0?b.h>=t.target:b.l<=t.target,timeout=(b.t+HOUR)*1000-t.openedAt>=24*3600000;
   const exit=hit?(d>0?Math.min(t.stop,b.o):Math.max(t.stop,b.o)):won?t.target:timeout?b.c:null;
-  if(exit!==null){const pnlR=(d*(exit-t.entry)-.001*(t.entry+exit)/2)/t.risk;return {...t,status:'CLOSED',exit,closedAt:(b.t+HOUR)*1000,pnlR,pnlUsd:round(pnlR*RISK),reason:hit?'Modeled stop':won?'Modeled target':'24-hour limit',verification:null};}
+  if(exit!==null){const pnlR=(d*(exit-t.entry)-.002*(t.entry+exit)/2)/t.risk;return {...t,status:'CLOSED',exit,closedAt:(b.t+HOUR)*1000,pnlR,pnlUsd:round(pnlR*RISK),reason:hit?'Modeled stop':won?'Modeled target':'24-hour limit',verification:null};}
  }
  return {...t,lastBar:from.at(-1).t+HOUR,verification:null};
 }

@@ -51,6 +51,18 @@ line.gx-plan-done{stroke-dasharray:1 3}
 .gx-past-buy{fill:var(--mint)}.gx-past-sell{fill:var(--rust)}
 .gx-past-win,.gx-past-loss{font-size:10px;font-weight:700}
 .gx-past-win{fill:var(--mint)}.gx-past-loss{fill:var(--rust)}
+.gx-past-label{font-size:8px;font-weight:700;letter-spacing:.04em;fill:var(--muted,#9aa)}
 .gx-plan-unproven{opacity:.5}
 .gx-plan-unproven-label{font-size:10.5px;font-weight:700;fill:#f3c4a9;paint-order:stroke;stroke:var(--surface,#120d1f);stroke-width:3}
 [data-theme=day] .gx-plan-unproven-label{fill:#8a4b1c}
+
+.gx-trinity{display:grid;gap:10px;margin-top:10px}
+.gx-tri-block h4{margin:0 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.gx-tri-row{display:grid;grid-template-columns:3em 1fr 1fr 1fr;gap:6px;font-size:12px;padding:2px 0}
+.gx-tri-row[data-dir=bullish] span:nth-child(2){color:var(--mint)}.gx-tri-row[data-dir=bearish] span:nth-child(2){color:var(--rust)}
+.gx-tri-tf{font-weight:700}
+.gx-tri-boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.gx-tri-box{font-size:11px;text-align:center;padding:4px 2px;border-radius:6px;border:1px solid currentColor;opacity:.55}
+.gx-tri-box[data-ok=true]{color:var(--mint);opacity:1}.gx-tri-box[data-ok=false]{color:var(--rust)}
+.gx-tri-note{font-size:12px;opacity:.75;margin:4px 0 0}
+.gx-tri-label{font-weight:700;margin:4px 0 0}.gx-tri-label[data-label=PAPER]{color:var(--mint)}.gx-tri-label[data-label=SKIPPED]{color:var(--rust)}

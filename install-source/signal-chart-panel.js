@@ -18,7 +18,7 @@ export function signalViewData(signal,trades,{strategy=false}={}){
  const trade=watch?null:executionRecord(signal,trades),points=executionPoints(trade);
  const rows=cleanCandles(signal.candles).filter(r=>!Number.isFinite(signal.barTime)||r.time<=signal.barTime).slice(-42);
  const candidate={...signal.plan,entry:watch?signal.trigger:signal.plan?.entry,side:signal.side};
- const valid=validPlan(candidate), levels=valid?{...candidate,status:'OPEN',label:watch?'TRIGGER':'ENTRY'}:null;
+ const valid=validPlan(candidate), levels=valid?{...candidate,status:'OPEN',label:watch?'TRIGGER':signal.demo?'DEMO ENTRY':'ENTRY'}:null;
  const plottedPoints=points.filter(p=>candleIndex(rows,p.time,step)>=0);
  const outsideExecution=points.length>plottedPoints.length;
  const plotLevels=outsideExecution?null:levels;
@@ -33,7 +33,7 @@ export function bindSignalChart({panel,normal,work,navigate,readDetail,readTrade
   if(!current)return;
   const {signal,detailVerified}=current;
   const v=signalViewData(signal,readTrades(),{strategy});
-  heading.textContent=title(signal.symbol)+' · '+signal.side.toUpperCase();
+  heading.textContent=(signal.demo?'DEMO · ':signal.strategy==='trinity'?'TRINITY · ':'')+title(signal.symbol)+' · '+signal.side.toUpperCase();
   const status=v.watch?(signal.status==='watch_closed'?'Heads-up ended':!detailVerified||signal.status==='unverified'?'Heads-up · status unverified':signal.expiresAt>Date.now()?'Running heads-up':'Heads-up expired'):v.trade?(v.trade.status==='CLOSED'?'Paper position closed':'Paper position recorded'):signal.status==='history'?'Archived signal':'Confirmed signal · no fill shown';
   banner.textContent=status+' · '+v.tf+' · '+(v.outsideExecution?'Pre-trade chart':'Recorded chart');
   content.replaceChildren();levels.replaceChildren();

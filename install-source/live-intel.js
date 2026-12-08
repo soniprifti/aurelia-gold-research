@@ -103,7 +103,7 @@
   parts.sigHead.hidden=parts.grid.hidden=!sigs.length;
   parts.grid.replaceChildren(...sigs.map(r=>{
    const b=h('button',{type:'button',class:'gx-intel-tile'});const t=h('div');
-   t.append(h('strong',{},pretty(r.symbol)),h('span',{class:'gx-side','data-side':r.side},r.side==='long'?'LONG':'SHORT'),h('small',{},(r.interval||'5m')+' · '+ago(r.createdAt||r.barTime)+' ago'));
+   t.append(h('strong',{},(r.demo?'DEMO · ':r.strategy==='trinity'?'TRINITY · ':'')+pretty(r.symbol)),h('span',{class:'gx-side','data-side':r.side},r.side==='long'?'LONG':'SHORT'),h('small',{},(r.interval||'5m')+' · '+ago(r.createdAt||r.barTime)+' ago'));
    b.append(ring(r.checks),t);b.addEventListener('click',()=>document.getElementById('home-live-open')?.click());return b;
   }));
   const scans=(data.scans||[]).slice(0,3);

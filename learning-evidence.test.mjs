@@ -16,3 +16,7 @@ test('reports concentration in entry days without claiming readiness',()=>{
  assert.equal(result.days,1);
  assert.equal(Object.hasOwn(result,'ready'),false);
 });
+
+test('demo trades never count as learning evidence',()=>{
+ assert.equal(summarizeLearningEvidence([{...trade,demo:true}]).graded,0);assert.equal(summarizeLearningEvidence([trade]).graded,1);
+});

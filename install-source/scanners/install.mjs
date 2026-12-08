@@ -18,7 +18,8 @@ export function installScanners({main,bundle,version}){
  add('strategies.js',source('strategies.js'));
  add('scanner-proof.js',source('scanner-proof.js'));
  add('presets.js',source('presets.js'));
- add('scanner-control.js',source('control.js').replace("'./trendwave.js'","'./trendwave.js?v="+tag+"'").replace("'./patterns.js'","'./patterns.js?v="+tag+"'").replace("'./wave-visuals.js'","'./wave-visuals.js?v="+tag+"'").replace("'./strategies.js'","'./strategies.js?v="+tag+"'").replace("'./scanner-proof.js'","'./scanner-proof.js?v="+tag+"'").replace("'./presets.js'","'./presets.js?v="+tag+"'"));
+ add('trinity.js',source('trinity.js'));
+ add('scanner-control.js',source('control.js').replace("'./trendwave.js'","'./trendwave.js?v="+tag+"'").replace("'./patterns.js'","'./patterns.js?v="+tag+"'").replace("'./wave-visuals.js'","'./wave-visuals.js?v="+tag+"'").replace("'./strategies.js'","'./strategies.js?v="+tag+"'").replace("'./scanner-proof.js'","'./scanner-proof.js?v="+tag+"'").replace("'./presets.js'","'./presets.js?v="+tag+"'").replace("'./trinity.js'","'./trinity.js?v="+tag+"'"));
  let work="import {bindChartScanner} from './scanner-control.js?v="+tag+"';\n"+bundle['workspace.js'];
  work=update(work,'const resume=createResumeStore(storage);','const resume=createResumeStore(storage);\nconst scanner=bindChartScanner(document,()=>{if(rec?.rows)chart(rec.rows);},storage);');
  work=update(work,'function describe(kind,msg){','function describe(kind,msg){\n if(scanner.feed(kind)&&rec?.rows)chart(rec.rows);');

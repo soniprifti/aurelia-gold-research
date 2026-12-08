@@ -14,7 +14,7 @@ const patternURL=url(script('patterns.js'));
 const {detectChartPattern}=await import(patternURL);
 const visualsURL=url(script('wave-visuals.js'));
 const {waveVisuals}=await import(visualsURL);
-const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL).replace('./strategies.js',url(script('strategies.js'))).replace('./scanner-proof.js',url(script('scanner-proof.js'))).replace('./presets.js',url(script('presets.js')))));
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL).replace('./strategies.js',url(script('strategies.js'))).replace('./scanner-proof.js',url(script('scanner-proof.js'))).replace('./presets.js',url(script('presets.js'))).replace('./trinity.js',url(script('trinity.js')))));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;
@@ -124,9 +124,9 @@ test('the chart SVG label is clipped, readable and cannot intercept touches',()=
  assert.ok(layer.children.some(n=>n.tag==='text'&&/^Entry .* · Long$/.test(n.textContent)));
  assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
-test('GraceX Flow is on by default, can be turned off, and clears levels on loss of data',()=>{
+test('GraceX Flow, once picked, is on, can be turned off, and clears levels on loss of data',()=>{
  const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
- let saved='range',draws=0;
+ let saved=JSON.stringify({TESTUSD:{strategy:'flow',enabled:true}}),draws=0;
  const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent,plan=doc.getElementById('gx-wave-plan');
  const proof={results:{'TESTUSD|1m|flow':[1,30,.5,5,1.5,[]]}};
  const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000,proof);
@@ -155,7 +155,7 @@ test('installation ships only GraceX scanners; old overlays are not exposed in t
 
 test('scanner signals stay hidden where the backtest did not pass',()=>{
  const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
- const at=()=>rows.at(-1).time+step+1000,store={getItem:()=>null,setItem(){}};
+ const at=()=>rows.at(-1).time+step+1000,store={getItem:()=>JSON.stringify({TESTUSD:{strategy:'flow',enabled:true}}),setItem(){}};
  const open=bindChartScanner(doc,()=>{},store,at,{results:{'TESTUSD|1m|flow':[1,30,.5,5,1.5,[]]}});
  open.reset('TESTUSD:1m');let read=open.read(rows,step);open.feed('live');assert.ok(read(Infinity).signal);
  const closed=bindChartScanner(doc,()=>{},store,at,{results:{'TESTUSD|1m|flow':[0,30,.4,-5,.8,[]]}});
@@ -169,10 +169,10 @@ test('a scanner picked on one chart works only on that market',()=>{
  const nodes=new Map(),events={},doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);},defaultView:{addEventListener:(t,f)=>events[t]=f,dispatchEvent(){},CustomEvent:class{}}};
  let saved=null;const scanner=bindChartScanner(doc,()=>{},{getItem:()=>saved,setItem:(_,v)=>saved=v},Date.now,{results:{}});
  scanner.reset('BTCUSD:1h');events['gx-scanner-select']({detail:{strategy:'sniper'}});assert.equal(scanner.strategy(),'sniper');
- scanner.reset('ETHUSD:1h');assert.equal(scanner.strategy(),'flow');
+ scanner.reset('ETHUSD:1h');assert.equal(scanner.strategy(),'trinity','Trinity is the default scanner');
  doc.getElementById('gx-scanner-pick').listeners.click();
  scanner.reset('BTCUSD:15m');assert.equal(scanner.strategy(),'sniper','same market keeps its scanner on any timeframe');
- assert.deepEqual(JSON.parse(saved),{BTCUSD:{strategy:'sniper',enabled:true},ETHUSD:{strategy:'flow',enabled:false}});
+ assert.deepEqual(JSON.parse(saved),{BTCUSD:{strategy:'sniper',enabled:true},ETHUSD:{strategy:'trinity',enabled:false}});
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{
