@@ -1,18 +1,23 @@
-import {trendWaveChart} from './trendwave.js';
+import {trendWaveChart,trendWave} from './trendwave.js';
 import {detectChartPattern} from './patterns.js';
 import {waveVisuals} from './wave-visuals.js';
-import {STRATEGIES,context} from './strategies.js';
+import {STRATEGIES,context,overlay,pastSignals} from './strategies.js';
 import {PROOF} from './scanner-proof.js';
 export const SCANNERS={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
 // Backtest verdict for one market, timeframe and scanner. Untested combinations never show signals.
 export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[]}:null;}
 // Latest closed-candle signal for a strategy, or one from the previous three candles shown as recent.
 function strategyModel(name,rows,cutoff){
- const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);if(bars.length<90)return {state:'Waiting',reason:'Needs 90 completed candles.',signal:null};
+ const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);if(bars.length<90)return {state:'Waiting',reason:'Needs 90 completed candles.',signal:null,layer:{name,lines:[],past:[]}};
  const f=STRATEGIES[name],x=context(bars),end=bars.length-1,now=f(bars,end,x);
- if(now.signal)return {state:now.signal.side,reason:now.reason,signal:now.signal};
- for(let i=end-1;i>=end-3;i--){const o=f(bars,i,x);if(o.signal)return {state:'Recent '+o.signal.side,reason:'Earlier setup. No fresh entry on the latest close.',signal:o.signal};}
- return {state:'No confirmed signal',reason:now.reason,signal:null};
+ const layer={name,lines:overlay(name,bars,x),past:pastSignals(i=>f(bars,i,x).signal,bars)};
+ if(now.signal)return {state:now.signal.side,reason:now.reason,signal:now.signal,layer};
+ for(let i=end-1;i>=end-3;i--){const o=f(bars,i,x);if(o.signal)return {state:'Recent '+o.signal.side,reason:'Earlier setup. No fresh entry on the latest close.',signal:o.signal,layer};}
+ return {state:'No confirmed signal',reason:now.reason,signal:null,layer};
+}
+function flowPast(rows,step,cutoff){
+ const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);
+ return pastSignals(i=>trendWave(bars.slice(Math.max(0,i-119),i+1),step,Infinity,bars[i].time+step).signal,bars,Math.max(64,bars.length-160));
 }
 export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF){
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
@@ -35,11 +40,11 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PR
   if(memo?.token!==token)memo={token,model:{...trendWaveChart(data,step,cutoff,at),pattern:detectChartPattern(data,step,cutoff,at),visuals:waveVisuals(data,step,cutoff,at)}};
   if(memo.strategy!==strategy){
    const base=memo.flow||(memo.flow=memo.model);
-   memo.strategy=strategy;memo.model=strategy==='flow'?base:{...base,...strategyModel(strategy,data,cutoff),checks:null,layers:[]};
+   memo.strategy=strategy;memo.model=strategy==='flow'?{...base,layer:{name:'flow',lines:[],past:flowPast(data,step,cutoff)}}:{...base,...strategyModel(strategy,data,cutoff),visuals:[],pattern:null,checks:null,layers:[]};
   }
   const proof=proofFor(key,strategy,proofTable),proven=proof?.proven===true;
   // Only scanners that passed the backtest on this market and timeframe may show an entry plan.
-  const m=proven?memo.model:{...memo.model,signal:null,layers:[],state:memo.model.signal?'Hidden · not proven here':memo.model.state},s=m.signal,c=m.checks;
+  const m=proven?memo.model:{...memo.model,signal:null,preview:memo.model.signal,layers:[],state:memo.model.signal?memo.model.state+' · not proven here':memo.model.state},s=m.signal,c=m.checks;
   tell({strategy,name:SCANNERS[strategy],key,state:m.state,reason:m.reason,signal:s||null,proof,proven,enabled:true});
   info.dataset.side=s?.side||'';plan.hidden=!s;checks.hidden=!c;
   studies.hidden=!m.visuals?.length;

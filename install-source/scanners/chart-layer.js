@@ -3,7 +3,9 @@ export function paintScannerLayer(doc,svg,g,model,clip){
  paintRibbon(doc,svg,g,model?.visuals,clip);
  paintPattern(doc,svg,g,model?.pattern,clip);
  // A drawn plan carries the side on its Entry tag, so the BUY/SELL marker is only for setups without one.
- if(!paintPlan(doc,svg,g,model?.signal,clip))paintCallout(doc,svg,g,model,clip);
+ paintStrategy(doc,svg,g,model?.layer,clip);
+ // Unproven setups are drawn faded and labelled, so the scanner is visible but never looks like an entry.
+ if(!paintPlan(doc,svg,g,model?.signal,clip)&&!(model?.preview&&paintPlan(doc,svg,g,model.preview,clip,true)))paintCallout(doc,svg,g,model,clip);
  paintScan(doc,svg,g,model?.scanStart,clip);
 }
 
@@ -68,14 +70,14 @@ function paintRibbon(doc,svg,g,values,clip){
 
 // Trade plan of the latest TrendWave setup: risk and reward zones, stop, entry and three
 // targets with R multiple, distance and whether price has reached each level since the setup.
-function paintPlan(doc,svg,g,s,clip){
+function paintPlan(doc,svg,g,s,clip,unproven=false){
  if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return false;
  const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return false;
  const risk=s.entry-s.stop;if(!risk)return false;
  const up=risk>0,tp3=s.entry+3*risk;
  const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n);
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
- const group=el('g',{class:'gx-wave-plan-layer','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const group=el('g',{class:'gx-wave-plan-layer'+(unproven?' gx-plan-unproven':''),'clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
  const after=g.visible.slice(index+1);
  const reached=p=>after.some(b=>up?b.high>=p:b.low<=p);
  const stopped=after.findIndex(b=>up?b.low<=s.stop:b.high>=s.stop);
@@ -101,6 +103,7 @@ function paintPlan(doc,svg,g,s,clip){
   group.append(el('rect',{x,y:r.ty-8,width:w,height:16,rx:4,class:'gx-plan-tag gx-plan-'+r.kind+(r.done?' gx-plan-done':'')}));
   const t=el('text',{x:x+5,y:r.ty+4,class:'gx-plan-text'});t.textContent=text;group.append(t);
  }
+ if(unproven&&shown.length){const t=el('text',{x:g.left+6,y:g.top+14,class:'gx-plan-unproven-label'});t.textContent='Not proven here · analysis only';group.append(t);}
  svg.append(group);
  return shown.length>0;
 }
@@ -118,4 +121,30 @@ function paintScan(doc,svg,g,start,clip){
  move.style?.setProperty('--gx-scan-from',g.left+'px');move.style?.setProperty('--gx-scan-to',g.right+'px');if(move.style)move.style.animationDelay='-'+age+'ms';
  move.append(el('rect',{x:-40,y:g.top,width:40,height:g.bottom-g.top,class:'gx-scan-glow'}),el('line',{x1:0,x2:0,y1:g.top,y2:g.bottom,class:'gx-scan-line'}));
  group.append(move);svg.append(group);
+}
+
+// Each scanner's own lines (EMA 55 and middle band, squeeze channels, EMA 50) and its past
+// signals in view with their simulated result: ✓ reached 2R first, ✗ stop first.
+const LINE_CLASS={ema55:'gx-sl-gold',mid:'gx-sl-violet',bbUp:'gx-sl-violet',bbLo:'gx-sl-violet',kcUp:'gx-sl-gold gx-sl-dash',kcLo:'gx-sl-gold gx-sl-dash',e50:'gx-sl-gold'};
+function paintStrategy(doc,svg,g,layer,clip){
+ if(!layer)return;
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-strategy-layer gx-strategy-'+layer.name,'clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const index=new Map(g.visible.map((b,i)=>[b.time,i]));
+ const rows=(layer.lines||[]).filter(r=>index.has(r.time)).map(r=>({...r,x:g.x(index.get(r.time))}));
+ if(rows.length>1){
+  for(const key of Object.keys(rows[0].lines)){
+   const pts=rows.map(r=>[r.x,g.y(r.lines[key])]).filter(p=>p.every(Number.isFinite));
+   if(pts.length>1)group.append(el('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'gx-strategy-line '+(LINE_CLASS[key]||'gx-sl-violet')}));
+  }
+  for(const r of rows)if(r.squeeze)group.append(el('circle',{cx:r.x,cy:g.bottom-4,r:2.2,class:'gx-squeeze-dot'}));
+ }
+ for(const p of layer.past||[]){
+  const i=index.get(p.time);if(i===undefined)continue;
+  const x=g.x(i),up=p.side==='BUY',y=g.y(p.price)+(up?12:-12);if(!Number.isFinite(y))continue;
+  const yy=Math.max(g.top+8,Math.min(g.bottom-8,y));
+  group.append(el('path',{d:up?`M${x-5} ${yy+4}L${x} ${yy-4}L${x+5} ${yy+4}Z`:`M${x-5} ${yy-4}L${x} ${yy+4}L${x+5} ${yy-4}Z`,class:up?'gx-past-buy':'gx-past-sell'}));
+  if(p.result!==null){const t=el('text',{x,y:up?yy+15:yy-8,'text-anchor':'middle',class:p.result>0?'gx-past-win':'gx-past-loss'});t.textContent=p.result>0?'✓':'✗';group.append(t);}
+ }
+ svg.append(group);
 }

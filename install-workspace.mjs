@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.53';
+const version='2026.12.08.54';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -183,6 +183,11 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Scanners now change the chart. Sniper draws EMA 55 and the middle band. Squeeze draws the Bollinger and Keltner channels, with gold dots while it is squeezing. Reversal draws EMA 50. Every scanner marks its past signals with ✓ (reached 2R first) or ✗ (stopped first).</li>'
+ +'<li>Setups on markets where a scanner is not proven are still drawn, faded and labelled Not proven here · analysis only.</li>'
+ +'<li>New slim scanner bar above the chart: four small glass chips with a sliding pill and one status line with the backtest result. It replaces the big cards. A gold dot marks a scanner proven on the open market.</li>'
+ +'<li>Paper robot: the 2% daily loss pause is removed, so it keeps testing every signal.</li></ul>'
+ +'<p><strong>Version 2026.12.08.53:</strong></p><ul>'
  +'<li>New GraceX Scanner Deck on Chart: swipe glass cards for GraceX Flow, Sniper, Squeeze and Reversal, and tap one to scan the chart with it. Tap it again to turn scanning off.</li>'
  +'<li>Every scanner was backtested on real candles from 30 crypto markets (5m, 15m and 1h), after costs. A scanner only shows an entry plan on a market and timeframe where it passed. Elsewhere its card says Not proven here, and signals stay hidden.</li>'
  +'<li>Each card shows its backtest win rate, profit factor, result in R and a small results curve, plus where it is proven.</li>'
