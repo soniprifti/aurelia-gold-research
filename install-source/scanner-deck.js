@@ -50,6 +50,7 @@ function paint(){
  state.dataset.side=sig?.side||'';
  state.textContent=sig?name+' '+sig.side+' · Entry '+fmt(sig.entry)+' · Stop '+fmt(sig.stop):name+' · '+(last.state||'Scanning')+(last.reason&&!sig?' — '+last.reason:'');
  proof.textContent=!p?'No backtest for '+(iv||'this chart')+' yet':p.proven?'Proven '+iv+' · '+Math.round(p.winRate*100)+'% · '+(p.netR>0?'+':'')+p.netR+'R / '+p.trades:'Not proven '+iv+' · '+(p.netR>0?'+':'')+p.netR+'R / '+p.trades+' trades';
+ if(p)proof.textContent+=p.variant==='pdf'?' · PDF settings':' · GraceX settings';
  proof.dataset.proof=p?.proven?'proven':p?'failed':'untested';
  sp.replaceWith(sp=spark(p?.curve));
 }

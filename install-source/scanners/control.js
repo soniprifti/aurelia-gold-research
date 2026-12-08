@@ -3,21 +3,22 @@ import {detectChartPattern} from './patterns.js';
 import {waveVisuals} from './wave-visuals.js';
 import {STRATEGIES,context,overlay,pastSignals} from './strategies.js';
 import {PROOF} from './scanner-proof.js';
+import {preset} from './presets.js';
 export const SCANNERS={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
 // Backtest verdict for one market, timeframe and scanner. Untested combinations never show signals.
-export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[]}:null;}
+export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[],variant:row[6]||'gracex',otherNetR:row[7],otherTrades:row[8]}:null;}
 // Latest closed-candle signal for a strategy, or one from the previous three candles shown as recent.
-function strategyModel(name,rows,cutoff){
+function strategyModel(name,rows,cutoff,p=null){
  const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);if(bars.length<90)return {state:'Waiting',reason:'Needs 90 completed candles.',signal:null,layer:{name,lines:[],past:[]}};
- const f=STRATEGIES[name],x=context(bars),end=bars.length-1,now=f(bars,end,x);
+ const f=STRATEGIES[name],x=context(bars,p),end=bars.length-1,now=f(bars,end,x);
  const layer={name,lines:overlay(name,bars,x),past:pastSignals(i=>f(bars,i,x).signal,bars)};
  if(now.signal)return {state:now.signal.side,reason:now.reason,signal:now.signal,layer};
  for(let i=end-1;i>=end-3;i--){const o=f(bars,i,x);if(o.signal)return {state:'Recent '+o.signal.side,reason:'Earlier setup. No fresh entry on the latest close.',signal:o.signal,layer};}
  return {state:'No confirmed signal',reason:now.reason,signal:null,layer};
 }
-function flowPast(rows,step,cutoff){
+function flowPast(rows,step,cutoff,p=null){
  const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);
- return pastSignals(i=>trendWave(bars.slice(Math.max(0,i-119),i+1),step,Infinity,bars[i].time+step).signal,bars,Math.max(64,bars.length-160));
+ return pastSignals(i=>trendWave(bars.slice(Math.max(0,i-(p?.slow>50?259:119)),i+1),step,Infinity,bars[i].time+step,p).signal,bars,Math.max(64,bars.length-160));
 }
 export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF){
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
@@ -39,10 +40,12 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PR
   if(!live()||stale){tell({strategy,name:SCANNERS[strategy],key,enabled:true,state:'Waiting for data',reason:'No signal until live candles are verified.',proof:proofFor(key,strategy)});plan.hidden=checks.hidden=studies.hidden=true;info.dataset.side='';write(state,mode==='unavailable'||stale?'Data unverified':'Waiting for data');write(reason,'No signal until live candles are verified.');return null;}
   // Stream price/volume changes in the still-open candle cannot trigger TrendWave.
   const token=[key,cutoff,step,last?.time,data.length,closed?.time,closed?.open,closed?.high,closed?.low,closed?.close,closed?.volume].join('|');
-  if(memo?.token!==token)memo={token,model:{...trendWaveChart(data,step,cutoff,at),pattern:detectChartPattern(data,step,cutoff,at),visuals:waveVisuals(data,step,cutoff,at)}};
+  // Each scanner runs with the settings that won its backtest on this market and timeframe.
+  const settings=name=>proofFor(key,name,proofTable)?.variant==='pdf'?preset(step):null,pf=settings('flow');
+  if(memo?.token!==token)memo={token,model:{...trendWaveChart(data,step,cutoff,at,pf),pattern:detectChartPattern(data,step,cutoff,at),visuals:waveVisuals(data,step,cutoff,at,pf)}};
   if(memo.strategy!==strategy){
    const base=memo.flow||(memo.flow=memo.model);
-   memo.strategy=strategy;memo.model=strategy==='flow'?{...base,layer:{name:'flow',lines:[],past:flowPast(data,step,cutoff)}}:{...base,...strategyModel(strategy,data,cutoff),visuals:[],pattern:null,checks:null,layers:[]};
+   memo.strategy=strategy;memo.model=strategy==='flow'?{...base,layer:{name:'flow',lines:[],past:flowPast(data,step,cutoff,pf)}}:{...base,...strategyModel(strategy,data,cutoff,settings(strategy)),visuals:[],pattern:null,checks:null,layers:[]};
   }
   const proof=proofFor(key,strategy,proofTable),proven=proof?.proven===true;
   // Only scanners that passed the backtest on this market and timeframe may show an entry plan.
