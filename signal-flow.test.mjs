@@ -40,6 +40,8 @@ test('1m is optional in the timeframe consensus unless it is selected', async ()
   assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h')], opts).side, 'long');
   assert.equal(c([no1m, row('5m'), row('15m', 'short'), row('1h'), row('4h')], opts).side, 'long');
   assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h', 'short')], opts).side, 'none');
+  const blocked = c([row('1m'), row('5m'), row('15m'), row('1h'), row('4h', 'short')], opts);
+  assert.deepEqual([blocked.side, blocked.aligned, blocked.total], ['none', 4, 5]);
   assert.equal(c([row('1m', 'short'), row('5m'), row('15m', 'short'), row('1h'), row('4h')], opts).side, 'none');
   assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h')], { ...opts, selectedInterval: '1m' }).side, 'none');
   assert.equal(c([row('1m'), row('5m'), row('15m'), row('1h')], opts).side, 'none');

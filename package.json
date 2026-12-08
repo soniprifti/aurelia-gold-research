@@ -1,0 +1,7 @@
+{
+  "name": "gracex",
+  "private": true,
+  "scripts": {
+    "test": "node verify-release.mjs"
+  }
+}

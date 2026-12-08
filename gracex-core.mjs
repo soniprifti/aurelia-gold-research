@@ -757,8 +757,8 @@ export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval
   if (!["long", "short"].includes(side)) return waiting(strict
     ? `Waiting for a fresh EMA crossover on ${selectedInterval}.` : `No aligned Trend watch on ${selectedInterval}.`);
   const confirms = row => strict ? row?.qualityPassed === true && row.biasSide === side : row?.watchSide === side;
-  for (const interval of ["1h", "4h"]) if (!confirms(byInterval.get(interval))) return waiting(`${interval} must confirm the selected direction.`);
   const total = ready.length, aligned = ready.filter(interval => confirms(byInterval.get(interval))).length;
+  for (const interval of ["1h", "4h"]) if (!confirms(byInterval.get(interval))) return waiting(`${interval} must confirm the selected direction.`, aligned, total);
   if (aligned < total - 1) return waiting(`${aligned}/${total} intervals align; at least ${total - 1}/${total} are required.`, aligned, total);
   return { side, aligned, total, reason: `${aligned}/${total} interval checks align, including 1h and 4h confirmation.` };
 }
