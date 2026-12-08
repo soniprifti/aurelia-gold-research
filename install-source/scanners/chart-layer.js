@@ -2,6 +2,12 @@ const NS='http://www.w3.org/2000/svg';
 export function paintScannerLayer(doc,svg,g,model,clip){
  paintRibbon(doc,svg,g,model?.visuals,clip);
  paintPattern(doc,svg,g,model?.pattern,clip);
+ paintCallout(doc,svg,g,model,clip);
+ paintPlan(doc,svg,g,model?.signal,clip);
+ paintScan(doc,svg,g,model?.scanStart,clip);
+}
+
+function paintCallout(doc,svg,g,model,clip){
  const l=model?.layers?.[0];
  if(l?.kind!=='callout')return;
  const index=g.visible.findIndex(b=>b.time===l.time);
@@ -40,13 +46,56 @@ function paintRibbon(doc,svg,g,values,clip){
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
  const group=el('g',{class:'gx-wave-ribbon','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
  for(let i=1;i<rows.length;i++){
-  const a=rows[i-1],b=rows[i],color=b.v.bull?'var(--mint)':'var(--rust)';
+  const a=rows[i-1],b=rows[i],color=b.v.bull?'var(--gx-wave-bull)':'var(--gx-wave-bear)';
   const points=[[a.x,g.y(a.v.upper)],[b.x,g.y(b.v.upper)],[b.x,g.y(b.v.lower)],[a.x,g.y(a.v.lower)]];
   if(points.some(p=>p.some(v=>!Number.isFinite(v))))continue;
   group.append(el('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:color,opacity:.12}));
+ }
+ // Bull/Bear tags where the ribbon changes direction. Visual study only, not a signal.
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];if(a.v.bull===b.v.bull)continue;
+  const bar=g.visible[g.visible.findIndex(v=>v.time===b.v.time)];if(!bar)continue;
+  const bull=b.v.bull,w=30,y=bull?Math.min(g.bottom-16,g.y(bar.low)+12):Math.max(g.top+2,g.y(bar.high)-26);
+  const x=Math.max(g.left,Math.min(g.right-w,b.x-w/2));
+  group.append(el('rect',{x,y,width:w,height:14,rx:4,class:bull?'gx-flip-bull':'gx-flip-bear'}));
+  const t=el('text',{x:x+w/2,y:y+10.5,'text-anchor':'middle',class:'gx-flip-label'});t.textContent=bull?'Bull':'Bear';group.append(t);
  }
  for(const [key,color] of [['fast','var(--gx-wave-rsi)'],['slow','var(--gx-wave-stoch)']]){
   group.append(el('polyline',{points:rows.map(r=>r.x+','+g.y(r.v[key])).join(' '),fill:'none',stroke:color,'stroke-width':1.25,opacity:.9}));
  }
  svg.append(group);
+}
+
+// Trade plan of the latest TrendWave setup: stop, entry and three targets with price tags.
+function paintPlan(doc,svg,g,s,clip){
+ if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return;
+ const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return;
+ const risk=s.entry-s.stop,tp3=s.entry+3*risk;
+ const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n);
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-wave-plan-layer','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const x0=g.x(index),rows=[['Stop loss',s.stop,'stop'],['Entry',s.entry,'entry'],['TP1',s.tp1,'tp'],['TP2',s.tp2,'tp'],['TP3 · 3R',tp3,'tp']];
+ const shown=rows.map(([label,p,kind])=>({label,p,kind,y:g.y(p)})).filter(r=>Number.isFinite(r.y)&&r.y>=g.top&&r.y<=g.bottom).sort((a,b)=>a.y-b.y);
+ // Lines stay at their prices; tags are nudged apart so close targets stay readable.
+ let prev=-Infinity;for(const r of shown){r.ty=Math.max(r.y,prev+17);prev=r.ty;}
+ for(const r of shown){
+  group.append(el('line',{x1:x0,x2:g.right,y1:r.y,y2:r.y,class:'gx-plan-'+r.kind}));
+  const text=r.label+' '+fmt(r.p),w=text.length*5.6+10,x=Math.max(x0+4,g.right-w-2);
+  group.append(el('rect',{x,y:r.ty-8,width:w,height:16,rx:4,class:'gx-plan-tag gx-plan-'+r.kind}));
+  const t=el('text',{x:x+5,y:r.ty+4,class:'gx-plan-text'});t.textContent=text;group.append(t);
+ }
+ svg.append(group);
+}
+
+// The robot's scan beam sweeps the chart once when a market or timeframe opens.
+const SCAN_MS=2400;
+function paintScan(doc,svg,g,start,clip){
+ const age=Date.now()-start;
+ if(!Number.isFinite(age)||age<0||age>=SCAN_MS)return;
+ if(doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
+ const group=el('g',{class:'gx-scan-beam','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
+ const move=el('g',{class:'gx-scan-move',style:`--gx-scan-from:${g.left}px;--gx-scan-to:${g.right}px;animation-delay:-${age}ms`});
+ move.append(el('rect',{x:-40,y:g.top,width:40,height:g.bottom-g.top,class:'gx-scan-glow'}),el('line',{x1:0,x2:0,y1:g.top,y2:g.bottom,class:'gx-scan-line'}));
+ group.append(move);svg.append(group);
 }

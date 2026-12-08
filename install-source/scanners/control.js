@@ -3,8 +3,9 @@ import {detectChartPattern} from './patterns.js';
 import {waveVisuals} from './wave-visuals.js';
 export function bindChartScanner(doc,onChange,storage,now=Date.now){
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
- let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=false;
- try{enabled=storage?.getItem('gracex.chart.trendwave.v3')==='on';}catch{}
+ let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now();
+ // On by default so each chart opens with the robot's scan; the user can still turn it off.
+ try{enabled=storage?.getItem('gracex.chart.trendwave.v3')!=='off';}catch{}
  const write=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
  const fmt=n=>new Intl.NumberFormat(undefined,{minimumSignificantDigits:4,maximumSignificantDigits:9,maximumFractionDigits:14}).format(n);
  const live=()=>['stream','live'].includes(mode);
@@ -34,9 +35,9 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now){
  });
  update();
  return {
-  reset(next){key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
+  reset(next){if(next!==key)scanStart=now();key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
   feed(next){if(mode===next)return false;mode=next;update();return enabled;},
-  read(rows,interval){data=rows;step=interval;return at=>{cutoff=at;return update();};}
+  read(rows,interval){data=rows;step=interval;return at=>{cutoff=at;const m=update();return m&&{...m,scanStart};};}
  };
 }
 
