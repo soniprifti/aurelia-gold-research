@@ -23,6 +23,11 @@ test('only the matching recorded paper trade can add execution markers',()=>{
  const row={id:rec.id,symbol:rec.symbol,side:rec.side,status:'CLOSED',entry:100,exit:99,openedAt:now,closedAt:now+step};
  assert.equal(signalViewData(rec,[{...row,id:'another-record'}]).points.length,0);
  assert.deepEqual(signalViewData(rec,[row]).points.map(x=>x.kind),['entry','exit']);
+ const outside=signalViewData(rec,[row]);
+ assert.equal(outside.outsideExecution,true);assert.equal(outside.plotLevels,null);
+ assert.equal(outside.plottedPoints.length,0);assert.equal(outside.levels.stop,102);
+ const inside=signalViewData(rec,[{...row,openedAt:bar+1000,closedAt:bar+2000}]);
+ assert.equal(inside.outsideExecution,false);assert.equal(inside.plotLevels.stop,102);assert.equal(inside.plottedPoints.length,2);
 });
 test('the built app includes an explicit chart route and keeps the overlay out of the normal chart',()=>{
  const html=readFileSync('build-public/index.html','utf8'), app=readFileSync('build-public/workspace/robot-desk.js','utf8');

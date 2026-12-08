@@ -1,5 +1,6 @@
 import {marketName,marketOK} from './live-feed.js';
 import {FOCUS_MAX,FOCUS_PERIOD,focusSelection,focusResultCurrent,scanFocusedMarkets} from './desk-watch-analysis.js';
+export const STARTER_MARKETS=Object.freeze(['BTCUSD','ETHUSD','SOLUSD']);
 const KEY='gracex.focus-watch.v1';
 const utc=t=>new Date(t).toISOString().slice(11,16)+' UTC';
 export function bindFocusWatch({root,storage,openMarket}){
@@ -8,18 +9,22 @@ export function bindFocusWatch({root,storage,openMarket}){
  let settings=null;
  try{const s=JSON.parse(storage?.getItem(KEY)||'null');if(s&&s.v===1&&Array.isArray(s.symbols))settings=s;}catch{}
  repeat.checked=settings?.repeat===true;
- let stars=[],selected=[],active=false,busy=false,serial=0,lastStart=-Infinity,timer=null,explicit=!!settings;
+ let initialized=false,stars=[],selected=[],active=false,busy=false,serial=0,lastStart=-Infinity,timer=null,explicit=!!settings;
  const rows=new Map();
  const save=()=>{try{storage?.setItem(KEY,JSON.stringify({v:1,symbols:selected,repeat:repeat.checked}));}catch{}};
  const visible=()=>active&&!doc.hidden;
+ const targets=()=>stars.length?selected:STARTER_MARKETS;
+ const idle=()=>stars.length?(selected.length?'Ready to check your selected markets.':'Choose at least one starred market.'):'Try BTC, ETH and SOL without adding them to your watchlist.';
  function paint(){
-  const has=selected.length>0;
+  const list=targets(),has=list.length>0;
   button.disabled=busy||!has;
   repeat.disabled=!has;
-  button.textContent=busy?'Checking…':'Scan now';
+  button.textContent=busy?'Checking…':stars.length?'Scan now':'Scan BTC, ETH & SOL';
+  if(!stars.length&&!busy&&!rows.size)status.textContent=idle();
   const fragment=doc.createDocumentFragment();
-  for(const symbol of selected){
-   const row=rows.get(symbol),li=doc.createElement('li'),top=doc.createElement('div'),label=doc.createElement('button'),badge=doc.createElement('span'),reason=doc.createElement('p');
+  for(const symbol of list){
+   const row=rows.get(symbol);if(!row&&!busy)continue;
+   const li=doc.createElement('li'),top=doc.createElement('div'),label=doc.createElement('button'),badge=doc.createElement('span'),reason=doc.createElement('p');
    label.type='button';label.className='quiet';label.textContent=marketName(symbol);
    label.onclick=()=>openMarket(symbol);
    const current=focusResultCurrent(row);
@@ -30,7 +35,7 @@ export function bindFocusWatch({root,storage,openMarket}){
    li.append(top,reason);fragment.append(li);
   }
   host.replaceChildren(fragment);
-  host.hidden=!has;
+  host.hidden=!host.childElementCount;
  }
  function paintPicker(){
   const focused=picker.contains(doc.activeElement)?doc.activeElement.value:null;
@@ -55,19 +60,20 @@ export function bindFocusWatch({root,storage,openMarket}){
   if(focused)Array.from(picker.querySelectorAll('input')).find(x=>x.value===focused)?.focus({preventScroll:true});
  }
  async function run(){
-  if(busy||!selected.length||!visible())return;
+  const list=targets();if(busy||!list.length||!visible())return;
   if(Date.now()-lastStart<FOCUS_PERIOD){
    status.textContent='Give the data feed '+Math.max(1,Math.ceil((FOCUS_PERIOD-Date.now()+lastStart)/1000))+'s before running another scan.';
    return;
   }
   lastStart=Date.now();const token=++serial;
   const proceed=()=>token===serial&&visible();
-  busy=true;rows.clear();status.textContent='Checking '+selected.length+' starred market'+(selected.length===1?'':'s')+'…';paint();
-  const count=(await scanFocusedMarkets(selected,{proceed,onResult(row){if(proceed()){rows.set(row.symbol,row);paint();}}})).length;
+  busy=true;rows.clear();status.textContent=stars.length?'Checking '+list.length+' starred market'+(list.length===1?'':'s')+'…':'Checking BTC, ETH and SOL…';paint();
+  const results=await scanFocusedMarkets(list,{proceed,onResult(row){if(proceed()){rows.set(row.symbol,row);paint();}}});
   if(token!==serial)return;
   busy=false;
   if(!visible())return;
-  status.textContent=count?count+' market'+(count===1?'':'s')+' checked. A setup isn’t guaranteed.':'No check was completed.';
+  const verified=results.filter(r=>r.state!=='Unverified'),setups=verified.filter(r=>/^(BUY|SELL) setup$/.test(r.state)).length,unverified=results.length-verified.length;
+  status.textContent=results.length?(setups?setups+(setups===1?' setup found. ':' setups found. '):verified.length?'No setup in the verified checks. ':'')+(verified.length+' of '+results.length+' verified.'+(unverified?' Unverified markets did not count.':'')):'No check was completed.';
   paint();
  }
  function reconcile(){
@@ -77,7 +83,7 @@ export function bindFocusWatch({root,storage,openMarket}){
    return;
   }
   paint();
-  if(repeat.checked&&Date.now()-lastStart>=FOCUS_PERIOD)void run();
+  if(repeat.checked&&selected.length&&Date.now()-lastStart>=FOCUS_PERIOD)void run();
   timer=win.setInterval(()=>{
    if(!visible())return;
    if(repeat.checked&&selected.length&&!busy&&Date.now()-lastStart>=FOCUS_PERIOD)void run();
@@ -90,12 +96,14 @@ export function bindFocusWatch({root,storage,openMarket}){
  return {
   sync(favorites){
    const next=[...new Set((favorites||[]).filter(marketOK))];
-   if(JSON.stringify(next)===JSON.stringify(stars)&&stars.length)return;
+   if(initialized&&JSON.stringify(next)===JSON.stringify(stars))return;
+   initialized=true;
    stars=next;
    selected=focusSelection(explicit?(settings?.symbols??selected):stars,stars);
    settings=null;
    if(busy){serial++;busy=false;}
-   for(const key of rows.keys())if(!selected.includes(key))rows.delete(key);
+   for(const key of rows.keys())if(!targets().includes(key))rows.delete(key);
+   status.textContent=idle();
    paintPicker();paint();
   },
   setActive(value){active=value===true;reconcile();}

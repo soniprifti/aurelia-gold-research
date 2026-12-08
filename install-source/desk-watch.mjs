@@ -10,9 +10,9 @@ export function installDeskWatch({main,bundle,version}){
  main=replace(main,original,original+`
   <section id="gx-focus-scan" aria-labelledby="gx-focus-title">
    <div class="gx-focus-head"><div><p class="gx-focus-kicker">GRACEX INTELLIGENCE · PERSONAL</p><h2 id="gx-focus-title">Focus scan</h2></div><button id="gx-focus-run" type="button" class="quiet">Scan now</button></div>
-   <p>Quick 5m checks for up to four starred markets. Setups also need 1h and 4h direction to agree. No trade or phone alert.</p>
+   <p>Check up to four markets for a 5m setup backed by 1h and 4h trends. Personal check only: no trades or phone alerts.</p>
    <details id="gx-focus-config"><summary>Choose markets</summary><div id="gx-focus-pick"></div><label class="gx-focus-repeat"><input id="gx-focus-repeat" type="checkbox"> Recheck every minute while open</label></details>
-   <p id="gx-focus-status" role="status">Scan when you’re ready. A signal isn’t guaranteed.</p><ul id="gx-focus-results" aria-label="Personal scan results" hidden></ul>
+   <p id="gx-focus-status" role="status">Try BTC, ETH and SOL or star your own markets.</p><ul id="gx-focus-results" aria-label="Personal scan results" hidden></ul>
   </section>`);
  let js=bundle['workspace.js'];
  js="import {bindFocusWatch} from './desk-watch-ui.js?v="+version+"';\n"+js;

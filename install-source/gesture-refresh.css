@@ -1,0 +1,20 @@
+html{overscroll-behavior-y:none}
+.gx-refresh-pull{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 2px) auto auto 50%;z-index:50;display:flex;align-items:center;gap:9px;padding:7px 14px 7px 8px;min-height:40px;max-width:90vw;pointer-events:none;border:1px solid #b28cc8;border-radius:999px;transform:translate(-50%,calc(var(--pull,0px) - 39px));background:linear-gradient(145deg,#4c3066ec,#21172bee);color:#fff0ff;box-shadow:0 5px 25px #180a2a70,inset 0 1px #fff3;font-size:.78rem;font-weight:750;opacity:1;transition:opacity .18s ease;white-space:nowrap}
+.gx-refresh-pull[data-state=idle]{opacity:0}
+.gx-refresh-pull[data-state=pull]{opacity:.86}
+.gx-refresh-pull i{width:25px;height:25px;border:1px solid #d3b4ef;border-radius:50%;display:grid;place-items:center;color:#ffe0bb;font-style:normal;font-size:.63rem;box-shadow:0 0 12px #c59cff50}
+.gx-refresh-pull[data-state=ready],.gx-refresh-pull[data-state=done]{border-color:#86dbc6}
+.gx-refresh-pull[data-state=busy] i{animation:gx-refresh-glow .85s ease-in-out infinite alternate}
+[data-theme=day] .gx-refresh-pull{background:linear-gradient(145deg,#fff4f8,#e9ddf6);color:#392341}
+[data-theme=day] .gx-refresh-pull i{color:#64377e;border-color:#9063a7}
+@keyframes gx-refresh-glow{to{scale:1.14;box-shadow:0 0 18px #d6a0ffb0}}
+#gx-refresh-keyboard:not(:focus-visible){position:fixed;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#gx-refresh-keyboard:focus-visible{position:fixed;z-index:49;inset:12px auto auto 14px}
+@media(prefers-reduced-motion:reduce){.gx-refresh-pull,.gx-refresh-pull i{animation:none!important;transition:none}}
+html[data-gx-motion=reduced] .gx-refresh-pull i{animation:none}
+.gx-signal-quiet h3{margin:0}
+.gx-signal-quiet-row,.gx-signal-quiet-last{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:7px 0;border-top:1px solid var(--line)}
+.gx-signal-quiet-row div{min-width:0}
+.gx-signal-quiet-row small,.gx-signal-quiet-last small{display:block;color:var(--sub)}
+.gx-signal-quiet-row button,.gx-signal-quiet-last button{flex:none;min-height:40px}
+.gx-signal-quiet-last{flex-wrap:wrap}

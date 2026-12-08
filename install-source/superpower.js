@@ -58,8 +58,9 @@ export function bindSuperpower({root,read,openAnalyze,openChart,marketOK,marketN
   if(!link.hidden)link.textContent='Open '+marketName(trace.symbol)+' chart';
   if(trace.at>seen){
    seen=trace.at;animation?.cancel();
-   if(trace.state!=='unverified'&&!quick.matches&&doc.documentElement.dataset.gxMotion!=='reduced'){
-    animation=root.querySelector('.gx-power-flow')?.animate([{strokeDashoffset:290,opacity:0},{opacity:1,offset:.16},{strokeDashoffset:0,opacity:0}],{duration:900,easing:'ease-out'});
+   if(!quick.matches&&doc.documentElement.dataset.gxMotion!=='reduced'){
+    const far=trace.state!=='unverified';
+    animation=root.querySelector('.gx-power-flow')?.animate([{strokeDashoffset:12,opacity:0},{opacity:1,offset:.12},{strokeDashoffset:far?-97:-40,opacity:.95,offset:.78},{strokeDashoffset:far?-104:-45,opacity:0}],{duration:far?2100:1400,easing:'ease-out'});
    }
   }
  }

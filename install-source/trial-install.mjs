@@ -6,10 +6,10 @@ export function installTrial({main,bundle,version}){
  main=change(main,'Your trading desk.','Market Overview');
  main=change(main,'id="home-workspace">Open chart','id="home-workspace">Search markets');
  main=change(main,'<section class="home-live" aria-labelledby="home-live-title">',`<section class="gx-home-markets" aria-labelledby="gx-home-markets-title"><h2 id="gx-home-markets-title">Markets</h2><p>Recent 5-minute candles · tap a market to open Chart</p><div id="gx-home-market-list"></div></section><section class="home-live" aria-labelledby="home-live-title">`);
- main=change(main,'<p class="fine" id="gx-active-watch-note"',`<details id="gx-trial"><summary>Trend Reclaim · live paper trial</summary>
+ main=change(main,'<div id="signal-body"></div>',`<div id="signal-body"></div><details id="gx-trial"><summary>Separate experiment · Trend Reclaim</summary>
  <p id="gx-trial-status" role="status">Open to check the trial.</p><p id="gx-trial-clock"></p><p>Live prices, simulated positions only. BTC, ETH and SOL. $25 planned risk; no real orders. The existing robot keeps its own strategy and history.</p>
  <h3>Official news filter</h3><p id="gx-trial-news-status"></p><ul id="gx-trial-news"></ul>
- <h3>Latest decisions</h3><ul id="gx-trial-scans"></ul><h3>Trial paper positions</h3><ul id="gx-trial-trades"></ul></details><p class="fine" id="gx-active-watch-note"`);
+ <h3>Latest decisions</h3><ul id="gx-trial-scans"></ul><h3>Trial paper positions</h3><ul id="gx-trial-trades"></ul></details>`);
  main=change(main,'</head>',`<link rel="stylesheet" href="/workspace/paper-trial.css?v=${rev}"></head>`);
  main=change(main,'</body>',`<script defer src="/workspace/paper-trial-ui.js?v=${rev}"></script></body>`);
  bundle['paper-trial-ui.js']=readFileSync(new URL('./paper-trial-ui.js',import.meta.url),'utf8');

@@ -31,3 +31,15 @@
 .gx-superpower [hidden],.gx-obsidian-signal #home-live-open[hidden]{display:none!important}
 
 .gx-power-actions .quiet:first-child{display:inline-flex;align-items:center;gap:4px}.gx-power-actions .quiet svg{width:12px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+
+/* Ambient light is decorative; the directional run is tied to a real check. */
+.gx-power-ambient{stroke:var(--power-glow);stroke-width:2.4;opacity:.22;animation:gx-power-breathe 5.8s ease-in-out infinite alternate}
+.gx-power-halo{transform-box:fill-box;transform-origin:center;stroke:#cc9cf4;stroke-width:1;fill:#af75ee24;opacity:.3;animation:gx-power-halo 5.8s ease-in-out infinite alternate}
+.gx-power-flow{stroke-dasharray:12 108}
+.gx-power-ring{transform-box:fill-box;transform-origin:center;animation:gx-power-ring 22s linear infinite}
+[data-trace=offline] .gx-power-ambient,[data-trace=paused] .gx-power-ambient{opacity:.12;animation:none}
+@keyframes gx-power-breathe{to{opacity:.56}}
+@keyframes gx-power-halo{to{transform:scale(1.34);opacity:.62}}
+@keyframes gx-power-ring{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.gx-power-ambient,.gx-power-halo,.gx-power-ring{animation:none}}
+html[data-gx-motion=reduced] :is(.gx-power-ambient,.gx-power-halo,.gx-power-ring){animation:none}

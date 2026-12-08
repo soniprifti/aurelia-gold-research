@@ -13,6 +13,7 @@ export function installFreeChart({main,bundle,version}){
  w=swap(w,picker,'');
  w=swap(w,'timeframePicker.close();selectMarket(market,b.dataset.chartTime);','selectMarket(market,b.dataset.chartTime);');
  w=swap(w,'timeframePicker.sync(timeframe);assetPicker.sync(market);','assetPicker.sync(market);');
+ w=swap(w,'timeframePicker.close();assetPicker.close();','assetPicker.close();');
  w=swap(w,'fetchCandles,fetchDayRange,intervals','fetchCandles,fetchDayRange,group45Candles,intervals');
  w=swap(w,"function startStream(){","let native45=[];\nfunction startStream(){");
  w=swap(w,`disconnect=streamCandles(market,timeframe,{onUpdate(rows){
