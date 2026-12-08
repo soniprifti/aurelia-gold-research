@@ -14,7 +14,7 @@ const patternURL=url(script('patterns.js'));
 const {detectChartPattern}=await import(patternURL);
 const visualsURL=url(script('wave-visuals.js'));
 const {waveVisuals}=await import(visualsURL);
-const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL).replace('./strategies.js',url(script('strategies.js'))).replace('./scanner-proof.js',url(script('scanner-proof.js'))).replace('./presets.js',url(script('presets.js')))));
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL).replace('./strategies.js',url(script('strategies.js'))).replace('./scanner-proof.js',url(script('scanner-proof.js'))).replace('./presets.js',url(script('presets.js'))).replace('./highwin.js',url(script('highwin.js'))).replace('./highwin-proof.js',url(script('highwin-proof.js')))));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;

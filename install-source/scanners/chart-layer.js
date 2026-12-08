@@ -145,6 +145,7 @@ function paintStrategy(doc,svg,g,layer,clip){
   const yy=Math.max(g.top+8,Math.min(g.bottom-8,y));
   group.append(el('path',{d:up?`M${x-5} ${yy+4}L${x} ${yy-4}L${x+5} ${yy+4}Z`:`M${x-5} ${yy-4}L${x} ${yy+4}L${x+5} ${yy-4}Z`,class:up?'gx-past-buy':'gx-past-sell'}));
   if(p.result!==null){const t=el('text',{x,y:up?yy+15:yy-8,'text-anchor':'middle',class:p.result>0?'gx-past-win':'gx-past-loss'});t.textContent=p.result>0?'✓':'✗';group.append(t);}
+  if(p.label){const t=el('text',{x,y:up?yy+15:yy-8,'text-anchor':'middle',class:'gx-past-label'});t.textContent=p.label.split(' · ')[0];group.append(t);}
  }
  svg.append(group);
 }

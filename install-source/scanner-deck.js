@@ -2,8 +2,8 @@
 // and one status line with the scanner's backtest proof. Home gets the same chips.
 import {PROOF} from './scanner-proof.js';
 const doc=document,NS='http://www.w3.org/2000/svg';
-const LIST=[['flow','Flow'],['sniper','Sniper'],['squeeze','Squeeze'],['reversal','Reversal']];
-const FULL={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
+const LIST=[['flow','Flow'],['sniper','Sniper'],['squeeze','Squeeze'],['reversal','Reversal'],['highwin','HighWin']];
+const FULL={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal',highwin:'GraceX HighWin'};
 const h=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const s=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
 function glyph(name){
@@ -12,6 +12,7 @@ function glyph(name){
  if(name==='sniper'){g.append(s('circle',{cx:12,cy:12,r:7}),s('circle',{cx:12,cy:12,r:1.6,class:'gx-chip-dotfill'}));for(const d of ['M12 2v4','M12 18v4','M2 12h4','M18 12h4'])g.append(s('path',{d}));}
  if(name==='squeeze')g.append(s('path',{d:'M2 5q10 7 20 0'}),s('path',{d:'M2 19q10-7 20 0'}));
  if(name==='reversal')g.append(s('path',{d:'M4 6q3 14 8 12t8-12'}),s('path',{d:'M17 6l3 0 0 3'}));
+ if(name==='highwin')g.append(s('path',{d:'M3 18l6-6 4 4 8-9'}),s('path',{d:'M15 7h6v6'}));
  return g;
 }
 function spark(curve){
@@ -39,7 +40,7 @@ function paint(){
  for(const [name,chip] of chips){
   const p=proofFor(last.key,name);
   chip.setAttribute('aria-pressed',String(last.strategy===name&&last.enabled!==false));
-  chip.dataset.proof=p?.proven?'proven':p?'failed':'untested';
+  chip.dataset.proof=name==='highwin'?(last.strategy==='highwin'&&last.proven?'proven':'failed'):p?.proven?'proven':p?'failed':'untested';
  }
  movePill();
  if(!line)return;
@@ -52,6 +53,8 @@ function paint(){
  proof.textContent=!p?'No backtest for '+(iv||'this chart')+' yet':p.proven?'Proven '+iv+' · '+Math.round(p.winRate*100)+'% · '+(p.netR>0?'+':'')+p.netR+'R / '+p.trades:'Not proven '+iv+' · '+(p.netR>0?'+':'')+p.netR+'R / '+p.trades+' trades';
  if(p)proof.textContent+=p.variant==='pdf'?' · PDF settings':' · GraceX settings';
  proof.dataset.proof=p?.proven?'proven':p?'failed':'untested';
+ // HighWin has one portfolio backtest; its gate sets the robot mode.
+ if(last.strategy==='highwin'){proof.textContent=last.proven?'Backtest passed · robot PAPER':'Backtest not passed · robot SHADOW (records only)';proof.dataset.proof=last.proven?'proven':'failed';}
  sp.replaceWith(sp=spark(p?.curve));
 }
 function select(name,toggle){dispatchEvent(new CustomEvent('gx-scanner-select',{detail:{strategy:name,toggle}}));}

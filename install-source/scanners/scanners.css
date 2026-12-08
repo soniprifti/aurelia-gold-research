@@ -51,6 +51,7 @@ line.gx-plan-done{stroke-dasharray:1 3}
 .gx-past-buy{fill:var(--mint)}.gx-past-sell{fill:var(--rust)}
 .gx-past-win,.gx-past-loss{font-size:10px;font-weight:700}
 .gx-past-win{fill:var(--mint)}.gx-past-loss{fill:var(--rust)}
+.gx-past-label{font-size:8px;font-weight:700;letter-spacing:.04em;fill:var(--muted,#9aa)}
 .gx-plan-unproven{opacity:.5}
 .gx-plan-unproven-label{font-size:10.5px;font-weight:700;fill:#f3c4a9;paint-order:stroke;stroke:var(--surface,#120d1f);stroke-width:3}
 [data-theme=day] .gx-plan-unproven-label{fill:#8a4b1c}

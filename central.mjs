@@ -8,6 +8,8 @@ import {detectChartPattern} from './install-source/scanners/patterns.js';
 import {STRATEGIES,context} from './install-source/scanners/strategies.js';
 import {PROOF} from './install-source/scanners/scanner-proof.js';
 import {preset} from './install-source/scanners/presets.js';
+import {HIGHWIN,STEP,ema,highwinSignal,highwinPlan,highwinStep,highwinCanOpen} from './install-source/scanners/highwin.js';
+import {HIGHWIN_PROOF} from './install-source/scanners/highwin-proof.js';
 const SCANNER_NAMES={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
 // A scanner that passed its backtest on this coin and timeframe, firing on its latest closed candle,
 // is a GraceX signal too, while price is still within half the risk of the scanner's entry.
@@ -52,6 +54,9 @@ export async function init(db){
  'CREATE TABLE IF NOT EXISTS gx12_scan_log(symbol TEXT NOT NULL,checked_at INTEGER NOT NULL,bar_time INTEGER,state TEXT NOT NULL,detail TEXT,side TEXT,PRIMARY KEY(symbol,checked_at))',
  'CREATE INDEX IF NOT EXISTS gx12_scan_log_time ON gx12_scan_log(checked_at)',
  'CREATE TABLE IF NOT EXISTS gx13_health(id INTEGER PRIMARY KEY CHECK(id=1),down_since INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS gx14_highwin(id TEXT PRIMARY KEY,symbol TEXT NOT NULL,at INTEGER NOT NULL,data TEXT NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS gx14_highwin_at ON gx14_highwin(at DESC)',
+ 'CREATE TABLE IF NOT EXISTS gx14_hw_state(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS gx8_lock(id INTEGER PRIMARY KEY CHECK(id=1),until_at INTEGER NOT NULL,lease TEXT NOT NULL)'
  ]) await db.prepare(q).run();
  await db.prepare('INSERT OR IGNORE INTO gx8_control VALUES(1,1,0)').run();
@@ -118,7 +123,7 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
    confirmation.reason+=' TrendWave: '+waveResearch.reason;
    confirmation.trendWave=waveResearch;
   }
-  return {state:'ready',detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,demo,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
+  return {state:'ready',frames:m[1]==='kraken'?Object.fromEntries(HIGHWIN.frames.map(i=>[i,map.get(i)])):null,detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,demo,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 // Robot universe: top CRYPTO_LIMIT crypto by 24h USD volume, refreshed hourly, plus any market with an open paper trade.
@@ -171,7 +176,7 @@ export function scanQueue(markets,scanned,due=[],now=Date.now(),size=SCAN_PER_RU
  for(const m of oldest)add(m);
  return [...out.values()];
 }
-export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog,proof=PROOF}={}){
+export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog,proof=PROOF,highwinProof=HIGHWIN_PROOF}={}){
  // Every outbound request (feeds and push) is counted against MAX_SUBREQUESTS.
  let used=0;const base=fetcher||((u,o)=>fetch(u,o)),counted=(u,o)=>used>=MAX_SUBREQUESTS-PUSH_RESERVE?Promise.reject(new TypeError('subrequest_budget')):(used++,base(u,o)),push=(...a)=>{used++;return send(...a)};
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
@@ -212,7 +217,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   }
   // Manage central positions with the existing strategy's quote and trailing-stop logic. No stale quotes.
   for(const row of opened.filter(r=>r.symbol===symbol)){
-   const t=parse(row.data,null);if(!t)continue;
+   const t=parse(row.data,null);if(!t||t.strategy==='highwin')continue;
    // Replay missed closed candles conservatively, with entries disabled, before the current quote.
    let next=t;const cursor=Number(t.lastManagedBar??t.signalAt);const entryTime=Date.parse(t.openedAt);
    const after=(result.bars||[]).filter(b=>b.time>cursor&&b.time>=entryTime);
@@ -278,10 +283,62 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   }else{
    await run(db,'DELETE FROM gx11_followups WHERE symbol=?',symbol);
   }
+  if(result.frames)await highwinScan(db,env,symbol,result,now,highwinProof,control?.enabled===1,push);
   await saveScan();
   return !signalSide&&!watch;
   }
  }finally{try{await scannerHealth(db,env,now,push)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+}
+export const highwinMode=(proof=HIGHWIN_PROOF)=>proof?.gate?.passed===true?'PAPER':'SHADOW';
+const hwId=(symbol,s)=>`gx8-hw-${symbol}-${s.at}-${s.side}`,M15=STEP['15m'];
+// GraceX HighWin in the robot: the shared module (install-source/scanners/highwin.js) on the 15m, 1h, 4h
+// and 5m candles this scan already fetched. SHADOW records each signal and opens nothing; PAPER opens it.
+// Every 15m close since this coin's last scan is checked, so a close the rotation missed is logged as missed.
+export async function highwinScan(db,env,symbol,result,now,proof=HIGHWIN_PROOF,enabled=true,send=deliver){
+ const f=result.frames,bars=f['15m']||[];if(!bars.length)return [];
+ const get=async k=>parse((await first(db,'SELECT value FROM gx14_hw_state WHERE key=?',k))?.value,null),put=(k,v)=>run(db,'INSERT INTO gx14_hw_state VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',k,JSON.stringify(v));
+ if(symbol==='BTCUSD')await put('btc4h',f['4h'].slice(-HIGHWIN.window));
+ const btc4h=symbol==='BTCUSD'?f['4h']:(await get('btc4h'))||[],mode=highwinMode(proof),closes=bars.map(b=>b.close),e21=ema(closes,21);
+ // 1. Manage open HighWin paper trades on each closed 15m candle since the last one managed.
+ const rows=(await all(db,"SELECT data FROM gx8_trades WHERE updated_at>=? OR status='OPEN'",now-2*864e5)).map(r=>parse(r.data,{})).filter(t=>t.strategy==='highwin');
+ const ms=t=>typeof t.closedAt==='number'?t.closedAt:Date.parse(t.closedAt);
+ for(const t of rows.filter(t=>t.symbol===symbol&&t.status==='OPEN')){
+  let x={...t,closedAt:null};
+  for(let i=0;i<bars.length&&x.status==='OPEN';i++)if(bars[i].time>=t.fillAt&&bars[i].time>t.lastManagedBar)x={...highwinStep(x,bars[i],e21[i]),lastManagedBar:bars[i].time};
+  if(x.status==='CLOSED')x.closedAt=new Date(x.closedAt).toISOString();
+  if(x.lastManagedBar!==t.lastManagedBar)await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',x.status,now,JSON.stringify(x),t.id);
+  Object.assign(t,x);
+ }
+ // 2. New signals on every 15m close since the last check of this coin (at most 2 hours back).
+ const last=bars.at(-1).time+M15,seen=await get('seen:'+symbol),from=Number.isFinite(seen)?Math.max(seen+M15,last-8*M15):last,out=[];
+ const btcFresh=btc4h.some(b=>b.time+STEP['4h']<=last&&b.time+2*STEP['4h']>last);
+ for(let T=from;T<=last;T+=M15){
+  const s=highwinSignal({frames:f,btc4h,T});if(s.side==='none')continue;
+  const id=hwId(symbol,s);if(await first(db,'SELECT id FROM gx14_highwin WHERE id=?',id))continue;
+  const d=s.side==='long'?1:-1,entry=Number(d>0?result.quote?.ask:result.quote?.bid),{plan,reason}=highwinPlan(s,entry,result.quote);
+  let action='recorded',why='Shadow mode: the HighWin backtest has not passed, so the robot records signals and opens nothing.';
+  if(T<last||now-T>=M15)[action,why]=['skipped','Scan missed: this coin was checked '+Math.round((now-T)/6e4)+' minutes after the candle closed, after the entry candle.'];
+  else if(!btcFresh)[action,why]=['skipped','BTC 4h trend not available yet.'];
+  else if(!plan)[action,why]=['skipped',reason];
+  else if(mode==='PAPER'){
+   const open=rows.filter(t=>t.status==='OPEN'),closed=rows.filter(t=>t.status==='CLOSED').map(t=>({...t,closedAt:ms(t)}));
+   const gate=highwinCanOpen({open,closed,symbol,side:s.side,T});
+   if(!enabled)[action,why]=['skipped','Robot paused.'];else if(!gate.ok)[action,why]=['skipped',gate.reason];else [action,why]=['opened','Paper position opened.'];
+  }
+  const record={id,symbol,mode,action,reason:why,at:s.at,T,side:s.side,signal:{stop:s.stop,atr:s.atr,extreme:s.extreme,reason:s.reason},plan,checkedAt:now};
+  const statements=[db.prepare('INSERT OR IGNORE INTO gx14_highwin VALUES(?,?,?,?)').bind(id,symbol,s.at,JSON.stringify(record))];
+  let signal=null;
+  if(action==='opened'){
+   const t={...plan,id,symbol,interval:'15m',strategy:'highwin',status:'OPEN',automatic:true,signalAt:s.at,fillAt:T,lastManagedBar:s.at,bars:0,openedAt:new Date(now).toISOString(),initialRisk:plan.risk,paperRiskUsd:25,costPct:HIGHWIN.costPct};
+   signal={id,symbol,side:s.side,barTime:s.at,createdAt:now,expiresAt:T+2*M15,entered:true,plan,scanner:'GraceX HighWin',scannerInterval:'15m',scannerAt:s.at,strategy:'HighWin',reason:'GraceX HighWin. '+s.reason,checks:[]};
+   statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)),db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal)));
+   rows.push(t);
+  }
+  const done=await db.batch(statements);if(signal&&done[0]?.meta?.changes===1)await fanout(db,env,signal,send);
+  out.push(record);
+ }
+ await put('seen:'+symbol,last);await run(db,'DELETE FROM gx14_highwin WHERE at<?',now-30*864e5);
+ return out;
 }
 export const SCANNER_DOWN_MS=15*60000;
 const utc=t=>new Date(t).toISOString().slice(11,16)+' UTC';
@@ -328,7 +385,8 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 5 minutes. Due setups go first.'};
+ const highwin={mode:highwinMode(),gate:HIGHWIN_PROOF?.gate||null,backtest:HIGHWIN_PROOF?.outOfSample||null,records:(await all(db,'SELECT data FROM gx14_highwin ORDER BY at DESC LIMIT 200')).map(r=>parse(r.data,{}))};
+ return {highwin,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 5 minutes. Due setups go first.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;
