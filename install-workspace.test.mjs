@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.48','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.49','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.48');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.49');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.48'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.49'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -296,4 +296,12 @@ test('resistance uses confirmed closed swing highs and skips an unverified gap',
  assert.deepEqual(swingResistance(rows.filter((_,i)=>i!==7),step,start+10*step).map(r=>r.price),[110]);
  const html=read('build-public/index.html');assert.match(html,/id="gx-resistance"[^>]+aria-pressed="false"/);
  assert.match(read('build-public/workspace/paper-desk.js'),/quoteForPaper\(p\.market,\{liveOnly:true\}\)/);
+});
+
+test('the update check knows its own release version, so it never offers the installed version again', async () => {
+  const { readFileSync } = await import('node:fs');
+  const release = JSON.parse(readFileSync('build-public/release.json', 'utf8')).version;
+  const controls = readFileSync('build-public/workspace/installed-controls.js', 'utf8');
+  assert.ok(controls.includes("const version='" + release + "';"), 'installed-controls.js must carry ' + release);
+  assert.ok(!controls.includes('__GRACEX_VERSION__'));
 });

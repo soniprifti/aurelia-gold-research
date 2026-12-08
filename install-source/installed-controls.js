@@ -1,5 +1,5 @@
 'use strict';
-const version='2026.12.07.21';
+const version='__GRACEX_VERSION__'; // set by install-workspace.mjs from the published release version
 const check=document.getElementById('installed-update');
 const notice=document.getElementById('installed-update-note');
 if('serviceWorker' in navigator&&isSecureContext){
