@@ -68,3 +68,27 @@ export function reversal(bars,i=bars.length-1,x=context(bars)){
 }
 
 export const STRATEGIES={sniper,squeeze,reversal};
+
+// Chart lines each scanner reads, so switching scanner visibly changes the chart.
+export function overlay(name,bars,x=context(bars),from=Math.max(80,bars.length-160)){
+ const out=[];
+ for(let i=from;i<bars.length;i++){
+  const t=bars[i].time,band=bandAt(x.c,i);
+  if(name==='sniper')out.push({time:t,lines:{ema55:x.e55[i],mid:band.mid}});
+  else if(name==='squeeze'){const k=1.5*atrAt(bars,i,20),m=x.e20[i];out.push({time:t,lines:{bbUp:band.up,bbLo:band.lo,kcUp:m+k,kcLo:m-k},squeeze:band.up<m+k&&band.lo>m-k});}
+  else if(name==='reversal')out.push({time:t,lines:{e50:x.e50[i]},rsi:x.rsi[i]});
+ }
+ return out;
+}
+// Past signals with their simulated result (stop first, target = 2R), for markers on the chart.
+export function pastSignals(scan,bars,from=Math.max(80,bars.length-160)){
+ const out=[];let busyUntil=-1;
+ for(let i=from;i<bars.length;i++){
+  if(i<=busyUntil)continue;
+  const s=scan(i);if(!s)continue;
+  const d=s.side==='BUY'?1:-1;let result=null,end=bars.length-1;
+  for(let j=i+1;j<bars.length;j++){const b=bars[j];if(d>0?b.low<=s.stop:b.high>=s.stop){result=-1;end=j;break;}if(d>0?b.high>=s.tp2:b.low<=s.tp2){result=2;end=j;break;}}
+  out.push({time:bars[i].time,side:s.side,price:d>0?bars[i].low:bars[i].high,result});busyUntil=end;
+ }
+ return out;
+}
