@@ -1,5 +1,5 @@
 {
- "count": 722,
+ "count": 723,
  "trials": [
   {
    "lab": "scanner",
@@ -6506,6 +6506,30 @@
    "pf": 0.59,
    "maxDrawdownR": 1233.1,
    "winRate": 0.338
+  },
+  {
+   "lab": "highwin",
+   "at": "2026-12-08T22:19:50.675Z",
+   "key": "highwin|15m",
+   "config": "HighWin v1 rules, 0.2% cost, 30 coins, 2025-11-03 to 2026-12-08",
+   "trades": 1053,
+   "winRate": 0.302,
+   "expectancyR": -0.181,
+   "netR": -190.498,
+   "profitFactor": 0.519,
+   "maxDrawdownR": 194.456,
+   "doubleCostNetR": -395.074,
+   "frozen": {
+    "from": 1788912000000,
+    "to": 1796688000000,
+    "trades": 316,
+    "winRate": 0.316,
+    "expectancyR": -0.125,
+    "netR": -39.559,
+    "profitFactor": 0.635,
+    "maxDrawdownR": 42.233
+   },
+   "passed": false
   }
  ]
 }
