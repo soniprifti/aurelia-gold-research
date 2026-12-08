@@ -39,3 +39,8 @@
 .gx-scan-glow{fill:#e2b9fa;opacity:.16}
 .gx-scan-line{stroke:#e2b9fa;stroke-width:1.5;opacity:.8}
 @keyframes gx-scan-sweep{from{transform:translateX(var(--gx-scan-from))}to{transform:translateX(var(--gx-scan-to));opacity:0}}
+.gx-zone-reward{fill:var(--gx-wave-bull);opacity:.1}
+.gx-zone-risk{fill:var(--gx-wave-bear);opacity:.12}
+.gx-plan-entry-dot{fill:var(--gx-wave-bull);stroke:#fff;stroke-width:1.5}
+.gx-plan-tag.gx-plan-done.gx-plan-tp{fill:#3f3570}.gx-plan-tag.gx-plan-done.gx-plan-stop{fill:#6a2a37}
+line.gx-plan-done{stroke-dasharray:1 3}

@@ -120,7 +120,8 @@ test('the chart SVG label is clipped, readable and cannot intercept touches',()=
  const view={visible:rows.slice(-32),x:i=>10+i*5,dx:5,y:p=>145-p,left:8,right:220,top:0,bottom:100};
  paintScannerLayer(doc,svg,view,trendWave(rows,60000),'url(#plot)');
  const layer=svg.children[0];assert.equal(layer.attrs['pointer-events'],'none');assert.equal(layer.attrs['clip-path'],'url(#plot)');
- assert.equal(layer.children.find(n=>n.tag==='text').textContent,'BUY');
+ // With a drawn plan the Entry tag names the side instead of a separate BUY marker.
+ assert.ok(layer.children.some(n=>n.tag==='text'&&/^Entry .* · Long$/.test(n.textContent)));
  assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
 test('TrendWave is on by default, can be turned off, and clears levels on loss of data',()=>{
@@ -190,7 +191,8 @@ test('chart draws Bull/Bear flips, the stop, entry and three targets, and a one-
  const texts=n=>n.children.flatMap(c=>c.tag==='text'?[c.textContent]:texts(c));
  const all=texts(svg);
  assert.ok(all.includes('Bull'));
- for(const label of ['Stop loss','Entry','TP1','TP2','TP3 · 3R'])assert.ok(all.some(t=>t.startsWith(label+' ')),label);
+ for(const label of ['Stop loss','Entry','TP1','TP2','TP3'])assert.ok(all.some(t=>t.replace('✓ ','').startsWith(label+' ')),label);
+ assert.ok(all.some(t=>/^TP3 .* · 3R · [+-]/.test(t)));
  assert.ok(svg.children.some(n=>n.attrs.class==='gx-scan-beam'));
  const later=new Node('svg');paintScannerLayer(doc,later,view,{...model,scanStart:Date.now()-5000},'url(#plot)');
  assert.ok(!later.children.some(n=>n.attrs.class==='gx-scan-beam'));

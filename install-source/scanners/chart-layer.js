@@ -2,8 +2,8 @@ const NS='http://www.w3.org/2000/svg';
 export function paintScannerLayer(doc,svg,g,model,clip){
  paintRibbon(doc,svg,g,model?.visuals,clip);
  paintPattern(doc,svg,g,model?.pattern,clip);
- paintCallout(doc,svg,g,model,clip);
- paintPlan(doc,svg,g,model?.signal,clip);
+ // A drawn plan carries the side on its Entry tag, so the BUY/SELL marker is only for setups without one.
+ if(!paintPlan(doc,svg,g,model?.signal,clip))paintCallout(doc,svg,g,model,clip);
  paintScan(doc,svg,g,model?.scanStart,clip);
 }
 
@@ -66,25 +66,43 @@ function paintRibbon(doc,svg,g,values,clip){
  svg.append(group);
 }
 
-// Trade plan of the latest TrendWave setup: stop, entry and three targets with price tags.
+// Trade plan of the latest TrendWave setup: risk and reward zones, stop, entry and three
+// targets with R multiple, distance and whether price has reached each level since the setup.
 function paintPlan(doc,svg,g,s,clip){
- if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return;
- const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return;
- const risk=s.entry-s.stop,tp3=s.entry+3*risk;
+ if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return false;
+ const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return false;
+ const risk=s.entry-s.stop;if(!risk)return false;
+ const up=risk>0,tp3=s.entry+3*risk;
  const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n);
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
  const group=el('g',{class:'gx-wave-plan-layer','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
- const x0=g.x(index),rows=[['Stop loss',s.stop,'stop'],['Entry',s.entry,'entry'],['TP1',s.tp1,'tp'],['TP2',s.tp2,'tp'],['TP3 · 3R',tp3,'tp']];
- const shown=rows.map(([label,p,kind])=>({label,p,kind,y:g.y(p)})).filter(r=>Number.isFinite(r.y)&&r.y>=g.top&&r.y<=g.bottom).sort((a,b)=>a.y-b.y);
+ const after=g.visible.slice(index+1);
+ const reached=p=>after.some(b=>up?b.high>=p:b.low<=p);
+ const stopped=after.findIndex(b=>up?b.low<=s.stop:b.high>=s.stop);
+ const x0=g.x(index),xr=g.right,yE=g.y(s.entry),yS=g.y(s.stop),yT=g.y(tp3);
+ const box=(ya,yb,cls)=>{const t=Math.max(g.top,Math.min(ya,yb)),h=Math.min(g.bottom,Math.max(ya,yb))-t;if(h>0&&Number.isFinite(t))group.append(el('rect',{x:x0,y:t,width:Math.max(0,xr-x0),height:h,class:cls}));};
+ box(yE,yT,'gx-zone-reward');box(yE,yS,'gx-zone-risk');
+ const pct=p=>{const v=(p-s.entry)/s.entry*100;return (v>0?'+':'')+v.toFixed(Math.abs(v)<1?2:1)+'%';};
+ const rows=[
+  {label:'Stop loss',p:s.stop,kind:'stop',note:pct(s.stop),done:stopped>=0,doneText:'Stopped'},
+  {label:'Entry',p:s.entry,kind:'entry',note:s.side==='BUY'?'Long':'Short'},
+  {label:'TP1',p:s.tp1,kind:'tp',note:((s.tp1-s.entry)/risk).toFixed(1)+'R · '+pct(s.tp1)},
+  {label:'TP2',p:s.tp2,kind:'tp',note:((s.tp2-s.entry)/risk).toFixed(1)+'R · '+pct(s.tp2)},
+  {label:'TP3',p:tp3,kind:'tp',note:'3R · '+pct(tp3)}
+ ];
+ for(const r of rows)if(r.kind==='tp'){r.done=reached(r.p);r.doneText='Hit';}
+ const shown=rows.map(r=>({...r,y:g.y(r.p)})).filter(r=>Number.isFinite(r.y)&&r.y>=g.top&&r.y<=g.bottom).sort((a,b)=>a.y-b.y);
  // Lines stay at their prices; tags are nudged apart so close targets stay readable.
  let prev=-Infinity;for(const r of shown){r.ty=Math.max(r.y,prev+17);prev=r.ty;}
+ group.append(el('circle',{cx:x0,cy:yE,r:4,class:'gx-plan-entry-dot'}));
  for(const r of shown){
-  group.append(el('line',{x1:x0,x2:g.right,y1:r.y,y2:r.y,class:'gx-plan-'+r.kind}));
-  const text=r.label+' '+fmt(r.p),w=text.length*5.6+10,x=Math.max(x0+4,g.right-w-2);
-  group.append(el('rect',{x,y:r.ty-8,width:w,height:16,rx:4,class:'gx-plan-tag gx-plan-'+r.kind}));
+  group.append(el('line',{x1:x0,x2:xr,y1:r.y,y2:r.y,class:'gx-plan-'+r.kind+(r.done?' gx-plan-done':'')}));
+  const text=(r.done?'✓ ':'')+r.label+' '+fmt(r.p)+' · '+(r.done?r.doneText:r.note),w=text.length*5.3+10,x=Math.max(g.left+2,xr-w-2);
+  group.append(el('rect',{x,y:r.ty-8,width:w,height:16,rx:4,class:'gx-plan-tag gx-plan-'+r.kind+(r.done?' gx-plan-done':'')}));
   const t=el('text',{x:x+5,y:r.ty+4,class:'gx-plan-text'});t.textContent=text;group.append(t);
  }
  svg.append(group);
+ return shown.length>0;
 }
 
 // The robot's scan beam sweeps the chart once when a market or timeframe opens.
