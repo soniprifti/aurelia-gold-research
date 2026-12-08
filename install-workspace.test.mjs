@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.47','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.08.48','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.47');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.08.48');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.47'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.08.48'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -260,15 +260,15 @@ test('45-minute candles use complete native components and never fill gaps',asyn
  assert.equal((await fetchCandles('BTCUSD','45m',{fetcher,now:()=>start+8*step+10})).length,3);
 });
 
-test('the live chart can pan beyond the newest candle without inventing data',async()=>{
+test('the live chart limits extra right space to two candles',async()=>{
  const {gestureViewport,chartGeometry}=await import('./build-public/workspace/chart.js');
  const rows=Array.from({length:100},(_,i)=>({time:i*60000,open:100,high:105,low:95,close:101}));
  const bounded=gestureViewport(rows.length,30,100,1,.5,.5,15,100,true);
  const free=gestureViewport(rows.length,30,100,1,.5,.5,15,100,true,true);
- assert.equal(bounded.end,100);assert.equal(free.end,115);
+ assert.equal(bounded.end,100);assert.equal(free.end,102);
  const before=chartGeometry(rows,390,260,30);
  const after=chartGeometry(rows,390,260,30,free.end,{min:before.min,max:before.max},0,false,true);
- assert.equal(after.visible.at(-1),rows.at(-1));assert.equal(after.visible.length,15);
+ assert.equal(after.visible.at(-1),rows.at(-1));assert.equal(after.visible.length,28);
  assert.ok(after.x(after.visible.length-1)<before.x(before.visible.length-1));
  assert.equal(after.dx,before.dx);assert.equal(after.min,before.min);
 });
@@ -285,4 +285,15 @@ test('installed refresh, activity and watchlist retain independent app actions',
  assert.ok(main.indexOf('id="signal-body"')<main.indexOf('id="gx-trial"'));
  assert.match(read('build-public/workspace/desk-watch-ui.js'),/stars\.length\?selected:STARTER_MARKETS/);
  assert.match(read('build-public/workspace/superpower.css'),/gx-power-breathe/);
+});
+
+test('resistance uses confirmed closed swing highs and skips an unverified gap',async()=>{
+ const {swingResistance}=await import('./install-source/resistance.js');
+ const step=60000,start=1796724000000;
+ const rows=[101,103,110,105,103,106,118,103,102,130].map((high,i)=>({time:start+i*step,high,close:100,isOpen:i===9,trades:2}));
+ assert.deepEqual(swingResistance(rows,step,start+10*step).map(r=>r.price),[110,118]);
+ assert.deepEqual(swingResistance(rows,step,start+8*step).map(r=>r.price),[110]);
+ assert.deepEqual(swingResistance(rows.filter((_,i)=>i!==7),step,start+10*step).map(r=>r.price),[110]);
+ const html=read('build-public/index.html');assert.match(html,/id="gx-resistance"[^>]+aria-pressed="false"/);
+ assert.match(read('build-public/workspace/paper-desk.js'),/quoteForPaper\(p\.market,\{liveOnly:true\}\)/);
 });
