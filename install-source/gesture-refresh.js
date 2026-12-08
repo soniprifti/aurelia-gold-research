@@ -36,10 +36,12 @@ export function bindGestureRefresh({doc,refresh,current}){
    anchor.amount=amount;paint(amount>=49?'ready':amount?'pull':'idle',amount);
   }
  },{passive:false});
+ // A pull reloads the whole app like any browser refresh: newest version, fresh data, same page and market.
+ const reload=()=>{if(busy)return;busy=true;paint('busy',44);win.setTimeout(()=>win.location.reload(),140);};
  frame.addEventListener('touchend',()=>{
-  const ready=anchor?.amount>=49&&current()===anchor.page;cancel();if(ready)void run();
+  const ready=anchor?.amount>=49&&current()===anchor.page;cancel();if(ready)reload();
  },{passive:true});
  frame.addEventListener('touchcancel',cancel,{passive:true});
- doc.getElementById('gx-refresh-keyboard').addEventListener('click',()=>void run());
+ doc.getElementById('gx-refresh-keyboard').addEventListener('click',reload);
  return run;
 }

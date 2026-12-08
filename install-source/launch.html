@@ -17,9 +17,10 @@
   <g class="gx-launch-connection">
    <use href="#gx-launch-link" class="gx-launch-route"/>
    <use href="#gx-launch-link" class="gx-launch-trace"/>
-   <g class="gx-launch-spark">
+   <g class="gx-launch-spark" opacity="0">
     <circle r="10" fill="url(#gx-launch-bloom)"/><circle r="2.6" fill="#ffe5d2"/>
     <animateMotion dur=".81s" begin=".72s" fill="freeze"><mpath href="#gx-launch-link"/></animateMotion>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur=".81s" begin=".72s" fill="freeze"/>
    </g>
   </g>
   <g class="gx-launch-trading">
