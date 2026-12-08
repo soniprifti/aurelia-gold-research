@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.57';
+const version='2026.12.08.58';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -170,6 +170,8 @@ main=installChartRedesign({main,bundle,version});
 main=await installLiveIntel({main,bundle,version});
 main=await installTouchFeel({main,bundle,version});
 main=await installTabMotion({main,bundle,version});
+// Chart is always live: 3s after the last touch, scroll or zoom it returns to the newest candle with prices fitted.
+bundle['chart.js']=update(bundle['chart.js'],"s.goLive=()=>{s.cancelGesture();s.anchor=null;s.phase=0;s.rightSpace=0;reset(false);};","s.goLive=()=>{s.cancelGesture();s.anchor=null;s.phase=0;s.rightSpace=0;reset(false);};\n    let liveTimer=null;const backToLive=()=>{clearTimeout(liveTimer);liveTimer=setTimeout(()=>{if(pointers.size)return backToLive();if(s.anchor!=null||s.manualPrice!=null||s.phase||s.rightSpace)s.goLive();},3000);};\n    for(const type of ['pointerup','pointercancel','wheel'])container.addEventListener(type,backToLive,{passive:true});");
 main=await installScannerDeck({main,bundle,version});
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
@@ -183,6 +185,8 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>The chart is always live: after you scroll back or zoom, it returns to the newest candle with prices fitted 3 seconds after you let go. It opens live and fitted too.</li>'
+ +'<li>New opening: just the GraceX name, lighting up in about 1.5 seconds.</li>'
  +'<li>Pull down to refresh now reloads the whole app, like a browser refresh: newest version and fresh data, on the same page and market.</li>'
  +'<li>Changing pages now slides: tabs to the right come in from the right, tabs to the left from the left. The scan beam is gone.</li>'
  +'<li>Opening animation fixed: no stray dot, it is shorter, and the app appears after the splash clears instead of showing through it. It plays only when the app really starts, not when you come back from Settings or another app.</li>'
