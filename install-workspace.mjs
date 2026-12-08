@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.63';
+const version='2026.12.08.64';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -135,13 +135,17 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const rows=view==='his
     const list=node('div');list.className='gx-history-list';
     for(const p of results){
      const r=data.signals.find(r=>!isTest(r)&&executionRecord(r,[p]));
-     list.append(tradeHistoryRow(p,{label:displaySymbol(p.symbol),robot:true,action:r?button('Chart',()=>signalChart.show(r)):null}));
+     list.append(tradeHistoryRow(p,{label:(p.demo?'DEMO · ':'')+displaySymbol(p.symbol),robot:true,action:r?button('Chart',()=>signalChart.show(r)):null}));
     }
     host.append(list);
    }else if(online)host.append(node('p','No closed robot paper trades in this feed yet.'));
    host.append(node('h3','Archived signals'));
   }
   const rows=view==='history'?`);
+// Demo trades are shown with a DEMO label and never counted.
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"data.trades.filter(r=>r.status==='OPEN'&&r.test!==true).length","data.trades.filter(r=>r.status==='OPEN'&&r.test!==true&&r.demo!==true).length");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"node('strong',(test?'PRIVATE TEST · ':'')+","node('strong',(test?'PRIVATE TEST · ':'')+(value.demo?'DEMO · ':'')+");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"const levels=valid?{...prices,status:'OPEN',label:watch?'TRIGGER':'ENTRY'}:null;","const levels=valid?{...prices,status:'OPEN',label:watch?'TRIGGER':value.demo?'DEMO ENTRY':'ENTRY'}:null;");
 for(const name of ['paper-desk','robot-desk','workspace-state']){
  const anchor="'./"+name+".js'";
  bundle['workspace.js']=update(bundle['workspace.js'],anchor,"'./"+name+".js?v=24'");
@@ -185,6 +189,9 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Trading cost is back: backtests and every robot paper result subtract a 0.2% round trip. With cost, 21 of 360 market/timeframe combinations are proven (86 without cost). The robot opens paper trades only on markets proven with cost.</li>'
+ +'<li>Demo mode: when no proven market has a live signal, the robot may open DEMO trades on scanner signals that are not proven. They are labelled DEMO in alerts, the journal and the chart, and never count in results, learning or proof.</li>'
+ +'<li>Every GraceX-vs-reference settings comparison is now counted as a trial in the proof\'s trial ledger (360 trials).</li>'
  +'<li>The robot now also trades scanner signals. When GraceX Flow, Sniper, Squeeze or Reversal fires on a coin and timeframe (5m, 15m or 1h) where that scanner passed its backtest, the robot opens a paper trade with a 2R target and sends the alert. Before, only the strict five-timeframe rule could open trades, so the Home signals rarely changed.</li>'
  +'<li>Scanner backtests now count price moves only, with no trading cost. 86 of 360 market/timeframe combinations are now proven (was 21), so more scanner signals show in full.</li>'
  +'<li>GraceX intelligence now follows your trading reference on every timeframe. EMA 9/21/50 on 1m–15m and 20/50/200 on 1h–4h, RSI 7/9/14 and MACD 6-13-5 / 8-17-5 / 12-26-9 by timeframe, stops at 1.5–2 ATR. The robot now also checks structure (the slow EMA), ADX/DMI trend strength, VWAP, RSI and volume against its 20-bar average, and confirms an entry only when the candle closes 0.1 ATR beyond the prior bar. A trade is skipped when the spread costs more than 20% of the risk. Backtest on 30 coins: losses roughly halved on 5m and 15m and cut by about 80% on 1h; 11 of 30 coins profitable on 1h (was 4).</li>'

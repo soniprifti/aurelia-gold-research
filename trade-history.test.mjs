@@ -31,7 +31,11 @@ test('installed histories use the same renderer and the reviewed manual risk is 
  assert.match(src('paper-desk.js'),/tradeHistoryRow\(p,\{label:label\(p\)\+\(p.archived[^}]+hide:privateResults\(\)/);
  assert.match(src('paper-desk.js'),/reviewed=\{\.\.\.plan,market:selected,at:Date.now\(\),pendingEntry:trigger,paperRiskUsd\}/);
  assert.match(src('workspace-state.js'),/paperRisk:text\('paperRisk'\)/);
- assert.match(src('robot-desk.js'),/tradeHistoryRow\(p,\{label:displaySymbol\(p.symbol\),robot:true/);
+ assert.match(src('robot-desk.js'),/tradeHistoryRow\(p,\{label:\(p.demo\?'DEMO · ':''\)\+displaySymbol\(p.symbol\),robot:true/);
+ // Demo trades: labelled in the journal, chart and Home tiles, and left out of the open count.
+ assert.ok(src('robot-desk.js').includes("r.status==='OPEN'&&r.test!==true&&r.demo!==true"));
+ assert.ok(src('robot-desk.js').includes("(value.demo?'DEMO · ':'')")&&src('robot-desk.js').includes("value.demo?'DEMO ENTRY':'ENTRY'"));
+ assert.ok(src('live-intel.js').includes("(r.demo?'DEMO · ':'')"));
 });
 test('older manual history is read-only, deduplicated, and does not reopen trades',async()=>{
  const {olderPaperTrades}=await import('./build-public/workspace/trust-data.js');

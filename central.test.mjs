@@ -1,6 +1,8 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+import test from 'node:test';import {paperPnl,ROUND_TRIP_COST_PCT} from './gracex-core.mjs';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal,provenMarket} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE device(id INTEGER PRIMARY KEY,subscription TEXT,watchlist TEXT,updated_at INTEGER); CREATE TABLE alerts(tag TEXT PRIMARY KEY,created_at INTEGER,lease_until INTEGER)');const DB={prepare(q){const st=sql.prepare(q);const wrap=(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {...wrap(),bind:wrap}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};return {sql,DB,env:{DB,OWNER_CODE:'A'.repeat(43)}}}
 async function sub(id){const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url'),auth:Buffer.alloc(16,4).toString('base64url')}}}
+// BTC and ETH count as proven with cost in these fixtures, so paper entries are allowed.
+const proof={results:{'BTCUSD|1h|flow':[1],'ETHUSD|1h|sniper':[1]}};
 const token1='B'.repeat(43),token2='C'.repeat(43),markets=[['BTCUSD','kraken','XBTUSD']];
 test('feed helper uses string URLs, supports safe redirect and reports precise HTTP errors',async()=>{let calls=0;const data=await requestJSON('https://biquote.io/api/symbols',async(url,opts)=>{assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual');calls++;return calls===1?new Response(null,{status:301,headers:{location:'https://api.biquote.io/api/symbols'}}):Response.json([])});assert.deepEqual(data,[]);await assert.rejects(requestJSON('https://api.kraken.com/0/public/OHLC',async()=>new Response(null,{status:403})),e=>e.code==='http_403');await assert.rejects(requestJSON('https://biquote.io/api/symbols',async()=>new Response(null,{status:302,headers:{location:'https://evil.example/a'}})),e=>e.code==='redirect_blocked')});
 test('FX uses ISO timestamp and rejects provider-declared closed quote',async()=>{const q=await marketQuote(['EURUSD','fx','EURUSD'],async()=>Response.json({EURUSD:{symbol:'EURUSD',timestamp:new Date().toISOString(),time:'unparseable',bid:1.1,ask:1.11,last:0,marketState:'closed',stale:true}}));assert.equal(q.marketState,'closed');assert.equal(q.stale,true)});
@@ -8,7 +10,7 @@ test('catalog discovers non-default coins and prefers USD for each coin',async()
 test('two phones have independent tokens and filters; no replacement',async()=>{const {sql,DB}=fixture();await init(DB);const a=await sub('a'),b=await sub('b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);assert.equal((await subscriber(DB,a,token1)).filter,'*');assert.equal(await subscriber(DB,a,token2),null);await assert.rejects(enroll(DB,a,token2,'*'));await assert.rejects(remove(DB,a,token2));await remove(DB,b,token2);assert.ok(await subscriber(DB,a,token1));assert.equal(await subscriber(DB,b,token2),null);sql.close()});
 test('owner-only control requires owner credential',async()=>{const {sql,env}=fixture();const req=token=>new Request('https://gracex.soniprifti77.workers.dev/api/v2/control',{method:'POST',headers:{Origin:'https://gracex.soniprifti77.workers.dev',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({enabled:false})});assert.equal((await api(req(token1),env)).status,401);assert.equal((await api(req(env.OWNER_CODE),env)).status,200);assert.equal((await centralStatus(env.DB)).enabled,false);sql.close()});
 test('five timeframe pipeline uses six feeds and exposes provider failures',async()=>{const now=Date.now(),r=await analyzeMarketSet(markets[0],{now,fetcher:async()=>new Response(null,{status:503})});assert.equal(r.state,'feed_error');assert.match(r.detail,/http_503/);const feed=async u=>{const url=new URL(u);if(url.pathname.endsWith('Ticker'))return Response.json({error:[],result:{XXBTZUSD:{b:['100'],a:['101'],c:['100']}}});const step=Number(url.searchParams.get('interval'))*60000,base=Math.floor(now/step)*step;return Response.json({error:[],result:{XXBTZUSD:Array.from({length:121},(_,i)=>[(base-(120-i)*step)/1000,'100','101','99','100','100','20','5']),last:1}})};const ready=await analyzeMarketSet(markets[0],{now,fetcher:feed});assert.equal(ready.state,'ready');assert.equal(ready.side,'none')});
-test('central scan independent of registration, dedup, personal fanout, pause and shared history',async()=>{const {sql,DB,env}=fixture();await init(DB);const a=await sub('a'),b=await sub('b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);let barTime=Date.now()-600000,now=Date.now(),sends=[];const options=()=>({now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'long',plan:{side:'long',entry:100,stop:95,target:110,risk:5,stopAtrMultiple:1.5},detail:'confirmed'}),send:async(s,p)=>{sends.push(s.endpoint);return new Response(null,{status:201})}});await runCentral(env,options());assert.equal(sends.length,0);now+=60000;barTime+=300000;await Promise.all([runCentral(env,options()),runCentral(env,options())]);assert.equal(sends.length,1);assert.equal(sends[0],a.endpoint);let d=await centralStatus(DB,now);assert.equal(d.totals.open,1);assert.equal(d.signals.length,1);assert.equal(d.trades[0].symbol,'BTCUSD');assert.equal(d.trades[0].paperRiskUsd,25);now+=60000;await runCentral(env,options());assert.equal(sends.length,1);await setEnabled(DB,false);now+=60000;barTime+=300000;await runCentral(env,options());assert.equal(sends.length,1);d=await centralStatus(DB,now);assert.equal(d.enabled,false);assert.equal(d.trades.length,1);sql.close()});
+test('central scan independent of registration, dedup, personal fanout, pause and shared history',async()=>{const {sql,DB,env}=fixture();await init(DB);const a=await sub('a'),b=await sub('b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);let barTime=Date.now()-600000,now=Date.now(),sends=[];const options=()=>({proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'long',plan:{side:'long',entry:100,stop:95,target:110,risk:5,stopAtrMultiple:1.5},detail:'confirmed'}),send:async(s,p)=>{sends.push(s.endpoint);return new Response(null,{status:201})}});await runCentral(env,options());assert.equal(sends.length,0);now+=60000;barTime+=300000;await Promise.all([runCentral(env,options()),runCentral(env,options())]);assert.equal(sends.length,1);assert.equal(sends[0],a.endpoint);let d=await centralStatus(DB,now);assert.equal(d.totals.open,1);assert.equal(d.signals.length,1);assert.equal(d.trades[0].symbol,'BTCUSD');assert.equal(d.trades[0].paperRiskUsd,25);now+=60000;await runCentral(env,options());assert.equal(sends.length,1);await setEnabled(DB,false);now+=60000;barTime+=300000;await runCentral(env,options());assert.equal(sends.length,1);d=await centralStatus(DB,now);assert.equal(d.enabled,false);assert.equal(d.trades.length,1);sql.close()});
 
 test('near-trigger heads-up, then one confirmation on a new close, private opt-in and no duplicate deliveries',async()=>{
  const {sql,DB,env}=fixture();await init(DB);
@@ -18,7 +20,7 @@ test('near-trigger heads-up, then one confirmation on a new close, private opt-i
  const step=300000,base=Math.floor(Date.now()/step)*step;
  let now=base+1000,barTime=base-step,response={},sends=[];
  const levels={side:'short',entry:100,stop:104,target:92,risk:4,stopAtrMultiple:1.5};
- const scan=()=>runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',...response}),send:async(s,p)=>{sends.push({s:s.endpoint,p});return new Response(null,{status:201})}});
+ const scan=()=>runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',...response}),send:async(s,p)=>{sends.push({s:s.endpoint,p});return new Response(null,{status:201})}});
  await scan();
  now+=60000;
  response={watch:{side:'short',trigger:100,observed:100.1,expiresAt:base+step,barTime,plan:levels}};
@@ -47,7 +49,7 @@ test('a heads-up that fails the close never confirms or enters the shared histor
  const {sql,DB,env}=fixture();await init(DB);const a=await sub('failed');await enroll(DB,a,token1,'*',Date.now(),true);
  const step=300000,base=Math.floor(Date.now()/step)*step;
  let now=base-60000,barTime=base-2*step,watch;const payloads=[];
- const scan=()=>runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',watch}),send:async(_sub,p)=>{payloads.push(p);return new Response(null,{status:201})}});
+ const scan=()=>runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',watch}),send:async(_sub,p)=>{payloads.push(p);return new Response(null,{status:201})}});
  await scan();now+=15000;watch={side:'long',trigger:101,observed:100.95,barTime,expiresAt:base,plan:{entry:101,stop:100,target:103}};await scan();
  now=base+1000;barTime+=step;watch=null;await scan();
  assert.equal(payloads.length,1);assert.equal((await centralStatus(DB,now)).signals.length,0);
@@ -59,7 +61,7 @@ test('a fresh stop breach archives a confirmation early without changing its pap
  const {sql,DB,env}=fixture();
  const base=Math.floor(Date.now()/300000)*300000;
  let now=base-1000,barTime=base-600000,quote={bid:100,ask:101};const plan={entry:101,stop:95,target:113,risk:6};
- const scan=()=>runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'long',plan,quote})});
+ const scan=()=>runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'long',plan,quote})});
  await scan();now=base+1000;barTime+=300000;await scan();
  const [signal]=(await centralStatus(DB,now)).signals;assert.equal(signal.status,'confirmed');
  now+=50000;quote={bid:94,ask:95};await scan();
@@ -73,7 +75,7 @@ test('scanner reserves a follow-up slot for a watched market instead of an unsca
  const expiry=Math.floor(now/step)*step;
  await DB.prepare('INSERT INTO gx9_watches VALUES(?,?,?,?)').bind('gx9-watch-ETHUSD-1-long','ETHUSD',expiry,'{}').run();
  await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('ETHUSD',expiry-30000,expiry-2*step,'ready','',null).run();
- const seen=[],options=t=>({now:t,catalog:async()=>[...markets,['ETHUSD','kraken','ETHUSD']],analyze:async m=>{seen.push(m[0]);return {state:'ready',side:'none',barTime:expiry-step}}});
+ const seen=[],options=t=>({proof,now:t,catalog:async()=>[...markets,['ETHUSD','kraken','ETHUSD']],analyze:async m=>{seen.push(m[0]);return {state:'ready',side:'none',barTime:expiry-step}}});
  await runCentral(env,options(now));
  await runCentral(env,options(now+60000));
  assert.deepEqual(seen,['ETHUSD','BTCUSD']);
@@ -84,11 +86,11 @@ test('first market visit publishes a real chart and can confirm only a genuinely
  const {DB,env,sql}=fixture(),now=Date.now(),plan={entry:102,stop:99,target:108,risk:3};
  const c=[{time:now-600000,open:100,high:103,low:99,close:101},{time:now-315000,open:101,high:104,low:100,close:103}];
  const fixtureResult={state:'ready',side:'long',plan,confirmation:{reason:'All checks confirmed.'},quote:{bid:102,ask:104},bars:c};
- await runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({...fixtureResult,barTime:now- 510000})});
+ await runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({...fixtureResult,barTime:now- 510000})});
  let s=await centralStatus(DB,now);
  assert.equal(s.signals.length,0);assert.equal(s.preview.symbol,'BTCUSD');assert.equal(s.preview.price,103);assert.equal(s.preview.candles.length,2);
  const other=[['ETHUSD','kraken','ETHUSD']];
- await runCentral(env,{now:now+60000,catalog:async()=>other,analyze:async()=>({...fixtureResult,barTime:now+60000-315000})});
+ await runCentral(env,{proof,now:now+60000,catalog:async()=>other,analyze:async()=>({...fixtureResult,barTime:now+60000-315000})});
  s=await centralStatus(DB,now+60000);
  assert.equal(s.preview.symbol,'ETHUSD');assert.equal(s.signals[0].symbol,'ETHUSD');
  sql.close();
@@ -98,7 +100,7 @@ test('pilot processes at most two distinct deep checks under the same lock; defa
  const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
  const every=[...markets,['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD']];
  const called=[];
- const opts={now:tick,catalog:async()=>every,analyze:async m=>{called.push(m[0]);return{state:'ready',side:'none',barTime:tick-300000}}};
+ const opts={proof,now:tick,catalog:async()=>every,analyze:async m=>{called.push(m[0]);return{state:'ready',side:'none',barTime:tick-300000}}};
  await runCentral(env,opts);
  assert.deepEqual(called,['BTCUSD']);
  called.length=0;
@@ -130,7 +132,7 @@ test('aligned market without a heads-up is revisited after close, then confirms 
  let now=close-59000;
  const actual=[...markets,['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD']];
  const seen=[];
- const opts=()=>({now,catalog:async()=>actual,analyze:async m=>{
+ const opts=()=>({proof,now,catalog:async()=>actual,analyze:async m=>{
   seen.push(m[0]);
   return now<close?{state:'ready',barTime:close-2*step,side:'none',followAligned:true}:
   {state:'ready',barTime:close-step,side:'long',followAligned:true,confirmation:{reason:'Breakout and timeframe checks passed.'},
@@ -151,7 +153,7 @@ test('a late candle cannot publish or enter a paper trade even for a previously 
  await init(DB);
  await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('BTCUSD',close-1000,close-3*step,'ready','','none').run();
  const now=close+step;
- await runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'ready',side:'short',barTime:close-step,
+ await runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',side:'short',barTime:close-step,
   followAligned:true,confirmation:{reason:'Expired'},plan:{entry:100,stop:104,target:92,risk:4,side:'short'}})});
  const status=await centralStatus(DB,now);
  assert.equal(status.signals.length,0);assert.equal(status.trades.length,0);
@@ -163,7 +165,7 @@ test('TrendWave pilot delivers at most one fresh pattern alert per market close,
  const a=await sub('wave-a'),b=await sub('wave-b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);
  const step=300000,now=Math.floor(Date.now()/step)*step+1000,barTime=now-1000-step,sends=[];
  const waveResearch={side:'long',signal:{side:'BUY',at:barTime,entry:100,stop:95,tp1:107.5,tp2:112.5},pattern:{status:'confirmed',pattern:'Double Bottom',bias:'Bullish',direction:1},reason:'Confirmed bullish double bottom.'};
- const opts={now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',quote:{bid:99.99,ask:100.01},waveResearch}),send:async(s,p)=>{sends.push({s:s.endpoint,p});return new Response(null,{status:201})}};
+ const opts={proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side:'none',quote:{bid:99.99,ask:100.01},waveResearch}),send:async(s,p)=>{sends.push({s:s.endpoint,p});return new Response(null,{status:201})}};
  await runCentral(env,opts);await runCentral(env,opts);
  assert.equal(sends.length,1);assert.equal(sends[0].s,a.endpoint);assert.match(sends[0].p.title,/TrendWave BTCUSD BUY/);assert.match(sends[0].p.body,/TP1 107.5.*TP2 112.5.*Double Bottom/);
  const data=await centralStatus(DB,now);assert.equal(data.trades.length,0);assert.equal(data.signals[0].strategy,'TrendWave');
@@ -210,7 +212,7 @@ test('a due setup gets the first minute after its close instead of waiting for t
  await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('ETHUSD',close-60000,close-2*step,'ready','Earlier check','none').run();
  await DB.prepare('INSERT INTO gx11_followups VALUES(?,?)').bind('ETHUSD',close).run();
  const now=close+40000,plan={entry:100,stop:95,target:110,risk:5,side:'long'};
- const options={now,catalog:async()=>set,analyze:async ([s])=>{
+ const options={proof,now,catalog:async()=>set,analyze:async ([s])=>{
   seen.push(s);
   return {state:'ready',barTime:close-step,side:s==='ETHUSD'?'long':'none',plan,confirmation:{reason:'Closed candle passed the strategy.'}};
  }};
@@ -222,9 +224,9 @@ test('a due setup gets the first minute after its close instead of waiting for t
  sql.close();
 });
 test('a failed 1m feed does not block the 5m-1d analysis',async()=>{const now=Date.now();const feed=async u=>{const url=new URL(u);if(url.pathname.endsWith('Ticker'))return Response.json({error:[],result:{XXBTZUSD:{b:['100'],a:['101'],c:['100']}}});const minutes=Number(url.searchParams.get('interval'));if(minutes===1)return new Response(null,{status:503});const step=minutes*60000,base=Math.floor(now/step)*step;return Response.json({error:[],result:{XXBTZUSD:Array.from({length:121},(_,i)=>[(base-(120-i)*step)/1000,'100','101','99','100','100','20','5']),last:1}})};const r=await analyzeMarketSet(markets[0],{now,fetcher:feed});assert.equal(r.state,'ready')});
-test('every scan is kept in the 7-day scan log, not only the latest',async()=>{const {sql,DB,env}=fixture();await init(DB);let now=Date.now();const scan=()=>runCentral(env,{now,catalog:async()=>markets,analyze:async()=>({state:'stale_or_insufficient',detail:'x'}),send:async()=>new Response(null,{status:201})});await scan();now+=600000;await scan();assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx12_scan_log').get().n,2);assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx8_scans').get().n,1);now+=8*86400000;await scan();assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx12_scan_log').get().n,1);sql.close()});
+test('every scan is kept in the 7-day scan log, not only the latest',async()=>{const {sql,DB,env}=fixture();await init(DB);let now=Date.now();const scan=()=>runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>({state:'stale_or_insufficient',detail:'x'}),send:async()=>new Response(null,{status:201})});await scan();now+=600000;await scan();assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx12_scan_log').get().n,2);assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx8_scans').get().n,1);now+=8*86400000;await scan();assert.equal(sql.prepare('SELECT COUNT(*) n FROM gx12_scan_log').get().n,1);sql.close()});
 test('scanner health: one paused push after 15 minutes without a good scan, one recovery push',async()=>{const {DB,env}=fixture();await init(DB);const a=await sub('a');await enroll(DB,a,token1,['ETHUSD']);let now=Date.now(),state='ready';const sends=[];
- const scan=()=>runCentral(env,{now,catalog:async()=>markets,analyze:async()=>state==='ready'?{state:'ready',barTime:now-300000,side:'none'}:{state:'feed_error',detail:'5m: http_503'},send:async(_s,p)=>{sends.push(p);return new Response(null,{status:201})}});
+ const scan=()=>runCentral(env,{proof,now,catalog:async()=>markets,analyze:async()=>state==='ready'?{state:'ready',barTime:now-300000,side:'none'}:{state:'feed_error',detail:'5m: http_503'},send:async(_s,p)=>{sends.push(p);return new Response(null,{status:201})}});
  await scan();state='feed_error';now+=10*60000;await scan();assert.equal(sends.length,0);
  now+=6*60000;await scan();assert.equal(sends.length,1);assert.equal(sends[0].title,'GRACEX · Scanner paused');assert.equal(sends[0].signalId,null);assert.equal((await centralStatus(DB,now)).scannerDown,true);
  now+=60000;await scan();assert.equal(sends.length,1,'no repeat while still down');
@@ -247,7 +249,7 @@ test('catalog keeps only the most liquid coins, no stablecoins, and major FX pai
  assert.equal(noTicker.cryptoOK,false,'keep the previous catalog when volume ranking is unavailable');
 });
 test('robot learns from a jumped stop: next paper stop on that market is wider, no daily pause',async()=>{const {sql,DB,env}=fixture();await init(DB);let barTime=Date.now()-600000,now=Date.now(),side='long',bid=100,ask=100.02;
- const options=()=>({now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side,quote:{bid,ask,timestamp:new Date().toISOString()},plan:side==='none'?null:{side,entry:100,stop:95,target:110,risk:5,rewardRisk:2,stopAtrMultiple:1.5},detail:'confirmed'}),send:async()=>new Response(null,{status:201})});
+ const options=()=>({proof,now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime,side,quote:{bid,ask,timestamp:new Date().toISOString()},plan:side==='none'?null:{side,entry:100,stop:95,target:110,risk:5,rewardRisk:2,stopAtrMultiple:1.5},detail:'confirmed'}),send:async()=>new Response(null,{status:201})});
  await runCentral(env,options());now+=60000;barTime+=300000;await runCentral(env,options());
  let d=await centralStatus(DB,now);assert.equal(d.totals.open,1);
  side='none';bid=85;ask=85.02;now+=60000;await runCentral(env,options());
@@ -263,6 +265,42 @@ test('robot takes a scanner signal only where that scanner passed its backtest o
  const hit=provenScannerSignal('XBTUSD',map,last.close,now,row(1));
  assert.equal(hit.name,'flow');assert.equal(hit.label,'GraceX Flow');assert.equal(hit.interval,'1h');assert.equal(hit.signal.at,last.time);assert.equal(hit.netR,12.3);
  assert.equal(provenScannerSignal('XBTUSD',map,last.close,now,row(0)),null,'not proven: no trade');
+ assert.equal(provenScannerSignal('XBTUSD',map,last.close,now,row(0),true).demo,true,'not proven: demo candidate');
+ assert.equal(provenScannerSignal('XBTUSD',map,last.close,now,row(1),true),null,'proven combos are never demo');
  assert.equal(provenScannerSignal('XBTUSD',map,last.close,now+step,row(1)),null,'signal candle no longer the latest close');
  const risk=Math.abs(hit.signal.entry-hit.signal.stop);assert.equal(provenScannerSignal('XBTUSD',map,hit.signal.entry+(hit.signal.side==='BUY'?1:-1)*risk,now,row(1)),null,'price ran away from entry');
+});
+
+test('paper trades only on markets proven with 0.2% cost; results subtract 0.2% round trip',async()=>{
+ assert.equal(provenMarket('XBTUSD',{results:{'BTCUSD|1h|flow':[1]}}),true);assert.equal(provenMarket('ETHUSD',{results:{'BTCUSD|1h|flow':[1],'ETHUSD|5m|flow':[0]}}),false);
+ // long 100 -> 110 with 5 risk: 2R gross minus 0.2% of 100 = 0.04R
+ assert.equal(+paperPnl({side:'long',entry:100,stop:95},110).pnlR.toFixed(4),1.96);assert.equal(ROUND_TRIP_COST_PCT,.2);
+ const {sql,DB,env}=fixture();await init(DB);
+ const close=Math.floor(Date.now()/1200000)*1200000+600000,step=300000,now=close+40000,plan={entry:100,stop:95,target:110,risk:5,side:'long'};
+ await runCentral(env,{proof:{results:{}},now,catalog:async()=>markets,analyze:async()=>({state:'ready',barTime:close-step,side:'long',plan,confirmation:{reason:'Aligned.'}})});
+ const out=await centralStatus(DB,now);
+ assert.equal(out.signals.length,1);assert.equal(out.signals[0].entered,false);assert.equal(out.trades.length,0,'unproven market: no paper trade');
+ sql.close();
+});
+test('demo trades only while no proven signal is active, labelled DEMO and never counted',async()=>{
+ const close=Math.floor(Date.now()/1200000)*1200000+600000,step=300000,now=close+40000,plan={entry:100,stop:95,target:110,risk:5,side:'long'};
+ const demo={side:'long',plan,confirmation:{reason:'DEMO. Flow fired.',demo:true,scanner:'GraceX Flow',scannerInterval:'5m',scannerAt:close-step,checks:[{ok:true}]}};
+ const run=async(DB,env,set,sym,at=now)=>{const payloads=[];await runCentral(env,{proof,now:at,catalog:async()=>set,send:async(_s,p)=>{payloads.push(p);return new Response(null,{status:201})},
+  analyze:async([s])=>s===sym?{state:'ready',barTime:close-step,side:'long',plan,confirmation:{reason:'Aligned.'}}:{state:'ready',barTime:close-step,side:'none',demo}});return payloads;};
+ {const {sql,DB,env}=fixture();await init(DB);const a=await sub('a');await enroll(DB,a,token1,'*');
+  const payloads=await run(DB,env,markets,null);
+  const out=await centralStatus(DB,now),t=out.trades[0];
+  assert.equal(t.demo,true);assert.equal(t.status,'OPEN');assert.equal(out.signals[0].demo,true);assert.equal(out.signals[0].entered,true);
+  assert.match(payloads[0].title,/^GRACEX · DEMO GraceX Flow BTCUSD/);assert.match(payloads[0].body,/Not counted in results/);
+  assert.equal(out.totals.total,0,'demo excluded from totals');assert.equal(out.activeConfirmedCount,0);
+  // A closed demo trade adds nothing to net R, drawdown or learning.
+  sql.prepare("UPDATE gx8_trades SET status='CLOSED',data=json_set(data,'$.status','CLOSED','$.pnlR',-1,'$.closedAt','2026-12-08T00:00:00Z')").run();
+  const after=await centralStatus(DB,now);assert.equal(after.totals.total,0);assert.equal(after.totals.closed??0,0);assert.equal(after.totals.netR??0,0);assert.equal(after.totals.maxDrawdownR,0);assert.equal(after.learning.length,0);
+  sql.close();}
+ {const {sql,DB,env}=fixture();await init(DB);
+  // BTC has a live proven signal, so ETH may not open a demo trade.
+  await run(DB,env,markets,'BTCUSD');await run(DB,env,[['ETHUSD','kraken','ETHUSD']],'BTCUSD',now+60000);
+  const out=await centralStatus(DB,now+60000);assert.deepEqual(out.scans.map(r=>r.symbol).sort(),['BTCUSD','ETHUSD']);
+  assert.equal(out.trades.filter(t=>t.demo).length,0);assert.equal(out.trades.filter(t=>!t.demo).length,1);
+  sql.close();}
 });

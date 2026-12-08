@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,stats,verdict} from './scanner-lab.mjs';
+import {replay,stats,verdict,compareSettings} from './scanner-lab.mjs';
+import {PROOF} from './install-source/scanners/scanner-proof.js';
 import {STRATEGIES,context} from './install-source/scanners/strategies.js';
 const step=3600000;
 function walk(n,seed=7){let s=seed,p=100;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:n},(_,i)=>{const o=p;p=Math.max(1,p*(1+(rnd()-.5)*.03+Math.sin(i/40)*.004));const h=Math.max(o,p)*(1+rnd()*.006),l=Math.min(o,p)*(1-rnd()*.006);return {time:i*step,open:o,high:h,low:l,close:p,volume:100+rnd()*100};});}
@@ -46,4 +47,13 @@ test('robot reads every timeframe with the reference settings and checks structu
  for(const k of ['structure','adx','volume'])assert.ok(s.indicators[k],k);
  assert.match(s.indicators.adx,/^ADX \d/);assert.ok(s.confluence.selected>=6);
  assert.equal(spreadTooWide({bid:100,ask:100.25},1),true,'spread above 20% of risk skips the entry');
+});
+
+test('lab charges 0.2% by default, counts every settings comparison as a trial, and the proof records them',()=>{
+ const bars=walk(1500),paid=replay(bars,step,'sniper'),fixed=replay(bars,step,'sniper',{costPct:.2});
+ assert.equal(paid.netR,fixed.netR,'default cost is 0.2%');
+ const ledger=[],runs=compareSettings(bars,step,'flow','TEST|1h|flow',ledger);compareSettings(bars,step,'sniper','TEST|1h|sniper',ledger);
+ assert.equal(ledger.length,2);assert.equal(ledger[0][0],'TEST|1h|flow');assert.deepEqual(runs.map(r=>r.variant).sort(),['gracex','pdf']);
+ assert.match(PROOF.method,/0\.2% round-trip cost/);
+ assert.equal(PROOF.trials.count,Object.keys(PROOF.results).length);assert.equal(PROOF.trials.ledger.length,PROOF.trials.count);
 });
