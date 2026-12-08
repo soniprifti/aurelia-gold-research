@@ -22,10 +22,12 @@ function flowPast(rows,step,cutoff){
 export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF){
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
  let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now(),strategy='flow';
- try{const saved=storage?.getItem('gracex.chart.scanner.v1');if(SCANNERS[saved])strategy=saved;}catch{}
+ // Each market keeps its own scanner: picking one applies only to the chart that is open.
+ const market=k=>String(k).split(':')[0];
+ const choices=()=>{try{return JSON.parse(storage?.getItem('gracex.chart.scanner.v2')||'{}')||{};}catch{return {};}};
+ const recall=()=>{const c=choices()[market(key)];strategy=SCANNERS[c?.strategy]?c.strategy:'flow';enabled=c?.enabled!==false;};
+ const remember=()=>{if(!key)return;const c=choices();c[market(key)]={strategy,enabled};try{storage?.setItem('gracex.chart.scanner.v2',JSON.stringify(c));}catch{}};
  const tell=detail=>{try{doc.defaultView?.dispatchEvent(new doc.defaultView.CustomEvent('gx-scanner-state',{detail}));}catch{}};
- // On by default so each chart opens with the robot's scan; the user can still turn it off.
- try{enabled=storage?.getItem('gracex.chart.trendwave.v3')!=='off';}catch{}
  const write=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
  const fmt=n=>new Intl.NumberFormat(undefined,{minimumSignificantDigits:4,maximumSignificantDigits:9,maximumFractionDigits:14}).format(n);
  const live=()=>['stream','live'].includes(mode);
@@ -56,16 +58,15 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PR
   return m;
  };
  toggle.addEventListener('click',()=>{
-  enabled=!enabled;
-  try{storage?.setItem('gracex.chart.trendwave.v3',enabled?'on':'off');}catch{}
+  enabled=!enabled;remember();
   update();onChange();
  });
  const view=doc.defaultView;
- view?.addEventListener?.('gx-scanner-select',e=>{const next=e.detail?.strategy;if(next===strategy&&enabled&&e.detail?.toggle){enabled=false;}else if(SCANNERS[next]){strategy=next;enabled=true;}else return;try{storage?.setItem('gracex.chart.scanner.v1',strategy);storage?.setItem('gracex.chart.trendwave.v3',enabled?'on':'off');}catch{}update();onChange();});
+ view?.addEventListener?.('gx-scanner-select',e=>{const next=e.detail?.strategy;if(next===strategy&&enabled&&e.detail?.toggle){enabled=false;}else if(SCANNERS[next]){strategy=next;enabled=true;}else return;remember();update();onChange();});
  update();
  return {
   strategy:()=>strategy,
-  reset(next){if(next!==key)scanStart=now();key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
+  reset(next){if(next!==key){scanStart=now();key=next;recall();}key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
   feed(next){if(mode===next)return false;mode=next;update();return enabled;},
   read(rows,interval){data=rows;step=interval;return at=>{cutoff=at;const m=update();return m&&{...m,scanStart};};}
  };

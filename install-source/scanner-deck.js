@@ -27,7 +27,6 @@ const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:6}).forma
 const quiet=()=>doc.documentElement.dataset.gxMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let last={strategy:'flow',key:'',enabled:true};
-try{const v=localStorage.getItem('gracex.chart.scanner.v1');if(FULL[v])last.strategy=v;last.enabled=localStorage.getItem('gracex.chart.trendwave.v3')!=='off';}catch{}
 let bar=null,pill=null,line=null,sp=null;const chips=new Map();
 function movePill(){
  const on=chips.get(last.strategy);
@@ -44,7 +43,7 @@ function paint(){
  }
  movePill();
  if(!line)return;
- const name=FULL[last.strategy],p=proofFor(last.key,last.strategy),iv=String(last.key).split(':')[1]||'';
+ const mk=String(last.key).split(':')[0],name=FULL[last.strategy]+(mk?' · '+mk:''),p=proofFor(last.key,last.strategy),iv=String(last.key).split(':')[1]||'';
  const state=line.querySelector('.gx-scan-state'),proof=line.querySelector('.gx-scan-proof');
  if(last.enabled===false){state.textContent=name+' off · tap a scanner';state.dataset.side='';proof.textContent='';sp.replaceWith(sp=spark([]));return;}
  const sig=last.signal||null;
