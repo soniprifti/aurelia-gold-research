@@ -240,9 +240,9 @@ test('catalog keeps only the most liquid coins, no stablecoins, and major FX pai
  const fx=['EURUSD','GBPJPY','DKKHUF','CHFHUF','USDTRY','AUDNZD'].map(name=>({name,type:'Forex'}));
  const d=await discoverMarkets(async url=>url.includes('Ticker')?Response.json({error:[],result:ticks}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  const crypto=d.markets.filter(m=>m[1]==='kraken').map(m=>m[0]);
- assert.equal(crypto.length,72);assert.equal(crypto[0],'C099USD');assert.ok(!crypto.includes('C000USD'));
+ assert.equal(crypto.length,30);assert.equal(crypto[0],'C099USD');assert.ok(!crypto.includes('C000USD'));
  for(const s of ['USDTUSD','NEWPEGUSD','DEADUSD'])assert.ok(!crypto.includes(s),s);
- assert.deepEqual(d.markets.filter(m=>m[1]==='fx').map(m=>m[0]).sort(),['AUDNZD','EURUSD','GBPJPY']);
+ assert.deepEqual(d.markets.filter(m=>m[1]==='fx').map(m=>m[0]).sort(),['EURUSD']);
  const noTicker=await discoverMarkets(async url=>url.includes('Ticker')?new Response(null,{status:503}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  assert.equal(noTicker.cryptoOK,false,'keep the previous catalog when volume ranking is unavailable');
 });

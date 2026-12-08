@@ -63,7 +63,8 @@ export async function marketQuote(m,fetcher){
 }
 async function primaryQuote(m,fetcher){const [symbol,venue,pair]=m;const u=venue==='kraken'?new URL('https://api.kraken.com/0/public/Ticker'):new URL('https://biquote.io/api/latest');u.searchParams.set(venue==='kraken'?'pair':'symbols',pair);const d=await requestJSON(u,fetcher);try{if(venue==='kraken')return parseTicker(d);const row=d[symbol];const quote=parseForexQuote({...row,time:row?.timestamp},symbol);if(row?.stale===true||row?.marketState==='closed')return {...quote,stale:true,marketState:'closed'};return quote}catch{throw new FeedError('invalid_quote')}}
 // Liquid universe: thin coins and exotic FX crosses gave wide spreads and a 12-hour rotation.
-export const CRYPTO_LIMIT=72;
+// 30 keeps each coin's re-check near the 5m signal life at one scan per minute.
+export const CRYPTO_LIMIT=30;
 export const FX_MAJORS=new Set(['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD']);
 const USD_PER={USD:1,USDT:1,USDC:1,EUR:1.1,GBP:1.3}; // ranking only
 const STABLE=new Set(['USDT','USDC','USDG','DAI','PYUSD','FDUSD','TUSD','USDS','USDE','USDD','RLUSD','USD1','USDQ','USDR','EURC','EURT','EURQ','EURR','EUROP','AUDD']);
@@ -78,6 +79,6 @@ export async function discoverMarkets(fetcher){
   for(const r of rows){const [base,quote]=r.description.split('/');const rank=['USD','USDT','USDC','EUR','GBP','BTC','ETH'].indexOf(quote);if(rank<0)continue;const old=byCoin.get(base);if(!old||rank<old.rank)byCoin.set(base,{rank,r,volume:isStable(base,ticker[r.pair],quote)?0:usdVolume(ticker[r.pair],quote)});}
   const liquid=[...byCoin.values()].filter(x=>x.volume>0).sort((a,b)=>b.volume-a.volume||a.r.name.localeCompare(b.r.name)).slice(0,CRYPTO_LIMIT);
   for(const {r} of liquid)markets.push([r.name,'kraken',r.pair]);cryptoOK=markets.length>0}catch{}
- if(result[1].status==='fulfilled')try{for(const r of forexCatalog(result[1].value))if(FX_MAJORS.has(r.name.slice(0,3))&&FX_MAJORS.has(r.name.slice(3)))markets.push([r.name,'fx',r.pair]);fxOK=markets.some(m=>m[1]==='fx')}catch{}
+ if(result[1].status==='fulfilled')try{for(const r of forexCatalog(result[1].value))if(FX_MAJORS.has(r.name.slice(0,3))&&FX_MAJORS.has(r.name.slice(3))&&r.name.includes('USD'))markets.push([r.name,'fx',r.pair]);fxOK=markets.some(m=>m[1]==='fx')}catch{}
  return {markets,cryptoOK,fxOK};
 }
