@@ -46,3 +46,13 @@ test('1m is optional in the timeframe consensus unless it is selected', async ()
   assert.equal(c([no1m, row('5m'), row('15m'), row('1h'), row('4h')], { ...opts, selectedInterval: '1m' }).side, 'none');
   assert.equal(c([row('1m'), row('5m'), row('15m'), row('1h')], opts).side, 'none');
 });
+
+test('a stop inside the bid/ask spread blocks the signal', async () => {
+  const { spreadTooWide } = await import('./gracex-core.mjs');
+  // Live 2026-12-08: DKKHUF short, risk 0.0041 vs spread 0.064, stopped at -17R.
+  assert.equal(spreadTooWide({ bid: 49.288, ask: 49.352 }, 0.0040870890860618386), true);
+  assert.equal(spreadTooWide({ bid: 1.08636, ask: 1.08641 }, 0.00035), false);
+  assert.equal(spreadTooWide({ bid: 100, ask: 100.25 }, 1), false);
+  assert.equal(spreadTooWide({ bid: 100, ask: 100.26 }, 1), true);
+  assert.equal(spreadTooWide({ mid: 100 }, 1), false);
+});

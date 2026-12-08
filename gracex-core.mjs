@@ -725,6 +725,13 @@ export function liveCandleBars(closedRows, rawRows, quote, interval, now = Date.
   }];
 }
 
+// A stop inside the bid/ask spread is hit on entry (live: DKKHUF spread was ~15x the stop distance).
+export function spreadTooWide(quote, risk, maxFraction = 0.25) {
+  const bid = Number(quote?.bid), ask = Number(quote?.ask), r = Number(risk);
+  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || !(r > 0)) return false;
+  return ask - bid > maxFraction * r;
+}
+
 export function automaticPaperPlan(analysis, quote, options = {}) {
   const side = analysis?.paperEntrySide || analysis?.signalSide;
   if (!analysis || !["long", "short"].includes(side)) return null;
