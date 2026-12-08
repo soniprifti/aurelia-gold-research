@@ -19,7 +19,7 @@
 
 /* Grace Obsidian launch story: core → pulse → candles → workspace. */
 #gx-launch{display:none;pointer-events:none}
-html[data-gx-opening] #gx-launch{position:fixed;inset:0;z-index:100;display:grid;justify-items:center;align-content:center;overflow:hidden;background:#090d10;color:#fff1fc;animation:gx-launch-release 2520ms ease both}
+html[data-gx-opening] #gx-launch{position:fixed;inset:0;z-index:100;display:grid;justify-items:center;align-content:center;overflow:hidden;background:#090d10;color:#fff1fc;animation:gx-launch-release 2200ms ease both}
 #gx-launch::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#4b2d5b85,transparent 62%);animation:gx-launch-light 2100ms ease both}
 .gx-launch-scene{width:min(94vw,480px);height:auto;z-index:1;overflow:visible}
 .gx-launch-brain{animation:gx-launch-core-travel 1050ms cubic-bezier(.21,.74,.29,1) both}
@@ -30,7 +30,6 @@ html[data-gx-opening] #gx-launch{position:fixed;inset:0;z-index:100;display:grid
 .gx-launch-connection{animation:gx-launch-receive 680ms 520ms ease both}
 .gx-launch-route{stroke:#75518d;stroke-width:1;stroke-dasharray:2 4;opacity:.6}
 .gx-launch-trace{stroke:url(#gx-launch-spectrum);stroke-width:1.5;stroke-dasharray:150;animation:gx-launch-trace 900ms 660ms ease-out both}
-.gx-launch-spark{animation:gx-launch-spark 1070ms 660ms ease both}
 .gx-launch-trading{transform-box:fill-box;transform-origin:center;animation:gx-launch-receive 570ms 1070ms cubic-bezier(.15,.75,.32,1) both}
 .gx-launch-chart-frame{fill:url(#gx-launch-panel);stroke:#af82c2;stroke-opacity:.75;stroke-width:1}
 .gx-launch-chart-grid{stroke:#bda0d0;stroke-width:.6;opacity:.26}
@@ -42,12 +41,14 @@ html[data-gx-opening] #gx-launch{position:fixed;inset:0;z-index:100;display:grid
 .gx-launch-signature{position:relative;display:grid;justify-items:center;gap:5px;margin-top:-10px;animation:gx-launch-receive 420ms 1320ms ease both}
 .gx-launch-name{font-size:clamp(1rem,3.8vw,1.31rem);letter-spacing:.27em;padding-inline-start:.27em}.gx-launch-name span{color:#ffc9b0}
 .gx-launch-edition{font-size:.62rem;letter-spacing:.25em;color:#e3c1e7}
-@keyframes gx-launch-release{0%,84%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes gx-launch-release{0%,72%{opacity:1;visibility:visible;transform:none;filter:none}100%{opacity:0;visibility:hidden;transform:scale(1.06);filter:blur(6px)}}
+/* The app waits under the splash and rises in once the splash has cleared, so the two never show at once. Opacity only: a transform here would move the fixed dock. */
+html[data-gx-opening] .frame{animation:gx-app-arrive 300ms 1900ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes gx-app-arrive{from{opacity:0}to{opacity:1}}
 @keyframes gx-launch-light{0%{opacity:.12}60%,100%{opacity:1}}
 @keyframes gx-launch-core-travel{0%,31%{transform:translateX(130px)}100%{transform:translateX(0)}}
 @keyframes gx-launch-core-glow{0%,100%{opacity:.11;transform:scale(.84)}55%{opacity:.54;transform:scale(1.06)}}
 @keyframes gx-launch-trace{from{stroke-dashoffset:150;opacity:.18}to{stroke-dashoffset:0;opacity:1}}
-@keyframes gx-launch-spark{0%,100%{opacity:0}21%,78%{opacity:1}}
 @keyframes gx-launch-receive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @keyframes gx-launch-candle-rise{from{opacity:0;transform:scaleY(.22)}to{opacity:1;transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){html[data-gx-opening] #gx-launch{display:none}}

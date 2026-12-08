@@ -1,12 +1,10 @@
-// GraceX tab motion: a liquid pill glides between dock tabs, a scan beam reads the new page, sections rise in order.
+// GraceX tab motion: a liquid pill glides between dock tabs and the new page slides in from the side it lives on.
 (()=>{
  const doc=document,root=doc.documentElement;
  const quiet=()=>root.dataset.gxMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches||doc.hidden;
  const nav=doc.querySelector('.gx-destinations');
  if(!nav)return;
  const pill=doc.createElement('i');pill.className='gx-tab-pill';pill.setAttribute('aria-hidden','true');nav.prepend(pill);
- const beam=doc.createElement('div');beam.className='gx-tab-beam';beam.setAttribute('aria-hidden','true');
- const chip=doc.createElement('span');chip.className='gx-tab-chip';beam.append(chip);doc.body.append(beam);
  const tabs=()=>[...nav.querySelectorAll(':scope > button')];
  const current=()=>nav.querySelector(':scope > button[aria-current="page"]');
  let last=current(),anims=[];
@@ -32,26 +30,14 @@
   const a=place(btn,!quiet());if(a)anims.push(a);
   if(quiet()||!btn||btn===prev)return;
   const page=doc.getElementById(btn.getAttribute('aria-controls'));
-  const label=btn.querySelector('span')?.textContent.trim()||'';
-  chip.textContent='GraceX · reading '+label;
   const all=tabs(),dir=all.indexOf(btn)>=all.indexOf(prev)?1:-1;
-  beam.dataset.dir=dir>0?'down':'up';
-  if(beam.animate){
-   const h=innerHeight;
-   anims.push(beam.animate([
-    {opacity:0,transform:'translate3d(0,'+(dir>0?.06*h:.86*h)+'px,0)'},
-    {opacity:1,offset:.18},
-    {opacity:.85,offset:.7},
-    {opacity:0,transform:'translate3d(0,'+(dir>0?.86*h:.06*h)+'px,0)'}
-   ],{duration:620,easing:'cubic-bezier(.3,.6,.25,1)'}));
-  }
-  // The chart keeps its coordinate plane still for touch hit testing: only the beam passes over it.
-  if(!page||page.id==='chart-page')return;
-  const parts=[...page.querySelectorAll(':scope > main > *, :scope > main')].filter(e=>e.offsetParent&&e.getBoundingClientRect().top<innerHeight).slice(0,9);
-  parts.forEach((el,i)=>{if(el.animate)anims.push(el.animate([
-   {opacity:0,transform:'translate3d(0,12px,0)',filter:'blur(3px)'},
-   {opacity:1,transform:'none',filter:'none'}
-  ],{duration:360,delay:60+i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));});
+  const body=page?.querySelector(':scope > main')||page;
+  if(!body?.animate)return;
+  // Tabs to the right slide in from the right, tabs to the left from the left: the page moves the way the dock does.
+  anims.push(body.animate([
+   {opacity:0,transform:'translate3d('+dir*36+'px,0,0)'},
+   {opacity:1,transform:'none'}
+  ],{duration:300,easing:'cubic-bezier(.22,.9,.3,1)'}));
  }
  new MutationObserver(()=>{const b=current();if(b!==last){const prev=last;last=b;play(b,prev);}})
   .observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});
