@@ -1,4 +1,6 @@
-import test from 'node:test';import {paperPnl,ROUND_TRIP_COST_PCT} from './gracex-core.mjs';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,scanQueue,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal,provenMarket} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+import test from 'node:test';import {paperPnl,ROUND_TRIP_COST_PCT} from './gracex-core.mjs';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral as runCentralMain,centralStatus,scanQueue,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal,provenMarket} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+// These tests cover the legacy core rule and scanner entries; Trinity has its own tests (trinity.test.mjs).
+const runCentral=(env,o={})=>runCentralMain(env,{main:'legacy',...o});
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE device(id INTEGER PRIMARY KEY,subscription TEXT,watchlist TEXT,updated_at INTEGER); CREATE TABLE alerts(tag TEXT PRIMARY KEY,created_at INTEGER,lease_until INTEGER)');const DB={prepare(q){const st=sql.prepare(q);const wrap=(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {...wrap(),bind:wrap}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};return {sql,DB,env:{DB,OWNER_CODE:'A'.repeat(43)}}}
 async function sub(id){const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url'),auth:Buffer.alloc(16,4).toString('base64url')}}}
 // BTC and ETH count as proven with cost in these fixtures, so paper entries are allowed.
@@ -95,17 +97,17 @@ test('first market visit publishes a real chart and can confirm only a genuinely
  sql.close();
 });
 
-test('each run scans up to six distinct markets, oldest first, under one lock',async()=>{
+test('each run scans up to five distinct markets, oldest first, under one lock',async()=>{
  const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
  const every=['BTC','ETH','SOL','XRP','ADA','DOGE','LINK','AVAX'].map(c=>[c+'USD','kraken',c+'USD']);
  const called=[];
  const opts={proof,now:tick,catalog:async()=>every,analyze:async m=>{called.push(m[0]);return{state:'ready',side:'none',barTime:tick-300000}}};
  await runCentral(env,opts);
- assert.equal(called.length,6);assert.equal(new Set(called).size,6);
+ assert.equal(called.length,5);assert.equal(new Set(called).size,5);
  const first=new Set(called);called.length=0;
  await Promise.all([runCentral(env,{...opts,now:tick+60000}),runCentral(env,{...opts,now:tick+60000})]);
- assert.equal(called.length,6,'a second concurrent run is locked out');
- assert.deepEqual(called.slice(0,2).sort(),every.map(m=>m[0]).filter(s=>!first.has(s)).sort(),'never-scanned markets first');
+ assert.equal(called.length,5,'a second concurrent run is locked out');
+ assert.deepEqual(called.slice(0,3).sort(),every.map(m=>m[0]).filter(s=>!first.has(s)).sort(),'never-scanned markets first');
  sql.close();
 });
 
@@ -117,7 +119,7 @@ test('a run never goes over 45 outbound requests, even when feeds fall back',asy
   await runCentral(env,{proof,now:tick+per*600000,catalog:async()=>every,fetcher:async()=>{real++;return Response.json({})},
    analyze:async(m,{fetcher})=>{scanned.push(m[0]);for(let k=0;k<per;k++)try{await fetcher('https://api.kraken.com/0/public/OHLC')}catch{}return {state:'feed_error',detail:'x'}}});
   assert.ok(real<=45-2,per+' requests per market: '+real);
-  assert.equal(scanned.length,per===7?6:per===9?5:2);
+  assert.equal(scanned.length,per===7?5:per===9?4:2);
  }
  sql.close();
 });
@@ -188,14 +190,14 @@ test('only the matching subscription can read its delivery receipts',async()=>{
  assert.equal((await api(req(a,token2),env)).status,401);assert.deepEqual(Object.keys(first.receipts[0]).sort(),['at','inCurrentFilter','status','symbol']);
 });
 
-test('30 markets at six per minute: every market is re-checked within 5 minutes; due setups use free slots first',()=>{
+test('30 markets at five per minute: every market is re-checked within 6 minutes; due setups use free slots first',()=>{
  const list=Array.from({length:30},(_,i)=>['C'+String(i).padStart(2,'0')+'USD','kraken','x']),rows=new Map(),last=new Map();let worst=0;
  for(let minute=0;minute<120;minute++){
   const due=minute%7===0?['C13USD']:[];
-  const q=scanQueue(list,rows,due,minute*60000);assert.equal(q.length,6);
+  const q=scanQueue(list,rows,due,minute*60000);assert.equal(q.length,5);
   for(const [s] of q){if(minute>=10&&last.has(s))worst=Math.max(worst,minute-last.get(s));last.set(s,minute);rows.set(s,{checked_at:minute*60000});}
  }
- assert.ok(worst<=5,'worst gap '+worst+' minutes');assert.equal(last.size,30);
+ assert.ok(worst<=6,'worst gap '+worst+' minutes');assert.equal(last.size,30);
  // With a free slot, a due market goes before other not-yet-overdue markets.
  const few=list.slice(0,8),fresh=new Map(few.map(([s],i)=>[s,{checked_at:600000-i*1000}]));
  assert.equal(scanQueue(few,fresh,['C00USD'],600000)[0][0],'C00USD');

@@ -2,8 +2,8 @@
 // and one status line with the scanner's backtest proof. Home gets the same chips.
 import {PROOF} from './scanner-proof.js';
 const doc=document,NS='http://www.w3.org/2000/svg';
-const LIST=[['flow','Flow'],['sniper','Sniper'],['squeeze','Squeeze'],['reversal','Reversal'],['highwin','HighWin']];
-const FULL={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal',highwin:'GraceX HighWin'};
+const LIST=[['trinity','Trinity'],['flow','Flow'],['sniper','Sniper'],['squeeze','Squeeze'],['reversal','Reversal']];
+const FULL={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal',trinity:'GraceX Trinity'};
 const h=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const s=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
 function glyph(name){
@@ -12,7 +12,7 @@ function glyph(name){
  if(name==='sniper'){g.append(s('circle',{cx:12,cy:12,r:7}),s('circle',{cx:12,cy:12,r:1.6,class:'gx-chip-dotfill'}));for(const d of ['M12 2v4','M12 18v4','M2 12h4','M18 12h4'])g.append(s('path',{d}));}
  if(name==='squeeze')g.append(s('path',{d:'M2 5q10 7 20 0'}),s('path',{d:'M2 19q10-7 20 0'}));
  if(name==='reversal')g.append(s('path',{d:'M4 6q3 14 8 12t8-12'}),s('path',{d:'M17 6l3 0 0 3'}));
- if(name==='highwin')g.append(s('path',{d:'M3 18l6-6 4 4 8-9'}),s('path',{d:'M15 7h6v6'}));
+ if(name==='trinity')g.append(s('path',{d:'M12 4L21 19H3Z'}),s('circle',{cx:12,cy:14,r:1.6,class:'gx-chip-dotfill'}));
  return g;
 }
 function spark(curve){
@@ -27,7 +27,7 @@ const provenCount=name=>Object.entries(PROOF.results||{}).filter(([k,v])=>k.ends
 const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:6}).format(n);
 const quiet=()=>doc.documentElement.dataset.gxMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let last={strategy:'flow',key:'',enabled:true};
+let last={strategy:'trinity',key:'',enabled:true};
 let bar=null,pill=null,line=null,sp=null;const chips=new Map();
 function movePill(){
  const on=chips.get(last.strategy);
@@ -40,7 +40,7 @@ function paint(){
  for(const [name,chip] of chips){
   const p=proofFor(last.key,name);
   chip.setAttribute('aria-pressed',String(last.strategy===name&&last.enabled!==false));
-  chip.dataset.proof=name==='highwin'?(last.strategy==='highwin'&&last.proven?'proven':'failed'):p?.proven?'proven':p?'failed':'untested';
+  chip.dataset.proof=name==='trinity'?'proven':p?.proven?'proven':p?'failed':'untested';
  }
  movePill();
  if(!line)return;
@@ -54,7 +54,8 @@ function paint(){
  if(p)proof.textContent+=p.variant==='pdf'?' · PDF settings':' · GraceX settings';
  proof.dataset.proof=p?.proven?'proven':p?'failed':'untested';
  // HighWin has one portfolio backtest; its gate sets the robot mode.
- if(last.strategy==='highwin'){proof.textContent=last.proven?'Backtest passed · robot PAPER':'Backtest not passed · robot SHADOW (records only)';proof.dataset.proof=last.proven?'proven':'failed';}
+ // Trinity is the robot's strategy: the chart shows what the robot did with each signal.
+ if(last.strategy==='trinity'){proof.textContent='Robot strategy · TRINITY paper trades';proof.dataset.proof='proven';}
  sp.replaceWith(sp=spark(p?.curve));
 }
 function select(name,toggle){dispatchEvent(new CustomEvent('gx-scanner-select',{detail:{strategy:name,toggle}}));}

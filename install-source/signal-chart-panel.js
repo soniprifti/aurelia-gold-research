@@ -33,7 +33,7 @@ export function bindSignalChart({panel,normal,work,navigate,readDetail,readTrade
   if(!current)return;
   const {signal,detailVerified}=current;
   const v=signalViewData(signal,readTrades(),{strategy});
-  heading.textContent=(signal.demo?'DEMO · ':'')+title(signal.symbol)+' · '+signal.side.toUpperCase();
+  heading.textContent=(signal.demo?'DEMO · ':signal.strategy==='trinity'?'TRINITY · ':'')+title(signal.symbol)+' · '+signal.side.toUpperCase();
   const status=v.watch?(signal.status==='watch_closed'?'Heads-up ended':!detailVerified||signal.status==='unverified'?'Heads-up · status unverified':signal.expiresAt>Date.now()?'Running heads-up':'Heads-up expired'):v.trade?(v.trade.status==='CLOSED'?'Paper position closed':'Paper position recorded'):signal.status==='history'?'Archived signal':'Confirmed signal · no fill shown';
   banner.textContent=status+' · '+v.tf+' · '+(v.outsideExecution?'Pre-trade chart':'Recorded chart');
   content.replaceChildren();levels.replaceChildren();

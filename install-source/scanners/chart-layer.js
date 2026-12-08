@@ -74,7 +74,7 @@ function paintPlan(doc,svg,g,s,clip,unproven=false){
  if(!s||![s.entry,s.stop,s.tp1,s.tp2].every(Number.isFinite))return false;
  const index=g.visible.findIndex(b=>b.time===s.at);if(index<0)return false;
  const risk=s.entry-s.stop;if(!risk)return false;
- const up=risk>0,tp3=s.entry+3*risk;
+ const up=risk>0,tp3=s.exits?.at(-1)??s.entry+3*risk;
  const fmt=n=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n);
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
  const group=el('g',{class:'gx-wave-plan-layer'+(unproven?' gx-plan-unproven':''),'clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
@@ -85,7 +85,9 @@ function paintPlan(doc,svg,g,s,clip,unproven=false){
  const box=(ya,yb,cls)=>{const t=Math.max(g.top,Math.min(ya,yb)),h=Math.min(g.bottom,Math.max(ya,yb))-t;if(h>0&&Number.isFinite(t))group.append(el('rect',{x:x0,y:t,width:Math.max(0,xr-x0),height:h,class:cls}));};
  box(yE,yT,'gx-zone-reward');box(yE,yS,'gx-zone-risk');
  const pct=p=>{const v=(p-s.entry)/s.entry*100;return (v>0?'+':'')+v.toFixed(Math.abs(v)<1?2:1)+'%';};
- const rows=[
+ // Trinity draws its five exits and marks the robot's target (◎); other scanners draw TP1-TP3.
+ const rows=s.exits?[{label:'Invalidation',p:s.stop,kind:'stop',note:pct(s.stop),done:stopped>=0,doneText:'Stopped'},{label:'Entry',p:s.entry,kind:'entry',note:s.side==='BUY'?'Long':'Short'},
+  ...s.exits.map((p,k)=>({label:'Exit '+(k+1)+(p===s.target?' ◎':''),p,kind:'tp',note:pct(p)}))]:[
   {label:'Stop loss',p:s.stop,kind:'stop',note:pct(s.stop),done:stopped>=0,doneText:'Stopped'},
   {label:'Entry',p:s.entry,kind:'entry',note:s.side==='BUY'?'Long':'Short'},
   {label:'TP1',p:s.tp1,kind:'tp',note:((s.tp1-s.entry)/risk).toFixed(1)+'R · '+pct(s.tp1)},

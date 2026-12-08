@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.64';
+const version='2026.12.08.65';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -135,7 +135,7 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const rows=view==='his
     const list=node('div');list.className='gx-history-list';
     for(const p of results){
      const r=data.signals.find(r=>!isTest(r)&&executionRecord(r,[p]));
-     list.append(tradeHistoryRow(p,{label:(p.demo?'DEMO · ':'')+displaySymbol(p.symbol),robot:true,action:r?button('Chart',()=>signalChart.show(r)):null}));
+     list.append(tradeHistoryRow(p,{label:(p.demo?'DEMO · ':p.strategy==='trinity'?'TRINITY · ':'')+displaySymbol(p.symbol),robot:true,action:r?button('Chart',()=>signalChart.show(r)):null}));
     }
     host.append(list);
    }else if(online)host.append(node('p','No closed robot paper trades in this feed yet.'));
@@ -144,7 +144,7 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const rows=view==='his
   const rows=view==='history'?`);
 // Demo trades are shown with a DEMO label and never counted.
 bundle['robot-desk.js']=update(bundle['robot-desk.js'],"data.trades.filter(r=>r.status==='OPEN'&&r.test!==true).length","data.trades.filter(r=>r.status==='OPEN'&&r.test!==true&&r.demo!==true).length");
-bundle['robot-desk.js']=update(bundle['robot-desk.js'],"node('strong',(test?'PRIVATE TEST · ':'')+","node('strong',(test?'PRIVATE TEST · ':'')+(value.demo?'DEMO · ':'')+");
+bundle['robot-desk.js']=update(bundle['robot-desk.js'],"node('strong',(test?'PRIVATE TEST · ':'')+","node('strong',(test?'PRIVATE TEST · ':'')+(value.demo?'DEMO · ':value.strategy==='trinity'?'TRINITY · ':'')+");
 bundle['robot-desk.js']=update(bundle['robot-desk.js'],"const levels=valid?{...prices,status:'OPEN',label:watch?'TRIGGER':'ENTRY'}:null;","const levels=valid?{...prices,status:'OPEN',label:watch?'TRIGGER':value.demo?'DEMO ENTRY':'ENTRY'}:null;");
 for(const name of ['paper-desk','robot-desk','workspace-state']){
  const anchor="'./"+name+".js'";
@@ -189,10 +189,10 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
- +'<li>New: GraceX HighWin, one rule set shared by the robot, the chart and the backtest (15m entries after a pullback to EMA21, 1h and 4h trend, BTC 4h filter, half off at +1R then breakeven, +2.5R target). The robot runs it in SHADOW mode (records signals, opens nothing) until its walk-forward backtest passes with cost. The HighWin chart scanner shows each signal with the robot\'s label: SHADOW, PAPER, or SKIPPED with the reason.</li>'
- +'<li>Faster robot: it now watches the top 30 coins by 24-hour volume (refreshed hourly, plus any coin with an open trade; no forex, no stablecoins) and checks up to 6 coins per minute, so every coin is re-checked about every 5 minutes instead of every 1–2 hours.</li>'
+ +'<li>New: GraceX Trinity is now the robot\'s only strategy, paper only, labelled TRINITY. Bias (15m, 30m, 1h Trending and Strong in one direction), Confirm (8 boxes: trend on 1m, 5m, 15m, 30m, 4h and price against the volume POC on 15m, 30m, 1h, plus volume) and Wave (Supertrend flip on 15m, 30m, 1h or 5m; entry line, invalidation and exits 1–5). No new trades while a high-impact news event for the coin\'s currency is still to come today. The chart shows the Bias panel, the 8 Confirm boxes, the Wave levels and the robot\'s label (PAPER, or SKIPPED with the reason).</li>'
+ +'<li>Faster robot: it now watches the top 30 coins by 24-hour volume (refreshed hourly, plus any coin with an open trade; no forex, no stablecoins) and checks up to 5 coins per minute, so every coin is re-checked about every 6 minutes instead of every 1–2 hours.</li>'
  +'<li>Trading cost is back: backtests and every robot paper result subtract a 0.2% round trip. With cost, 21 of 360 market/timeframe combinations are proven (86 without cost). The robot opens paper trades only on markets proven with cost.</li>'
- +'<li>Demo mode: when no proven market has a live signal, the robot may open DEMO trades on scanner signals that are not proven. They are labelled DEMO in alerts, the journal and the chart, and never count in results, learning or proof.</li>'
+ +'<li>The old core rule, scanner entries, Demo mode and GraceX HighWin no longer open trades; trades already open are still managed to the end.</li>'
  +'<li>Every GraceX-vs-reference settings comparison is now counted as a trial in the proof\'s trial ledger (360 trials).</li>'
  +'<li>The robot now also trades scanner signals. When GraceX Flow, Sniper, Squeeze or Reversal fires on a coin and timeframe (5m, 15m or 1h) where that scanner passed its backtest, the robot opens a paper trade with a 2R target and sends the alert. Before, only the strict five-timeframe rule could open trades, so the Home signals rarely changed.</li>'
  +'<li>Scanner backtests now count price moves only, with no trading cost. 86 of 360 market/timeframe combinations are now proven (was 21), so more scanner signals show in full.</li>'

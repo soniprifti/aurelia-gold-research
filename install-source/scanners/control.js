@@ -4,38 +4,8 @@ import {waveVisuals} from './wave-visuals.js';
 import {STRATEGIES,context,overlay,pastSignals} from './strategies.js';
 import {PROOF} from './scanner-proof.js';
 import {preset} from './presets.js';
-import {HIGHWIN,STEP,highwinSignal,highwinPlan} from './highwin.js';
-import {HIGHWIN_PROOF} from './highwin-proof.js';
-export const SCANNERS={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal',highwin:'GraceX HighWin'};
-// What the robot did with a HighWin signal, from its record (same id as the robot uses).
-export function highwinLabel(rec,T,now){
- if(rec)return rec.mode==='DEMO'?'DEMO':rec.action==='opened'?'PAPER':rec.action==='recorded'?'SHADOW':'SKIPPED · '+rec.reason;
- return now-T<10*60000?'Robot check pending':'NOT SEEN by the robot';
-}
-// HighWin on the chart: the robot's module on the robot's candle windows (120 closed candles per
-// timeframe). The chart loads 240 candles, so the last 10 hours have full 5m windows and are shown.
-export function highwinModel(market,pack,step,cutoff,now){
- const f15=(pack?.frames?.['15m']||[]).filter(b=>!b.isOpen),m5=(pack?.frames?.['5m']||[]).filter(b=>!b.isOpen);
- if(f15.length<100||m5.length<HIGHWIN.window)return {state:pack?.error?'Data unavailable':'Loading HighWin data',reason:pack?.error||'Loading 5m, 15m, 1h and 4h candles and BTC 4h.',signal:null,layer:{name:'highwin',lines:[],past:[]}};
- const end=cutoff===Infinity?now:cutoff+step,from=m5[HIGHWIN.window-1].time+STEP['5m'],records=new Map((pack.records||[]).map(r=>[r.id,r])),hits=[];
- for(const b of f15){const T=b.time+STEP['15m'];if(T<from||T>end)continue;const s=highwinSignal({frames:pack.frames,btc4h:pack.btc4h,T});if(s.side!=='none')hits.push({T,s,rec:records.get(`gx8-hw-${market}-${s.at}-${s.side}`)});}
- // A marker sits on the chart candle that holds the signal's close.
- const on=T=>Math.floor((T-1)/step)*step;
- const past=hits.map(h=>({time:on(h.T),side:h.s.side==='long'?'BUY':'SELL',price:h.s.close,result:null,label:highwinLabel(h.rec,h.T,now)}));
- const lastT=f15.filter(b=>b.time+STEP['15m']<=end).at(-1)?.time+STEP['15m'],h=hits.at(-1),layer={name:'highwin',lines:[],past};
- if(!h||h.T<lastT-3*STEP['15m'])return {state:'No HighWin signal',reason:'No HighWin signal in the last 4 closed 15m candles. Robot: '+(HIGHWIN_PROOF?.gate?.passed?'PAPER':'SHADOW')+'.',signal:null,layer};
- const fill=f15.find(b=>b.time===h.T),plan=h.rec?.plan||highwinPlan(h.s,fill?fill.open:h.s.close).plan,label=highwinLabel(h.rec,h.T,now);
- const side=h.s.side==='long'?'BUY':'SELL';
- if(!plan)return {state:label+' · '+side,reason:h.s.reason+' '+(h.rec?.reason||highwinPlan(h.s,fill?fill.open:h.s.close).reason),signal:null,layer};
- return {state:label+' · '+side,reason:h.s.reason+(h.rec?' Robot: '+h.rec.reason:fill?' Entry at the next 15m open.':' Entry at the next 15m open, not yet known; levels use the close.'),
-  signal:{side,at:on(h.T),confirmedAt:h.T,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,targetMode:'+1R half, +2.5R rest'},layer};
-}
-// Loads HighWin's candles and the robot's records once a minute per market.
-export async function loadHighwin(market,{fetcher=fetch}={}){
- const {fetchCandles}=await import('./live-feed.js');
- const [m5,m15,h1,h4,btc,robot]=await Promise.all([...HIGHWIN.frames.map(i=>fetchCandles(market,i,{fetcher})),market==='BTCUSD'?null:fetchCandles('BTCUSD','4h',{fetcher}),fetcher('/api/robot',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
- return {frames:{'5m':m5,'15m':m15,'1h':h1,'4h':h4},btc4h:(btc||h4).filter(b=>!b.isOpen),records:(robot?.highwin?.records||[]).filter(r=>r.symbol===market)};
-}
+import {STEP,liveView,trinityRead,exitsOf} from './trinity.js';
+export const SCANNERS={trinity:'GraceX Trinity',flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
 // Backtest verdict for one market, timeframe and scanner. Untested combinations never show signals.
 export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[],variant:row[6]||'gracex',otherNetR:row[7],otherTrades:row[8]}:null;}
 // Latest closed-candle signal for a strategy, or one from the previous three candles shown as recent.
@@ -51,14 +21,68 @@ function flowPast(rows,step,cutoff,p=null){
  const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);
  return pastSignals(i=>trendWave(bars.slice(Math.max(0,i-(p?.slow>50?259:119)),i+1),step,Infinity,bars[i].time+step,p).signal,bars,Math.max(64,bars.length-160));
 }
-export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF,loadHw=loadHighwin){
- const hw=new Map();
+// What the robot did with a Trinity signal, from its record (same id as the robot uses).
+export function trinityLabel(rec,closeAt,now){
+ if(rec)return rec.action==='opened'?'PAPER':'SKIPPED · '+rec.reason;
+ return now-closeAt<8*60000?'Robot check pending':'NOT SEEN by the robot';
+}
+// Trinity on the chart: the robot's module on the robot's windows (120 closed candles per timeframe) at T.
+export function trinityModel(market,pack,step,cutoff,now){
+ const empty={name:'trinity',lines:[],past:[]};
+ if(!pack?.frames)return {state:pack?.error?'Data unavailable':'Loading Trinity data',reason:pack?.error||'Loading 1m to 1D candles.',signal:null,layer:empty};
+ const T=cutoff===Infinity?now:cutoff+step,m1=(pack.frames['1m']||[]).filter(b=>b.time+STEP['1m']<=T);
+ const price=cutoff===Infinity&&pack.price>0?pack.price:m1.at(-1)?.close;
+ const on=t=>Math.floor((t-1)/step)*step,records=new Map((pack.records||[]).map(r=>[r.id,r]));
+ const read=trinityRead(liveView(pack.frames,T),price),w=read.wave;
+ const past=(pack.records||[]).filter(r=>r.at+STEP[r.tf]<=T).map(r=>({time:on(r.at+STEP[r.tf]),side:r.side==='long'?'BUY':'SELL',price:r.entry,result:null,label:trinityLabel(r,0,now).split(' · ')[0]}));
+ if(!w)return {state:'No Wave signal',reason:'Bias '+(read.bias.side==='none'?'not aligned':read.bias.side)+' · Confirm '+read.confirm.score+'/8. Robot: PAPER.',signal:null,layer:{...empty,past},trinity:{read,label:null}};
+ const id=`gx8-tri-${market}-${w.tf}-${w.at}-${w.side}`,rec=records.get(id),label=trinityLabel(rec,w.closeAt,now),plan=rec?.plan;
+ const exits=plan?.exits||exitsOf(w),side=w.side==='long'?'BUY':'SELL';
+ return {state:'TRINITY · '+side+' · '+label.split(' · ')[0],reason:(rec?rec.reason:read.decision.reason)+(read.notes.length?' · '+read.notes.join(' · '):''),
+  signal:{side,at:on(w.closeAt),confirmedAt:w.closeAt,entry:plan?.entry??w.entry,stop:w.stop,tp1:exits[1],tp2:plan?.target??exits[4],exits,target:plan?.target??null},layer:{...empty,past},trinity:{read,label,rec}};
+}
+// Kraken candles (the open candle included, so its close is the live price) and the robot's records.
+export async function loadTrinity(market,{fetcher=fetch}={}){
+ const pair=market==='BTCUSD'?'XBTUSD':market,frames={};let price=null;
+ await Promise.all(Object.entries({'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}).map(async([tf,n])=>{
+  const r=await fetcher('https://api.kraken.com/0/public/OHLC?pair='+pair+'&interval='+n,{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error('Market data unavailable');
+  const j=await r.json(),rows=Object.entries(j.result||{}).find(([k])=>k!=='last')?.[1]||[];
+  frames[tf]=rows.map(x=>({time:x[0]*1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[6]})).filter(b=>[b.time,b.open,b.high,b.low,b.close].every(Number.isFinite)).slice(-240);
+  if(tf==='1m')price=frames[tf].at(-1)?.close??null;
+ }));
+ const robot=await fetcher('/api/robot',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ return {frames,price,records:(robot?.trinity?.records||[]).filter(r=>r.symbol===market)};
+}
+const DIR={bullish:'Bullish',bearish:'Bearish',none:'—'};
+// Bias, Confirm (8 boxes) and Wave under the chart.
+export function paintTrinityPanel(doc,host,model){
+ let box=doc.getElementById?.('gx-trinity-panel');
+ if(!model){if(box)box.hidden=true;return;}
+ if(!doc.createElement||!host?.append)return;
+ if(!box){box=doc.createElement('div');box.id='gx-trinity-panel';box.className='gx-trinity';host.append(box);}
+ box.hidden=false;const t=model.trinity,h=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ if(!t){box.replaceChildren(h('p','gx-tri-note',model.reason));return;}
+ const r=t.read,fmt=n=>Number.isFinite(n)?new Intl.NumberFormat(undefined,{maximumSignificantDigits:7}).format(n):'—';
+ const bias=h('div','gx-tri-block');bias.append(h('h4',null,'Bias'));
+ for(const [tf,row] of Object.entries(r.bias.rows)){const line=h('div','gx-tri-row');line.dataset.dir=row.direction;line.append(h('span','gx-tri-tf',tf),h('span',null,DIR[row.direction]),h('span',null,row.phase),h('span',null,row.strength+(row.adx!=null?' '+row.adx.toFixed(0):'')));bias.append(line);}
+ bias.append(h('p','gx-tri-note',r.bias.pass?'Pass'+(r.bias.h4Aligned?'':' · 4h not aligned'):r.bias.reason));
+ const conf=h('div','gx-tri-block');conf.append(h('h4',null,'Confirm '+r.confirm.score+'/8'));
+ const boxes=h('div','gx-tri-boxes');for(const b of r.confirm.boxes){const c=h('span','gx-tri-box',b.key);c.dataset.ok=String(b.ok);boxes.append(c);}conf.append(boxes);
+ conf.append(h('p','gx-tri-note','Volume '+(r.confirm.volume.ok?'Good':'Low')+' ('+r.confirm.volume.ratio.toFixed(2)+'×) · 1D '+r.confirm.day+' (bonus)'));
+ const wave=h('div','gx-tri-block');wave.append(h('h4',null,'Wave'));
+ const s=model.signal;
+ if(s){wave.append(h('p',null,r.wave.tf+' Supertrend '+(s.side==='BUY'?'up':'down')+' · Entry '+fmt(s.entry)+' · Invalidation '+fmt(s.stop)));wave.append(h('p',null,s.exits.map((p,k)=>'Exit '+(k+1)+' '+fmt(p)+(p===s.target?' ◎':'')).join(' · ')));const lab=h('p','gx-tri-label',t.label);lab.dataset.label=t.label.split(' ')[0];wave.append(lab);}
+ else wave.append(h('p','gx-tri-note','No Supertrend flip in the last 3 candles of 15m, 30m, 1h or 5m.'));
+ box.replaceChildren(bias,conf,wave);
+}
+export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF,loadTri=loadTrinity){
+ const tri=new Map();
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
- let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now(),strategy='flow';
+ let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now(),strategy='trinity';
  // Each market keeps its own scanner: picking one applies only to the chart that is open.
  const market=k=>String(k).split(':')[0];
  const choices=()=>{try{return JSON.parse(storage?.getItem('gracex.chart.scanner.v2')||'{}')||{};}catch{return {};}};
- const recall=()=>{const c=choices()[market(key)];strategy=SCANNERS[c?.strategy]?c.strategy:'flow';enabled=c?.enabled!==false;};
+ const recall=()=>{const c=choices()[market(key)];strategy=SCANNERS[c?.strategy]?c.strategy:'trinity';enabled=c?.enabled!==false;};
  const remember=()=>{if(!key)return;const c=choices();c[market(key)]={strategy,enabled};try{storage?.setItem('gracex.chart.scanner.v2',JSON.stringify(c));}catch{}};
  const tell=detail=>{try{doc.defaultView?.dispatchEvent(new doc.defaultView.CustomEvent('gx-scanner-state',{detail}));}catch{}};
  const write=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
@@ -75,16 +99,18 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PR
   // Each scanner runs with the settings that won its backtest on this market and timeframe.
   const settings=name=>proofFor(key,name,proofTable)?.variant==='pdf'?preset(step):null,pf=settings('flow');
   if(memo?.token!==token)memo={token,model:{...trendWaveChart(data,step,cutoff,at,pf),pattern:detectChartPattern(data,step,cutoff,at),visuals:waveVisuals(data,step,cutoff,at,pf)}};
-  if(strategy==='highwin'){
-   const mk=market(key),pack=hw.get(mk);
-   if(!pack||!pack.loading&&at-pack.at>=60000){const keep=pack;hw.set(mk,{...keep,loading:true,at});loadHw(mk).then(p=>({...p,at:now()}),e=>({...keep,error:'HighWin data unavailable.',at:now()})).then(p=>{hw.set(mk,p);if(market(key)===mk&&strategy==='highwin'){update();onChange();}});}
-   const m=highwinModel(mk,hw.get(mk),step,cutoff,at),s=m.signal;
-   tell({strategy,name:SCANNERS[strategy],key,state:m.state,reason:m.reason,signal:s||null,proof:HIGHWIN_PROOF?.gate||null,proven:HIGHWIN_PROOF?.gate?.passed===true,enabled:true});
+  if(strategy==='trinity'){
+   const mk=market(key),pack=tri.get(mk);
+   if(!pack||!pack.loading&&at-pack.at>=60000){const keep=pack;tri.set(mk,{...keep,loading:true,at});loadTri(mk).then(p=>({...p,at:now()}),()=>({...keep,error:'Trinity data unavailable.',at:now()})).then(p=>{tri.set(mk,p);if(market(key)===mk&&strategy==='trinity'){update();onChange();}});}
+   const m=trinityModel(mk,tri.get(mk),step,cutoff,at),s=m.signal;
+   tell({strategy,name:SCANNERS[strategy],key,state:m.state,reason:m.reason,signal:s||null,proof:null,proven:true,enabled:true});
    info.dataset.side=s?.side||'';plan.hidden=!s;checks.hidden=true;studies.hidden=true;
    write(state,cutoff===Infinity?m.state:m.state+' · Historical');write(reason,m.reason);
    if(s)for(const k of ['entry','stop','tp1','tp2'])write(el('gx-wave-'+k),fmt(s[k]));
+   paintTrinityPanel(doc,info,m);
    return m;
   }
+  paintTrinityPanel(doc,info,null);
   if(memo.strategy!==strategy){
    const base=memo.flow||(memo.flow=memo.model);
    memo.strategy=strategy;memo.model=strategy==='flow'?{...base,layer:{name:'flow',lines:[],past:flowPast(data,step,cutoff,pf)}}:{...base,...strategyModel(strategy,data,cutoff,settings(strategy)),visuals:[],pattern:null,checks:null,layers:[]};

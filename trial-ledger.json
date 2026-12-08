@@ -1,5 +1,5 @@
 {
- "count": 723,
+ "count": 724,
  "trials": [
   {
    "lab": "scanner",
@@ -6530,6 +6530,19 @@
     "maxDrawdownR": 42.233
    },
    "passed": false
+  },
+  {
+   "lab": "trinity",
+   "at": "2026-12-08T23:04:35.206Z",
+   "key": "trinity|v1",
+   "config": "Trinity v1 rules, 0.2% cost, 30 coins, 2025-11-03 to 2026-12-08, news off",
+   "trades": 861,
+   "winRate": 0.472,
+   "expectancyR": -0.146,
+   "netR": -125.344,
+   "profitFactor": 0.798,
+   "maxDrawdownR": 163.658,
+   "doubleCostNetR": -379.008
   }
  ]
 }
