@@ -36,7 +36,37 @@ test('Kraken failures remain visible and are not retried',async()=>{
  assert.equal(calls,1);
  for(const res of [()=>new Response(null,{status:503}),()=>new Response(null,{status:526}),()=>Response.json({error:['Unavailable']})]){
   calls=0;
-  await assert.rejects(()=>marketBars(market,'15m',async()=>{calls++;return res()},now),e=>['http_503','http_526','invalid_candles'].includes(e.code));
+  // Kraken itself is never retried; one Coinbase backup attempt is separate.
+  await assert.rejects(()=>marketBars(market,'15m',async url=>{if(new URL(url).hostname==='api.kraken.com')calls++;return res()},now),e=>['http_503','http_526','invalid_candles'].includes(e.code));
   assert.equal(calls,1);
  }
+});
+
+test('Kraken failure falls back to Coinbase candles and quote; 4h is built from complete 1h candles', async () => {
+  const { marketBars, marketQuote, coinbaseProduct } = await import('./cloud-feed.mjs');
+  assert.equal(coinbaseProduct('BTCUSD'), 'BTC-USD');
+  assert.equal(coinbaseProduct('ETHUSDT'), 'ETH-USDT');
+  assert.equal(coinbaseProduct('USD'), null);
+  const hour = 3600000, now = Math.floor(Date.UTC(2026, 11, 8, 14, 42) / hour) * hour + 42 * 60000;
+  const coinbase = async url => {
+    const u = new URL(url);
+    if (u.hostname === 'api.kraken.com') return new Response(null, { status: 503 });
+    if (u.pathname.endsWith('/ticker')) return Response.json({ bid: '100', ask: '100.5', price: '100.2' });
+    const sec = Number(u.searchParams.get('granularity')), end = u.searchParams.get('end') ? Date.parse(u.searchParams.get('end')) : now;
+    const last = Math.floor(end / (sec * 1000)) * sec;
+    return Response.json(Array.from({ length: 300 }, (_, i) => { const t = last - i * sec; return [t, 98 - (t % 7), 103 + (t % 5), 100, 101, 10]; }));
+  };
+  const m = ['BTCUSD', 'kraken', 'XBTUSD'];
+  const five = await marketBars(m, '5m', coinbase, now);
+  assert.equal(five.length, 120);
+  assert.ok(five.every(b => b.time + 300000 <= now && !b.isOpen));
+  const four = await marketBars(m, '4h', coinbase, now);
+  assert.equal(four.length, 120);
+  assert.ok(four.every(b => b.time % (4 * hour) === 0 && b.volume === 40 && b.open === 100 && b.close === 101));
+  const q = await marketQuote(m, coinbase);
+  assert.deepEqual([q.bid, q.ask, q.source], [100, 100.5, 'Coinbase spot · backup']);
+  const allDown = async () => new Response(null, { status: 503 });
+  await assert.rejects(marketBars(m, '5m', allDown, now), e => e.code === 'http_503');
+  const fx = async url => new URL(url).hostname === 'api.exchange.coinbase.com' ? assert.fail('FX must not use Coinbase') : new Response(null, { status: 502 });
+  await assert.rejects(marketBars(['EURUSD', 'fx', 'EURUSD'], '5m', fx, now), e => e.code === 'http_502');
 });
