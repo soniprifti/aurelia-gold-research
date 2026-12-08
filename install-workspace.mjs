@@ -173,7 +173,7 @@ await writeFile(output+'/classic.html',original);
 main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?v='+version+'"');
 await writeFile(output+'/index.html',main);
 await writeFile(output+'/release.json',JSON.stringify({version,path:'index.html'})+'\n');
-bundle['installed-controls.js']=await readFile('install-source/installed-controls.js','utf8');
+bundle['installed-controls.js']=update(await readFile('install-source/installed-controls.js','utf8'),"'__GRACEX_VERSION__'","'"+version+"'");
 delete bundle['index.html'];
 for(const [path,body] of Object.entries(bundle)){
  assert.match(path,/^(?:data\/)?[A-Za-z0-9._-]+\.(?:html|css|js|json)$/);

@@ -297,3 +297,11 @@ test('resistance uses confirmed closed swing highs and skips an unverified gap',
  const html=read('build-public/index.html');assert.match(html,/id="gx-resistance"[^>]+aria-pressed="false"/);
  assert.match(read('build-public/workspace/paper-desk.js'),/quoteForPaper\(p\.market,\{liveOnly:true\}\)/);
 });
+
+test('the update check knows its own release version, so it never offers the installed version again', async () => {
+  const { readFileSync } = await import('node:fs');
+  const release = JSON.parse(readFileSync('build-public/release.json', 'utf8')).version;
+  const controls = readFileSync('build-public/workspace/installed-controls.js', 'utf8');
+  assert.ok(controls.includes("const version='" + release + "';"), 'installed-controls.js must carry ' + release);
+  assert.ok(!controls.includes('__GRACEX_VERSION__'));
+});
