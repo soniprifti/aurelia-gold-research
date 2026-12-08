@@ -491,6 +491,7 @@ test("timeframe consensus treats 1m as optional unless 1m is selected", () => {
   const fourHourAgainst = combineTimeframeSignals(rowsWith(["long", "long", "long", "long", "short"]), opts);
   assert.equal(fourHourAgainst.side, "none");
   assert.equal(fourHourAgainst.reason, "4h must confirm the selected direction.");
+  assert.deepEqual([fourHourAgainst.aligned, fourHourAgainst.total], [4, 5]);
 
   const threeOfFive = combineTimeframeSignals(rowsWith(["none", "long", "none", "long", "long"]), opts);
   assert.equal(threeOfFive.side, "none");
