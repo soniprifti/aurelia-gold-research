@@ -113,7 +113,9 @@ function paintScan(doc,svg,g,start,clip){
  if(doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const el=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
  const group=el('g',{class:'gx-scan-beam','clip-path':clip,'aria-hidden':true,'pointer-events':'none'});
- const move=el('g',{class:'gx-scan-move',style:`--gx-scan-from:${g.left}px;--gx-scan-to:${g.right}px;animation-delay:-${age}ms`});
+ const move=el('g',{class:'gx-scan-move'});
+ // CSSOM properties are allowed by the page's style-src CSP; a style attribute is not.
+ move.style?.setProperty('--gx-scan-from',g.left+'px');move.style?.setProperty('--gx-scan-to',g.right+'px');if(move.style)move.style.animationDelay='-'+age+'ms';
  move.append(el('rect',{x:-40,y:g.top,width:40,height:g.bottom-g.top,class:'gx-scan-glow'}),el('line',{x1:0,x2:0,y1:g.top,y2:g.bottom,class:'gx-scan-line'}));
  group.append(move);svg.append(group);
 }

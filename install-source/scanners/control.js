@@ -1,9 +1,24 @@
 import {trendWaveChart} from './trendwave.js';
 import {detectChartPattern} from './patterns.js';
 import {waveVisuals} from './wave-visuals.js';
-export function bindChartScanner(doc,onChange,storage,now=Date.now){
+import {STRATEGIES,context} from './strategies.js';
+import {PROOF} from './scanner-proof.js';
+export const SCANNERS={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
+// Backtest verdict for one market, timeframe and scanner. Untested combinations never show signals.
+export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[]}:null;}
+// Latest closed-candle signal for a strategy, or one from the previous three candles shown as recent.
+function strategyModel(name,rows,cutoff){
+ const bars=rows.filter(r=>!r.isOpen&&r.time<=cutoff);if(bars.length<90)return {state:'Waiting',reason:'Needs 90 completed candles.',signal:null};
+ const f=STRATEGIES[name],x=context(bars),end=bars.length-1,now=f(bars,end,x);
+ if(now.signal)return {state:now.signal.side,reason:now.reason,signal:now.signal};
+ for(let i=end-1;i>=end-3;i--){const o=f(bars,i,x);if(o.signal)return {state:'Recent '+o.signal.side,reason:'Earlier setup. No fresh entry on the latest close.',signal:o.signal};}
+ return {state:'No confirmed signal',reason:now.reason,signal:null};
+}
+export function bindChartScanner(doc,onChange,storage,now=Date.now,proofTable=PROOF){
  const el=id=>doc.getElementById(id),toggle=el('gx-scanner-pick'),info=el('gx-scanner-note'),state=el('gx-scanner-state'),reason=el('gx-scanner-reason'),plan=el('gx-wave-plan'),checks=el('gx-wave-checks'),studies=el('gx-wave-studies'),studySvg=el('gx-wave-study-svg');
- let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now();
+ let data=[],step=0,mode='loading',key='',memo=null,cutoff=Infinity,enabled=true,scanStart=now(),strategy='flow';
+ try{const saved=storage?.getItem('gracex.chart.scanner.v1');if(SCANNERS[saved])strategy=saved;}catch{}
+ const tell=detail=>{try{doc.defaultView?.dispatchEvent(new doc.defaultView.CustomEvent('gx-scanner-state',{detail}));}catch{}};
  // On by default so each chart opens with the robot's scan; the user can still turn it off.
  try{enabled=storage?.getItem('gracex.chart.trendwave.v3')!=='off';}catch{}
  const write=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
@@ -11,14 +26,21 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now){
  const live=()=>['stream','live'].includes(mode);
  const update=()=>{
   info.hidden=!enabled;toggle.setAttribute('aria-pressed',String(enabled));
-  if(!enabled)return null;
+  if(!enabled){tell({strategy,name:SCANNERS[strategy],key,enabled:false,proof:proofFor(key,strategy)});return null;}
   const last=data.at(-1),closed=last?.isOpen?data.at(-2):last,at=now();
   const stale=!!closed&&cutoff===Infinity&&at-closed.time-step>step+30000;
-  if(!live()||stale){plan.hidden=checks.hidden=studies.hidden=true;info.dataset.side='';write(state,mode==='unavailable'||stale?'Data unverified':'Waiting for data');write(reason,'No signal until live candles are verified.');return null;}
+  if(!live()||stale){tell({strategy,name:SCANNERS[strategy],key,enabled:true,state:'Waiting for data',reason:'No signal until live candles are verified.',proof:proofFor(key,strategy)});plan.hidden=checks.hidden=studies.hidden=true;info.dataset.side='';write(state,mode==='unavailable'||stale?'Data unverified':'Waiting for data');write(reason,'No signal until live candles are verified.');return null;}
   // Stream price/volume changes in the still-open candle cannot trigger TrendWave.
   const token=[key,cutoff,step,last?.time,data.length,closed?.time,closed?.open,closed?.high,closed?.low,closed?.close,closed?.volume].join('|');
   if(memo?.token!==token)memo={token,model:{...trendWaveChart(data,step,cutoff,at),pattern:detectChartPattern(data,step,cutoff,at),visuals:waveVisuals(data,step,cutoff,at)}};
-  const m=memo.model,s=m.signal,c=m.checks;
+  if(memo.strategy!==strategy){
+   const base=memo.flow||(memo.flow=memo.model);
+   memo.strategy=strategy;memo.model=strategy==='flow'?base:{...base,...strategyModel(strategy,data,cutoff),checks:null,layers:[]};
+  }
+  const proof=proofFor(key,strategy,proofTable),proven=proof?.proven===true;
+  // Only scanners that passed the backtest on this market and timeframe may show an entry plan.
+  const m=proven?memo.model:{...memo.model,signal:null,layers:[],state:memo.model.signal?'Hidden · not proven here':memo.model.state},s=m.signal,c=m.checks;
+  tell({strategy,name:SCANNERS[strategy],key,state:m.state,reason:m.reason,signal:s||null,proof,proven,enabled:true});
   info.dataset.side=s?.side||'';plan.hidden=!s;checks.hidden=!c;
   studies.hidden=!m.visuals?.length;
   if(!studies.hidden)paintStudies(doc,studySvg,m.visuals);
@@ -33,8 +55,11 @@ export function bindChartScanner(doc,onChange,storage,now=Date.now){
   try{storage?.setItem('gracex.chart.trendwave.v3',enabled?'on':'off');}catch{}
   update();onChange();
  });
+ const view=doc.defaultView;
+ view?.addEventListener?.('gx-scanner-select',e=>{const next=e.detail?.strategy;if(next===strategy&&enabled&&e.detail?.toggle){enabled=false;}else if(SCANNERS[next]){strategy=next;enabled=true;}else return;try{storage?.setItem('gracex.chart.scanner.v1',strategy);storage?.setItem('gracex.chart.trendwave.v3',enabled?'on':'off');}catch{}update();onChange();});
  update();
  return {
+  strategy:()=>strategy,
   reset(next){if(next!==key)scanStart=now();key=next;data=[];step=0;cutoff=Infinity;mode='loading';memo=null;checks.open=false;update();},
   feed(next){if(mode===next)return false;mode=next;update();return enabled;},
   read(rows,interval){data=rows;step=interval;return at=>{cutoff=at;const m=update();return m&&{...m,scanStart};};}
