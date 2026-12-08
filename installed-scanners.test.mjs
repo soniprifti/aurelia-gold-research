@@ -14,7 +14,7 @@ const patternURL=url(script('patterns.js'));
 const {detectChartPattern}=await import(patternURL);
 const visualsURL=url(script('wave-visuals.js'));
 const {waveVisuals}=await import(visualsURL);
-const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL)));
+const {bindChartScanner}=await import(url(script('control.js').replace('./trendwave.js',waveURL).replace('./patterns.js',patternURL).replace('./wave-visuals.js',visualsURL).replace('./strategies.js',url(script('strategies.js'))).replace('./scanner-proof.js',url(script('scanner-proof.js')))));
 const start=Date.UTC(2026,10,23);
 const candles=(step,n=85)=>Array.from({length:n},(_,i)=>{
  const p=100+Math.sin(i/2)*4+i/5;
@@ -124,11 +124,13 @@ test('the chart SVG label is clipped, readable and cannot intercept touches',()=
  assert.ok(layer.children.some(n=>n.tag==='text'&&/^Entry .* · Long$/.test(n.textContent)));
  assert.equal(layer.children.some(n=>n.tag==='polyline'),false);
 });
-test('TrendWave is on by default, can be turned off, and clears levels on loss of data',()=>{
+test('GraceX Flow is on by default, can be turned off, and clears levels on loss of data',()=>{
  const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
  let saved='range',draws=0;
  const pick=doc.getElementById('gx-scanner-pick'),status=()=>doc.getElementById('gx-scanner-state').textContent,plan=doc.getElementById('gx-wave-plan');
- const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000);
+ const proof={results:{'TESTUSD|1m|flow':[1,30,.5,5,1.5,[]]}};
+ const scanner=bindChartScanner(doc,()=>draws++,{getItem:()=>saved,setItem:(_,v)=>saved=v},()=>rows.at(-1).time+step+1000,proof);
+ scanner.reset('TESTUSD:1m');
  const read=scanner.read(rows,step);
  assert.equal(read(Infinity),null);assert.equal(pick.attrs['aria-pressed'],'true');assert.match(status(),/Waiting/);
  pick.listeners.click();assert.equal(saved,'off');assert.equal(pick.attrs['aria-pressed'],'false');
@@ -138,16 +140,28 @@ test('TrendWave is on by default, can be turned off, and clears levels on loss o
  read(Infinity);scanner.feed('unavailable');assert.equal(read(Infinity),null);assert.equal(status(),'Data unverified');assert.equal(plan.hidden,true);
  pick.listeners.click();assert.equal(saved,'off');assert.equal(draws,3);assert.equal(read(Infinity),null);
 });
-test('installation ships only TrendWave; old overlays are not exposed in the bundle',()=>{
+test('installation ships only GraceX scanners; old overlays are not exposed in the bundle',()=>{
  const raw=readFileSync(new URL('workspace-bundle.b64',import.meta.url),'utf8');
  const bundle=JSON.parse(gunzipSync(Buffer.from(raw.trim(),'base64')));
  const result=installScanners({main:bundle['index.html'],bundle,version:'2026.12.07.30'});
- assert.match(result.main,/aria-controls="gx-scanner-note">TrendWave/);
+ assert.match(result.main,/aria-controls="gx-scanner-note">GraceX Flow/);
  assert.doesNotMatch(result.main,/id="gx-scanner-pick" aria-describedby|Clean Entry|Pattern Map|Reversal Lab|Session Watch/);
  assert.equal(bundle['scanner-model.js'],undefined);
  assert.match(bundle['chart.js'],/paintScannerLayer\(doc,svg,g,scannerOverlay/);
  assert.match(bundle['workspace.js'],/scanner\.read\(rows,intervals\[timeframe\]/);
  assert.match(bundle['workspace.js'],/\.\/chart\.js\?v=2026\.12\.07\.30/);
+});
+
+test('scanner signals stay hidden where the backtest did not pass',()=>{
+ const nodes=new Map(),doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);}},step=60000,rows=setup();
+ const at=()=>rows.at(-1).time+step+1000,store={getItem:()=>null,setItem(){}};
+ const open=bindChartScanner(doc,()=>{},store,at,{results:{'TESTUSD|1m|flow':[1,30,.5,5,1.5,[]]}});
+ open.reset('TESTUSD:1m');let read=open.read(rows,step);open.feed('live');assert.ok(read(Infinity).signal);
+ const closed=bindChartScanner(doc,()=>{},store,at,{results:{'TESTUSD|1m|flow':[0,30,.4,-5,.8,[]]}});
+ closed.reset('TESTUSD:1m');read=closed.read(rows,step);closed.feed('live');
+ const m=read(Infinity);assert.equal(m.signal,null);assert.match(m.state,/not proven/);
+ const untested=bindChartScanner(doc,()=>{},store,at,{results:{}});
+ untested.reset('TESTUSD:1m');read=untested.read(rows,step);untested.feed('live');assert.equal(read(Infinity).signal,null);
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{

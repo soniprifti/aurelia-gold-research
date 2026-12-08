@@ -1,0 +1,60 @@
+/* GraceX Scanner Deck */
+@property --gx-deck-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.gx-deck{--d-bg:#1a1330d9;--d-line:#c797f033;--d-text:#efe6ff;--d-mute:#b9a9d6;--d-gold:#f3c4a9;--d-violet:#9f86ff;--d-up:#6fe3b4;--d-down:#ff8a9b;
+ margin:10px 0 6px;color:var(--d-text)}
+[data-theme=day] .gx-deck,[data-theme=day] .gx-home-deck{--d-bg:#fffffff0;--d-line:#5b4bd62e;--d-text:#251b4d;--d-mute:#6b5f8f;--d-gold:#b8692d;--d-violet:#5b4bd6;--d-up:#16865b;--d-down:#c93b55}
+.gx-deck-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px 8px}
+.gx-deck-head h3{margin:0;font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.gx-deck-head small{color:var(--d-mute);font-size:11px;text-align:right}
+.gx-deck-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gx-deck-track::-webkit-scrollbar{display:none}
+.gx-deck-card{flex:0 0 78%;max-width:320px;scroll-snap-align:center;text-align:left;display:grid;gap:6px;padding:14px;border-radius:20px;border:1px solid var(--d-line);
+ background:radial-gradient(120% 90% at 0% 0%,#8f7bff26,transparent 60%),var(--d-bg);color:inherit;font:inherit;position:relative;isolation:isolate;
+ box-shadow:inset 0 1px 0 #ffffff14,0 8px 24px #0000002e;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,opacity .25s;opacity:.82}
+.gx-deck-card[aria-pressed=true]{opacity:1;transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff1f,0 12px 30px #8f7bff40}
+.gx-deck-card[aria-pressed=true]::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;z-index:-1;pointer-events:none;
+ background:conic-gradient(from var(--gx-deck-a),var(--d-violet),var(--d-gold),#c797f0,var(--d-violet));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gx-deck-spin 4s linear infinite}
+@keyframes gx-deck-spin{to{--gx-deck-a:360deg}}
+.gx-deck-top{display:flex;gap:12px;align-items:center}
+.gx-deck-top strong{display:block;font-size:16px}
+.gx-deck-top span{display:block;color:var(--d-mute);font-size:12px;line-height:1.35;margin-top:2px}
+.gx-deck-glyph{flex:0 0 44px;width:44px;height:44px;border-radius:14px;padding:6px;background:#8f7bff1f;box-shadow:inset 0 0 0 1px var(--d-line);overflow:visible}
+.gx-deck-glyph *{fill:none;stroke:var(--d-violet);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.gx-deck-glyph .gx-g-core{fill:var(--d-gold);stroke:none}
+.gx-deck-glyph .gx-g-line{stroke:var(--d-gold)}
+.gx-deck-card[aria-pressed=true] .gx-g-wave{animation:gx-g-flow 1.6s linear infinite}
+.gx-deck-card[aria-pressed=true] .gx-g-ring{transform-origin:24px 24px;stroke-dasharray:8 5;animation:gx-g-turn 6s linear infinite}
+.gx-deck-card[aria-pressed=true] .gx-g-top{animation:gx-g-squeeze 1.8s ease-in-out infinite}
+.gx-deck-card[aria-pressed=true] .gx-g-bot{animation:gx-g-squeeze 1.8s ease-in-out infinite reverse}
+@keyframes gx-g-flow{to{transform:translateX(-12px)}}
+@keyframes gx-g-turn{to{transform:rotate(360deg)}}
+@keyframes gx-g-squeeze{50%{transform:translateY(3px)}}
+.gx-deck-badge{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.04em;padding:4px 9px;border-radius:99px;background:#ffffff12;color:var(--d-mute);box-shadow:inset 0 0 0 1px var(--d-line)}
+.gx-deck-card[data-proof=proven] .gx-deck-badge{background:linear-gradient(90deg,#f3c4a933,#8f7bff33);color:var(--d-gold);box-shadow:inset 0 0 0 1px #f3c4a966}
+.gx-deck-card[data-proof=failed] .gx-deck-badge{color:var(--d-down)}
+.gx-deck-spark{width:100%;height:30px}
+.gx-deck-spark polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.gx-spark-up{stroke:var(--d-up)}.gx-spark-down{stroke:var(--d-down)}
+.gx-spark-zero{stroke:var(--d-line);stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.gx-deck-detail,.gx-deck-where{color:var(--d-mute);font-size:11.5px;line-height:1.35}
+.gx-deck-where{opacity:.85}
+.gx-deck-live{margin:2px 0 0;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:12px;background:#00000024;box-shadow:inset 0 0 0 1px var(--d-line)}
+[data-theme=day] .gx-deck-live{background:#5b4bd60d}
+.gx-deck-live[data-side=BUY]{color:var(--d-up)}.gx-deck-live[data-side=SELL]{color:var(--d-down)}
+/* The deck replaces the older scanner box, toggle and duplicate analysis cards on Chart. */
+#gx-scanner-note,#gx-scanner-pick,#chart-page #workspace-inline{display:none!important}
+/* Home: one Intelligence card; the older Superpower card repeated the same scan. */
+#gx-intelligence-home.gx-superpower{display:none!important}
+.gx-home-deck{margin-top:14px}
+.gx-home-orbs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gx-home-orb{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;border:1px solid var(--gi-line,#c797f033);background:var(--gi-tile,#ffffff08);color:inherit;font:inherit;text-align:left}
+.gx-home-orb .gx-deck-glyph{flex-basis:36px;width:36px;height:36px;border-radius:12px;padding:5px}
+.gx-home-orb strong{display:block;font-size:13px}.gx-home-orb small{display:block;font-size:11px;opacity:.7}
+.gx-home-orb.gx-orb-proven .gx-deck-glyph{box-shadow:inset 0 0 0 1px #f3c4a980,0 0 14px #f3c4a933}
+.gx-home-open{margin-top:10px;width:100%;padding:11px;border-radius:14px;border:1px solid #f3c4a955;background:linear-gradient(90deg,#8f7bff1f,#f3c4a91f);color:var(--d-gold,#f3c4a9);font:inherit;font-weight:700}
+[data-theme=day] .gx-home-open{color:#8a4b1c}
+.gx-home-deck{--d-violet:#9f86ff;--d-gold:#f3c4a9;--d-line:#c797f033}
+[data-theme=day] .gx-home-deck .gx-deck-glyph *{stroke:#5b4bd6}
+html[data-gx-motion=reduced] .gx-deck *,html[data-gx-motion=reduced] .gx-deck-card::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){.gx-deck *,.gx-deck-card::before{animation:none!important}}
