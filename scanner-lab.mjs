@@ -3,6 +3,7 @@ import {pathToFileURL} from 'node:url';
 import {STRATEGIES,context} from './install-source/scanners/strategies.js';
 import {trendWave} from './install-source/scanners/trendwave.js';
 import {preset} from './install-source/scanners/presets.js';
+import {updateLedgerFile} from './trial-ledger.mjs';
 
 // Causal replay: signal at candle close, entry at next open, one position, stop checked before target.
 // costPct is the round-trip cost (fees + slippage) charged on every trade.
@@ -76,7 +77,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    rows.push({variant,otherNetR:+lose.r.netR.toFixed(2),otherTrades:lose.r.trades,otherProven:lose.v.proven,curve,symbol,interval:iv,strategy:name,bars:clean.length,from:clean[0].time,to:clean.at(-1).time,trades:r.trades,winRate:+r.winRate.toFixed(3),netR:+r.netR.toFixed(2),pf:+r.pf.toFixed(2),maxDrawdownR:+r.maxDrawdownR.toFixed(2),...v,inSampleR:+v.inSampleR.toFixed(2),outSampleR:+v.outSampleR.toFixed(2)});
   }
  }
- const proven=rows.filter(r=>r.proven);
+ const proven=rows.filter(r=>r.proven),cost=Number(process.env.LAB_COST??.2);
+ updateLedgerFile(new URL('./trial-ledger.json',import.meta.url).pathname,'scanner',ledger.map(([key,gracexNetR,referenceNetR,proven])=>({key,config:'GraceX vs reference settings, '+cost+'% round-trip cost',gracexNetR,referenceNetR,proven})));
  console.log('combos',rows.length,'proven',proven.length,'trials',ledger.length);
  console.log('pdf wins',rows.filter(r=>r.variant==='pdf').length,'of',rows.length);
  for(const n of ['flow','sniper','squeeze','reversal']){const g=rows.filter(r=>r.strategy===n);const t=g.reduce((s,r)=>s+r.trades,0),R=g.reduce((s,r)=>s+r.netR,0);console.log(n.padEnd(9),'trades',t,'netR',R.toFixed(1),'proven',g.filter(r=>r.proven).length);}

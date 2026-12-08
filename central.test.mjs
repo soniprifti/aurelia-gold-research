@@ -1,4 +1,4 @@
-import test from 'node:test';import {paperPnl,ROUND_TRIP_COST_PCT} from './gracex-core.mjs';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal,provenMarket} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+import test from 'node:test';import {paperPnl,ROUND_TRIP_COST_PCT} from './gracex-core.mjs';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,scanQueue,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal,provenMarket} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE device(id INTEGER PRIMARY KEY,subscription TEXT,watchlist TEXT,updated_at INTEGER); CREATE TABLE alerts(tag TEXT PRIMARY KEY,created_at INTEGER,lease_until INTEGER)');const DB={prepare(q){const st=sql.prepare(q);const wrap=(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {...wrap(),bind:wrap}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};return {sql,DB,env:{DB,OWNER_CODE:'A'.repeat(43)}}}
 async function sub(id){const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url'),auth:Buffer.alloc(16,4).toString('base64url')}}}
 // BTC and ETH count as proven with cost in these fixtures, so paper entries are allowed.
@@ -6,7 +6,7 @@ const proof={results:{'BTCUSD|1h|flow':[1],'ETHUSD|1h|sniper':[1]}};
 const token1='B'.repeat(43),token2='C'.repeat(43),markets=[['BTCUSD','kraken','XBTUSD']];
 test('feed helper uses string URLs, supports safe redirect and reports precise HTTP errors',async()=>{let calls=0;const data=await requestJSON('https://biquote.io/api/symbols',async(url,opts)=>{assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual');calls++;return calls===1?new Response(null,{status:301,headers:{location:'https://api.biquote.io/api/symbols'}}):Response.json([])});assert.deepEqual(data,[]);await assert.rejects(requestJSON('https://api.kraken.com/0/public/OHLC',async()=>new Response(null,{status:403})),e=>e.code==='http_403');await assert.rejects(requestJSON('https://biquote.io/api/symbols',async()=>new Response(null,{status:302,headers:{location:'https://evil.example/a'}})),e=>e.code==='redirect_blocked')});
 test('FX uses ISO timestamp and rejects provider-declared closed quote',async()=>{const q=await marketQuote(['EURUSD','fx','EURUSD'],async()=>Response.json({EURUSD:{symbol:'EURUSD',timestamp:new Date().toISOString(),time:'unparseable',bid:1.1,ask:1.11,last:0,marketState:'closed',stale:true}}));assert.equal(q.marketState,'closed');assert.equal(q.stale,true)});
-test('catalog discovers non-default coins and prefers USD for each coin',async()=>{const tick=(v,p)=>({v:['0',String(v)],p:['0',String(p)],h:['0',String(p*1.05)],l:['0',String(p*0.95)]});const d=await discoverMarkets(async url=>url.includes('Ticker')?Response.json({error:[],result:{ADAUSD:tick(1e6,0.5),ADAUSDT:tick(1e6,0.5),DOGEUSD:tick(5e6,0.1)}}):url.includes('kraken')?Response.json({error:[],result:{ADAUSD:{status:'online',wsname:'ADA/USD'},ADAUSDT:{status:'online',wsname:'ADA/USDT'},DOGEUSD:{status:'online',wsname:'XDG/USD'}}}):Response.json([{name:'EURUSD',type:'Forex'}]));assert.deepEqual(d.markets.map(m=>m[0]).sort(),['ADAUSD','DOGEUSD','EURUSD']);assert.equal(d.cryptoOK,true)});
+test('catalog discovers non-default coins, prefers USD for each coin, and has no forex',async()=>{const tick=(v,p)=>({v:['0',String(v)],p:['0',String(p)],h:['0',String(p*1.05)],l:['0',String(p*0.95)]});const d=await discoverMarkets(async url=>url.includes('Ticker')?Response.json({error:[],result:{ADAUSD:tick(1e6,0.5),ADAUSDT:tick(1e6,0.5),DOGEUSD:tick(5e6,0.1)}}):url.includes('kraken')?Response.json({error:[],result:{ADAUSD:{status:'online',wsname:'ADA/USD'},ADAUSDT:{status:'online',wsname:'ADA/USDT'},DOGEUSD:{status:'online',wsname:'XDG/USD'}}}):Response.json([{name:'EURUSD',type:'Forex'}]));assert.deepEqual(d.markets.map(m=>m[0]).sort(),['ADAUSD','DOGEUSD']);assert.equal(d.cryptoOK,true)});
 test('two phones have independent tokens and filters; no replacement',async()=>{const {sql,DB}=fixture();await init(DB);const a=await sub('a'),b=await sub('b');await enroll(DB,a,token1,'*');await enroll(DB,b,token2,['ETHUSD']);assert.equal((await subscriber(DB,a,token1)).filter,'*');assert.equal(await subscriber(DB,a,token2),null);await assert.rejects(enroll(DB,a,token2,'*'));await assert.rejects(remove(DB,a,token2));await remove(DB,b,token2);assert.ok(await subscriber(DB,a,token1));assert.equal(await subscriber(DB,b,token2),null);sql.close()});
 test('owner-only control requires owner credential',async()=>{const {sql,env}=fixture();const req=token=>new Request('https://gracex.soniprifti77.workers.dev/api/v2/control',{method:'POST',headers:{Origin:'https://gracex.soniprifti77.workers.dev',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({enabled:false})});assert.equal((await api(req(token1),env)).status,401);assert.equal((await api(req(env.OWNER_CODE),env)).status,200);assert.equal((await centralStatus(env.DB)).enabled,false);sql.close()});
 test('five timeframe pipeline uses six feeds and exposes provider failures',async()=>{const now=Date.now(),r=await analyzeMarketSet(markets[0],{now,fetcher:async()=>new Response(null,{status:503})});assert.equal(r.state,'feed_error');assert.match(r.detail,/http_503/);const feed=async u=>{const url=new URL(u);if(url.pathname.endsWith('Ticker'))return Response.json({error:[],result:{XXBTZUSD:{b:['100'],a:['101'],c:['100']}}});const step=Number(url.searchParams.get('interval'))*60000,base=Math.floor(now/step)*step;return Response.json({error:[],result:{XXBTZUSD:Array.from({length:121},(_,i)=>[(base-(120-i)*step)/1000,'100','101','99','100','100','20','5']),last:1}})};const ready=await analyzeMarketSet(markets[0],{now,fetcher:feed});assert.equal(ready.state,'ready');assert.equal(ready.side,'none')});
@@ -77,8 +77,7 @@ test('scanner reserves a follow-up slot for a watched market instead of an unsca
  await DB.prepare('INSERT INTO gx8_scans VALUES(?,?,?,?,?,?)').bind('ETHUSD',expiry-30000,expiry-2*step,'ready','',null).run();
  const seen=[],options=t=>({proof,now:t,catalog:async()=>[...markets,['ETHUSD','kraken','ETHUSD']],analyze:async m=>{seen.push(m[0]);return {state:'ready',side:'none',barTime:expiry-step}}});
  await runCentral(env,options(now));
- await runCentral(env,options(now+60000));
- assert.deepEqual(seen,['ETHUSD','BTCUSD']);
+ assert.deepEqual(seen.sort(),['BTCUSD','ETHUSD'],'the due market and the unscanned one share the run');
  sql.close();
 });
 
@@ -96,32 +95,30 @@ test('first market visit publishes a real chart and can confirm only a genuinely
  sql.close();
 });
 
-test('pilot processes at most two distinct deep checks under the same lock; default remains one',async()=>{
+test('each run scans up to six distinct markets, oldest first, under one lock',async()=>{
  const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
- const every=[...markets,['ETHUSD','kraken','ETHUSD'],['SOLUSD','kraken','SOLUSD']];
+ const every=['BTC','ETH','SOL','XRP','ADA','DOGE','LINK','AVAX'].map(c=>[c+'USD','kraken',c+'USD']);
  const called=[];
  const opts={proof,now:tick,catalog:async()=>every,analyze:async m=>{called.push(m[0]);return{state:'ready',side:'none',barTime:tick-300000}}};
  await runCentral(env,opts);
- assert.deepEqual(called,['BTCUSD']);
- called.length=0;
- await Promise.all([runCentral({...env,GRACEX_SCAN_PILOT:'2'},{...opts,now:tick+120000}),runCentral({...env,GRACEX_SCAN_PILOT:'2'},{...opts,now:tick+120000})]);
- assert.deepEqual(called,['ETHUSD','SOLUSD']);
- const scanned=(await DB.prepare('SELECT symbol FROM gx8_scans').all()).results.map(r=>r.symbol).sort();
- assert.deepEqual(scanned,['BTCUSD','ETHUSD','SOLUSD']);
+ assert.equal(called.length,6);assert.equal(new Set(called).size,6);
+ const first=new Set(called);called.length=0;
+ await Promise.all([runCentral(env,{...opts,now:tick+60000}),runCentral(env,{...opts,now:tick+60000})]);
+ assert.equal(called.length,6,'a second concurrent run is locked out');
+ assert.deepEqual(called.slice(0,2).sort(),every.map(m=>m[0]).filter(s=>!first.has(s)).sort(),'never-scanned markets first');
  sql.close();
 });
 
-test('pilot stops on data failure, reserved watch slot, and potential outbound alert',async()=>{
+test('a run never goes over 45 outbound requests, even when feeds fall back',async()=>{
  const {DB,env,sql}=fixture(),tick=Math.floor(Date.now()/240000)*240000;
- const calls=[];
- const pilot={...env,GRACEX_SCAN_PILOT:'2'}, watch={barTime:tick,expiresAt:tick+900000,side:'long'};
- const execute=(now,result)=>runCentral(pilot,{now,catalog:async()=>[...markets,['ETHUSD','kraken','ETHUSD']],analyze:async m=>{calls.push(m[0]);return result}});
- await execute(tick,{state:'feed_error'});
- await execute(tick+60000,{state:'ready',side:'none'});
- await execute(tick+120000,{state:'ready',side:'none',watch});
- assert.equal(calls.length,3);
- const count=(await DB.prepare('SELECT COUNT(*) count FROM gx9_watches').first()).count;
- assert.equal(count,1);
+ const every=Array.from({length:12},(_,i)=>['C'+i+'USD','kraken','C'+i+'USD']);
+ for(const per of [7,9,20]){
+  let real=0;const scanned=[];
+  await runCentral(env,{proof,now:tick+per*600000,catalog:async()=>every,fetcher:async()=>{real++;return Response.json({})},
+   analyze:async(m,{fetcher})=>{scanned.push(m[0]);for(let k=0;k<per;k++)try{await fetcher('https://api.kraken.com/0/public/OHLC')}catch{}return {state:'feed_error',detail:'x'}}});
+  assert.ok(real<=45-2,per+' requests per market: '+real);
+  assert.equal(scanned.length,per===7?6:per===9?5:2);
+ }
  sql.close();
 });
 
@@ -142,7 +139,7 @@ test('aligned market without a heads-up is revisited after close, then confirms 
  assert.equal((await centralStatus(DB,now)).signals.length,0);
  now=close+1000;await runCentral(env,opts());await runCentral(env,opts());
  const status=await centralStatus(DB,now);
- assert.deepEqual(seen.slice(0,2),['BTCUSD','BTCUSD']);
+ assert.deepEqual(seen.slice(0,3),['BTCUSD','ETHUSD','SOLUSD'],'all three fit in one run');assert.equal(seen[3],'BTCUSD','re-checked right after the close');
  assert.equal(status.signals.filter(r=>r.symbol==='BTCUSD').length,1);
  assert.equal(status.trades.filter(r=>r.symbol==='BTCUSD').length,1);
  sql.close();
@@ -191,16 +188,17 @@ test('only the matching subscription can read its delivery receipts',async()=>{
  assert.equal((await api(req(a,token2),env)).status,401);assert.deepEqual(Object.keys(first.receipts[0]).sort(),['at','inCurrentFilter','status','symbol']);
 });
 
-test('priority slots revisit stale core coins without taking the broad or protected slots',()=>{
- const list=[['BTCUSD'],['ETHUSD'],['SOLUSD'],...Array.from({length:12},(_,i)=>['TEST'+i+'USD'])],now=1800000000000;
- const rows=new Map([['BTCUSD',{checked_at:now-20*60000}],['ETHUSD',{checked_at:now-7*60000}],['SOLUSD',{checked_at:now-60000}]]);
- for(const slot of [0,1])assert.equal(priorityCoreMarket(list,rows,{slot,now,hasOpen:false}),null);
- assert.equal(priorityCoreMarket(list,rows,{slot:2,now,hasOpen:true}),null);
- assert.equal(priorityCoreMarket(list,rows,{slot:3,now,hasOpen:true})[0],'BTCUSD');
- rows.get('BTCUSD').checked_at=now;
- assert.equal(priorityCoreMarket(list,rows,{slot:2,now,hasOpen:false})[0],'ETHUSD');
- rows.get('ETHUSD').checked_at=now;
- assert.equal(priorityCoreMarket(list,rows,{slot:3,now,hasOpen:false}),null);
+test('30 markets at six per minute: every market is re-checked within 5 minutes; due setups use free slots first',()=>{
+ const list=Array.from({length:30},(_,i)=>['C'+String(i).padStart(2,'0')+'USD','kraken','x']),rows=new Map(),last=new Map();let worst=0;
+ for(let minute=0;minute<120;minute++){
+  const due=minute%7===0?['C13USD']:[];
+  const q=scanQueue(list,rows,due,minute*60000);assert.equal(q.length,6);
+  for(const [s] of q){if(minute>=10&&last.has(s))worst=Math.max(worst,minute-last.get(s));last.set(s,minute);rows.set(s,{checked_at:minute*60000});}
+ }
+ assert.ok(worst<=5,'worst gap '+worst+' minutes');assert.equal(last.size,30);
+ // With a free slot, a due market goes before other not-yet-overdue markets.
+ const few=list.slice(0,8),fresh=new Map(few.map(([s],i)=>[s,{checked_at:600000-i*1000}]));
+ assert.equal(scanQueue(few,fresh,['C00USD'],600000)[0][0],'C00USD');
 });
 
 test('a due setup gets the first minute after its close instead of waiting for the old four-minute slot',async()=>{
@@ -219,7 +217,7 @@ test('a due setup gets the first minute after its close instead of waiting for t
  await runCentral(env,options);
  await runCentral(env,options);
  const out=await centralStatus(DB,now);
- assert.equal(seen[0],'ETHUSD');assert.equal(out.signals.filter(x=>x.symbol==='ETHUSD').length,1);
+ assert.ok(seen.slice(0,6).includes('ETHUSD'));assert.equal(out.signals.filter(x=>x.symbol==='ETHUSD').length,1);
  assert.deepEqual(out.trades.map(r=>[r.symbol,r.paperRiskUsd]),[['ETHUSD',25]]);
  sql.close();
 });
@@ -233,7 +231,7 @@ test('scanner health: one paused push after 15 minutes without a good scan, one 
  state='ready';now+=60000;await scan();assert.equal(sends.length,2);assert.equal(sends[1].title,'GRACEX · Scanner back');assert.equal((await centralStatus(DB,now)).scannerDown,false);
  now+=60000;await scan();assert.equal(sends.length,2);
 });
-test('catalog keeps only the most liquid coins, no stablecoins, and major FX pairs',async()=>{
+test('catalog keeps only the 30 most liquid coins, no stablecoins, no forex',async()=>{
  const pairs={},ticks={};const tick=(v,p,range=0.05)=>({v:['0',String(v)],p:['0',String(p)],h:['0',String(p*(1+range))],l:['0',String(p*(1-range))]});
  for(let i=0;i<100;i++){const c='C'+String(i).padStart(3,'0');pairs[c+'USD']={status:'online',wsname:c+'/USD'};ticks[c+'USD']=tick(1000+i,1)}
  pairs.USDTUSD={status:'online',wsname:'USDT/USD'};ticks.USDTUSD=tick(1e12,1,0.001);
@@ -242,9 +240,8 @@ test('catalog keeps only the most liquid coins, no stablecoins, and major FX pai
  const fx=['EURUSD','GBPJPY','DKKHUF','CHFHUF','USDTRY','AUDNZD'].map(name=>({name,type:'Forex'}));
  const d=await discoverMarkets(async url=>url.includes('Ticker')?Response.json({error:[],result:ticks}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  const crypto=d.markets.filter(m=>m[1]==='kraken').map(m=>m[0]);
- assert.equal(crypto.length,72);assert.equal(crypto[0],'C099USD');assert.ok(!crypto.includes('C000USD'));
+ assert.equal(crypto.length,30);assert.equal(d.markets.length,30,'no forex');assert.equal(crypto[0],'C099USD');assert.ok(!crypto.includes('C000USD'));
  for(const s of ['USDTUSD','NEWPEGUSD','DEADUSD'])assert.ok(!crypto.includes(s),s);
- assert.deepEqual(d.markets.filter(m=>m[1]==='fx').map(m=>m[0]).sort(),['AUDNZD','EURUSD','GBPJPY']);
  const noTicker=await discoverMarkets(async url=>url.includes('Ticker')?new Response(null,{status:503}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  assert.equal(noTicker.cryptoOK,false,'keep the previous catalog when volume ranking is unavailable');
 });
@@ -303,4 +300,21 @@ test('demo trades only while no proven signal is active, labelled DEMO and never
   const out=await centralStatus(DB,now+60000);assert.deepEqual(out.scans.map(r=>r.symbol).sort(),['BTCUSD','ETHUSD']);
   assert.equal(out.trades.filter(t=>t.demo).length,0);assert.equal(out.trades.filter(t=>!t.demo).length,1);
   sql.close();}
+});
+
+test('robot universe: top 30 refreshed hourly, open-trade markets kept, forex dropped, and the catalog ticker serves quotes',async()=>{
+ const {sql,DB,env}=fixture();await init(DB);const now=Date.now();
+ await DB.prepare('INSERT INTO gx8_catalog VALUES(1,?,?,?)').bind(JSON.stringify([['EURUSD','fx','EURUSD'],['GBPUSD','fx','GBPUSD'],['BTCUSD','kraken','XBTUSD']]),now-60000,'ready').run();
+ await DB.prepare('INSERT INTO gx8_trades VALUES(?,?,?,?,?)').bind('t1','EURUSD','OPEN',now,'{}').run();
+ const pairs={},ticks={};for(let i=0;i<40;i++){const c='C'+String(i).padStart(2,'0');pairs[c+'USD']={status:'online',wsname:c+'/USD'};ticks[c+'USD']={a:['1.01'],b:['1'],c:['1.005'],v:['0',String(1000+i)],p:['0','5'],h:['0','6'],l:['0','4']}}
+ const urls=[];const fetcher=async u=>{urls.push(String(u));return String(u).includes('Ticker')?Response.json({error:[],result:ticks}):Response.json({error:[],result:pairs})};
+ const seen=[];await runCentral(env,{proof,now,fetcher,analyze:async m=>{seen.push(m);return {state:'feed_error',detail:'x'}}});
+ const cat=JSON.parse((await DB.prepare('SELECT markets FROM gx8_catalog WHERE id=1').first()).markets);
+ assert.equal(cat.length,31);assert.ok(cat.some(m=>m[0]==='EURUSD'),'open trade kept');assert.ok(!cat.some(m=>m[0]==='GBPUSD'),'forex dropped');assert.equal(cat.filter(m=>m[1]==='kraken').length,30);
+ assert.equal(urls.filter(u=>u.includes('biquote')).length,0);
+ const before=urls.length;const q=await marketQuote(['C39USD','kraken','C39USD'],fetcher,now+1000);
+ assert.equal(q.bid,1);assert.equal(urls.length,before,'quote came from the catalog ticker');
+ await runCentral(env,{proof,now:now+120000,fetcher,analyze:async()=>({state:'feed_error',detail:'x'})});
+ assert.equal(urls.length,before,'catalog not refetched within the hour');
+ sql.close();
 });

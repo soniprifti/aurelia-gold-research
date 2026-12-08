@@ -189,6 +189,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Faster robot: it now watches the top 30 coins by 24-hour volume (refreshed hourly, plus any coin with an open trade; no forex, no stablecoins) and checks up to 6 coins per minute, so every coin is re-checked about every 5 minutes instead of every 1–2 hours.</li>'
  +'<li>Trading cost is back: backtests and every robot paper result subtract a 0.2% round trip. With cost, 21 of 360 market/timeframe combinations are proven (86 without cost). The robot opens paper trades only on markets proven with cost.</li>'
  +'<li>Demo mode: when no proven market has a live signal, the robot may open DEMO trades on scanner signals that are not proven. They are labelled DEMO in alerts, the journal and the chart, and never count in results, learning or proof.</li>'
  +'<li>Every GraceX-vs-reference settings comparison is now counted as a trial in the proof\'s trial ledger (360 trials).</li>'

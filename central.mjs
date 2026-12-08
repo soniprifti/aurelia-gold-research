@@ -1,7 +1,7 @@
 import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from './signal-flow.mjs';
 import {GRACEX,spreadTooWide,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,paperCooldownUntil,managePaperTrade,quoteMidpoint,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
 import {learnFromTrade,applyLearning} from './learning.mjs';
-import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-feed.mjs';
+import {defaultMarkets,marketBars,marketQuote,discoverMarkets,CRYPTO_LIMIT} from './cloud-feed.mjs';
 import {deliver,validSubscription} from './webpush.mjs';
 import {trendWave} from './install-source/scanners/trendwave.js';
 import {detectChartPattern} from './install-source/scanners/patterns.js';
@@ -71,6 +71,8 @@ export async function enroll(db,sub,token,filter='*',now=Date.now(),headsUp=fals
 }
 export async function subscriber(db,sub,token){if(!validSubscription(sub)||! /^[A-Za-z0-9_-]{43}$/.test(token))return null;return first(db,'SELECT s.*,COALESCE(p.heads_up,0) AS heads_up FROM gx8_subs s LEFT JOIN gx9_alert_prefs p ON p.id=s.id AND p.token_hash=s.token_hash WHERE s.id=? AND s.token_hash=?',await hash(sub.endpoint),await hash(token))}
 export async function remove(db,sub,token){const r=await subscriber(db,sub,token);if(!r)throw Error('not_registered');await db.batch([db.prepare('DELETE FROM gx8_subs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash),db.prepare('DELETE FROM gx9_alert_prefs WHERE id=? AND token_hash=?').bind(r.id,r.token_hash)]);return {ok:true}}
+// One GraceX read per timeframe (1m-4h), each against its higher timeframe. Shared by the robot and consensus-lab.mjs.
+export const timeframeRows=(map,fresh=()=>true)=>SCAN_INTERVALS.map(i=>{const s=GRACEX.inspect(map.get(i),map.get(HIGHER_INTERVAL[i]),GRACEX.modelFor(i),i,HIGHER_INTERVAL[i]);return {interval:i,status:s&&fresh(map.get(i),i)?'ready':'insufficient',setup:s,watchSide:s?.watchSide||'none',signalSide:s?.signalSide||'none',biasSide:s?.bias==='bullish'?'long':s?.bias==='bearish'?'short':'none',qualityPassed:s?.quality?.passed===true}});
 export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
  const intervals=[...SCAN_INTERVALS,'1d'];const fetched=await Promise.allSettled(intervals.map(i=>marketBars(m,i,fetcher,now)));
  // A 1m feed gap must not block the 5m-1d analysis; combineTimeframes treats 1m as optional.
@@ -79,10 +81,10 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
  const map=new Map(intervals.map((i,j)=>[i,fetched[j].status==='fulfilled'?fetched[j].value:[]]));
  const fresh=(a,i)=>a.length>=40&&now-(a.at(-1).time+INTERVAL_MS[i])>=0&&now-(a.at(-1).time+INTERVAL_MS[i])<=INTERVAL_MS[i]+120000;
  if(intervals.some(i=>!optional.has(i)&&!fresh(map.get(i),i)))return {state:'stale_or_insufficient',detail:'Closed candle coverage incomplete'};
- let quote;try{quote=await marketQuote(m,fetcher)}catch(e){return {state:'feed_error',detail:'quote: '+(e.code||'unexpected')}}
+ let quote;try{quote=await marketQuote(m,fetcher,now)}catch(e){return {state:'feed_error',detail:'quote: '+(e.code||'unexpected')}}
  if(!GRACEX.quoteIsFresh(quote))return {state:'stale_or_closed',detail:'Quote not current'};
  try{
-  const rows=SCAN_INTERVALS.map(i=>{const s=GRACEX.inspect(map.get(i),map.get(HIGHER_INTERVAL[i]),GRACEX.modelFor(i),i,HIGHER_INTERVAL[i]);return {interval:i,status:s&&fresh(map.get(i),i)?'ready':'insufficient',setup:s,watchSide:s?.watchSide||'none',signalSide:s?.signalSide||'none',biasSide:s?.bias==='bullish'?'long':s?.bias==='bearish'?'short':'none',qualityPassed:s?.quality?.passed===true}});
+  const rows=timeframeRows(map,fresh);
   const selected=rows.find(r=>r.interval===interval)?.setup;if(!selected)return {state:'insufficient_history',detail:'Strategy warmup'};
   const analysis={...selected,bars:map.get(interval)};
   const consensus=GRACEX.combineTimeframes(rows,{mode,selectedInterval:interval,analysis,quoteFresh:true});
@@ -119,11 +121,14 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   return {state:'ready',detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,demo,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
+// Robot universe: top CRYPTO_LIMIT crypto by 24h USD volume, refreshed hourly, plus any market with an open paper trade.
 async function getCatalog(db,now,fetcher){
  const old=await first(db,'SELECT * FROM gx8_catalog WHERE id=1');let markets=parse(old?.markets,defaultMarkets);
- if(!old||now-old.checked_at>=3600000){let discovered;try{discovered=await discoverMarkets(fetcher)}catch{discovered={markets:[],cryptoOK:false,fxOK:false}}
- const open=new Set((await all(db,"SELECT symbol FROM gx8_trades WHERE status='OPEN'")).map(r=>r.symbol));const by=new Map();for(const m of markets){if(open.has(m[0])||m[1]==='kraken'&&!discovered.cryptoOK||m[1]==='fx'&&!discovered.fxOK)by.set(m[0],m)}for(const m of discovered.markets)by.set(m[0],m);
- if(by.size)markets=[...by.values()];await run(db,'INSERT INTO gx8_catalog VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET markets=excluded.markets,checked_at=excluded.checked_at,state=excluded.state',JSON.stringify(markets),now,discovered.cryptoOK&&discovered.fxOK?'ready':'partial_or_fallback');}
+ if(!old||now-old.checked_at>=3600000||!String(old.state).startsWith('top')){let discovered;try{discovered=await discoverMarkets(fetcher,now)}catch{discovered={markets:[],cryptoOK:false}}
+ const open=new Set((await all(db,"SELECT symbol FROM gx8_trades WHERE status='OPEN'")).map(r=>r.symbol));const by=new Map();
+ const fallback=discovered.cryptoOK?[]:markets.filter(m=>m[1]==='kraken').slice(0,CRYPTO_LIMIT);
+ for(const m of markets)if(open.has(m[0]))by.set(m[0],m);for(const m of [...fallback,...discovered.markets])by.set(m[0],m);
+ if(by.size)markets=[...by.values()];await run(db,'INSERT INTO gx8_catalog VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET markets=excluded.markets,checked_at=excluded.checked_at,state=excluded.state',JSON.stringify(markets),now,discovered.cryptoOK?'top':'top_fallback');}
  return markets;
 }
 async function fanout(db,env,signal,send){
@@ -155,48 +160,42 @@ export function oldestMarket(markets,scanned,{only=null,skip=null}={}){
  }
  return chosen;
 }
-const CORE_MARKETS=new Set(['BTCUSD','ETHUSD','SOLUSD']);
-export function priorityCoreMarket(markets,scanned,{slot,now,hasOpen}){
- if(markets.length<12||!(slot===3||slot===2&&!hasOpen))return null;
- const due=new Set([...CORE_MARKETS].filter(symbol=>now-(scanned.get(symbol)?.checked_at||0)>=300000));
- return due.size?oldestMarket(markets,scanned,{only:due})??null:null;
+// Each cron run scans up to SCAN_PER_RUN markets: first any market unchecked for 5+ minutes, then due
+// follow-ups, then the longest-unchecked. 30 markets at 6 per minute re-checks each one every 5 minutes.
+export const SCAN_PER_RUN=6,MAX_SUBREQUESTS=45,MARKET_SUBREQUESTS=7,PUSH_RESERVE=2,RECHECK_MS=5*60000;
+export function scanQueue(markets,scanned,due=[],now=Date.now(),size=SCAN_PER_RUN){
+ const age=m=>now-(scanned.get(m[0])?.checked_at||0),oldest=[...markets].sort((a,b)=>age(b)-age(a)||a[0].localeCompare(b[0]));
+ const dueSet=new Set(due),out=new Map(),add=m=>{if(out.size<size&&!out.has(m[0]))out.set(m[0],m);};
+ for(const m of oldest)if(age(m)>=RECHECK_MS)add(m);
+ for(const m of markets)if(dueSet.has(m[0]))add(m);
+ for(const m of oldest)add(m);
+ return [...out.values()];
 }
 export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyze=analyzeMarketSet,catalog=getCatalog,proof=PROOF}={}){
- const started=performance.now();
+ // Every outbound request (feeds and push) is counted against MAX_SUBREQUESTS.
+ let used=0;const base=fetcher||((u,o)=>fetch(u,o)),counted=(u,o)=>used>=MAX_SUBREQUESTS-PUSH_RESERVE?Promise.reject(new TypeError('subrequest_budget')):(used++,base(u,o)),push=(...a)=>{used++;return send(...a)};
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
  try{
-  const markets=await catalog(db,now,fetcher);if(!markets.length)return;
+  const markets=await catalog(db,now,counted);if(!markets.length)return;
   const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans')).map(r=>[r.symbol,r]));
-  const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");const openSymbols=new Set(opened.map(r=>r.symbol));
-  // A due setup has one candle to confirm. Check the queue every minute,
-  // retaining alternating management slots while a paper position is open.
-  const slot=Math.floor(now/60000)%4;
-  const bySymbol=new Map(markets.map(row=>[row[0],row]));
-  const followups=slot%2===1||!openSymbols.size?await all(db,`WITH q AS (
+  const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");
+  // A due setup has one candle to confirm, so it goes first.
+  const followups=await all(db,`WITH q AS (
    SELECT symbol,expires_at AS due_at,0 AS stage FROM gx9_watches WHERE expires_at<=? AND expires_at>?
    UNION ALL
    SELECT symbol,due_at,1 AS stage FROM gx11_followups WHERE due_at<=? AND due_at>?
   ) SELECT q.symbol,q.due_at FROM q LEFT JOIN gx8_scans s ON s.symbol=q.symbol
    WHERE s.checked_at IS NULL OR s.checked_at<q.due_at OR (s.state!='ready' AND s.checked_at<?)
    ORDER BY q.due_at,q.stage,q.symbol LIMIT 24`,
-   now,now-INTERVAL_MS[interval],now,now-INTERVAL_MS[interval],now-90000):[];
-  const follow=followups.find(row=>bySymbol.has(row.symbol));
-  const priority=priorityCoreMarket(markets,scanned,{slot,now,hasOpen:openSymbols.size>0});
-  const m=follow?bySymbol.get(follow.symbol):(slot%2===0&&openSymbols.size&&oldestMarket(markets,scanned,{only:openSymbols}))||priority||oldestMarket(markets,scanned);
-  const quiet=await scanOne(m);
-  // Disabled by default. Compare first on an isolated Worker before operating at two checks.
-  // Never starve a tracked paper position/watch or start more work after a slow/failed first scan.
-  if(env.GRACEX_SCAN_PILOT==='2'&&slot!==1&&!follow&&!opened.length&&quiet&&performance.now()-started<12000){
-   const next=oldestMarket(markets,scanned,{skip:m[0]});
-   // Keep both passes serialized even if the second triggers the maximum fanout.
-   if(next){
-    const kept=await run(db,'UPDATE gx8_lock SET until_at=? WHERE id=1 AND lease=?',now+120000,lease);
-    if(kept.meta?.changes===1)await scanOne(next);
-   }
+   now,now-INTERVAL_MS[interval],now,now-INTERVAL_MS[interval],now-90000);
+  for(const m of scanQueue(markets,scanned,followups.map(r=>r.symbol),now)){
+   // Stay under the subrequest budget: never start a market that could cross it.
+   if(used+MARKET_SUBREQUESTS+PUSH_RESERVE>MAX_SUBREQUESTS)break;
+   await scanOne(m);
   }
   async function scanOne(m){
   const symbol=m[0],prior=scanned.get(symbol);
-  let result;try{result=await analyze(m,{fetcher,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
+  let result;try{result=await analyze(m,{fetcher:counted,now})}catch{result={state:'analysis_error',detail:'unhandled_stage'}};
   const saveScan=()=>run(db,`INSERT INTO gx8_scans VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET checked_at=excluded.checked_at,bar_time=COALESCE(excluded.bar_time,gx8_scans.bar_time),state=excluded.state,detail=excluded.detail,side=excluded.side`,symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none')
    // History for Phase 0 research; gx8_scans keeps only the latest row per market. 7-day window keeps D1 small.
    .then(()=>run(db,'INSERT OR IGNORE INTO gx12_scan_log VALUES(?,?,?,?,?,?)',symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none'))
@@ -248,7 +247,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
     const signal={id,symbol,side:result.side,barTime:result.barTime,createdAt:now,expiresAt:Math.max(now,result.barTime+2*INTERVAL_MS[interval]),entered:!!mayEnter,plan:result.plan||null,...result.confirmation};
     const statements=[db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal))];
     if(mayEnter){const t={...result.plan,id,symbol,interval,side:result.side,signalAt:result.barTime,openedAt:new Date(now).toISOString(),lastManagedBar:result.barTime,status:'OPEN',automatic:true,...(isDemo?{demo:true}:{}),initialStop:result.plan.stop,initialRisk:result.plan.risk,riskPercentAtEntry:0.5,paperRiskUsd:25,stopStage:'INITIAL',bestPrice:result.plan.entry};statements.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)))}
-    const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,send);
+    const changes=await db.batch(statements);if(changes[0]?.meta?.changes===1)await fanout(db,env,signal,push);
    }
   }
   // Optional paper-research alerts only. No automatic positions or production activation.
@@ -260,7 +259,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
     const id=`gx8-wave-${symbol}-${interval}-${result.barTime}-${wave.side}`;
     const signal={id,symbol,side:wave.side,barTime:result.barTime,createdAt:now,expiresAt:result.barTime+2*INTERVAL_MS[interval],entered:false,strategy:'TrendWave',plan:{entry:w.entry,stop:w.stop,target:w.tp2,tp1:w.tp1,tp2:w.tp2,risk},reason:wave.reason,candles,trendWave:wave,checks:[]};
     const claim=await run(db,'INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)',id,symbol,now,JSON.stringify(signal));
-    if(claim.meta?.changes===1)await fanout(db,env,signal,send);
+    if(claim.meta?.changes===1)await fanout(db,env,signal,push);
    }
   }
   // Same closed candle may be scanned more than once as price nears the trigger.
@@ -270,7 +269,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    const id=`gx9-watch-${symbol}-${watch.barTime}-${watch.side}`;
    const message={...watch,id,symbol,interval,stage:'watch',createdAt:now,candles,checks:result.watchChecks};
    const claim=await run(db,'INSERT OR IGNORE INTO gx9_watches VALUES(?,?,?,?)',id,symbol,watch.expiresAt,JSON.stringify(message));
-   if(claim.meta?.changes===1)await fanout(db,env,message,send);
+   if(claim.meta?.changes===1)await fanout(db,env,message,push);
   }
   await run(db,'DELETE FROM gx9_watches WHERE expires_at<?',now-86400000);
   const nextClose=result.barTime+2*INTERVAL_MS[interval];
@@ -282,7 +281,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   await saveScan();
   return !signalSide&&!watch;
   }
- }finally{try{await scannerHealth(db,env,now,send)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
+ }finally{try{await scannerHealth(db,env,now,push)}catch{}await run(db,'UPDATE gx8_lock SET until_at=0 WHERE id=1 AND lease=?',lease)}
 }
 export const SCANNER_DOWN_MS=15*60000;
 const utc=t=>new Date(t).toISOString().slice(11,16)+' UTC';
@@ -329,7 +328,7 @@ export async function centralStatus(db,now=Date.now()){
  const confirmedIds=new Set(signals.map(r=>r.id));
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
- return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'One market per minute. Due setups can be checked as soon as their candle closes; open positions keep protected slots. BTC, ETH and SOL also get priority rechecks.'};
+ return {preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 5 minutes. Due setups go first.'};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;

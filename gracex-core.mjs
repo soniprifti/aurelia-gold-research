@@ -796,7 +796,8 @@ export function unifiedAutoPaperSide(candidateSide, consensusSide) {
   return ["long", "short"].includes(candidateSide) && candidateSide === consensusSide ? candidateSide : "none";
 }
 
-export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval = "5m", analysis, quoteFresh = true } = {}) {
+// requireHigher=false is the "plain 4/5" research variant: no mandatory 1h and 4h confirmation.
+export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval = "5m", analysis, quoteFresh = true, requireHigher = true } = {}) {
   const waiting = (reason, aligned = 0, total = SCAN_INTERVALS.length) => ({ side: "none", aligned, total, reason });
   if (!quoteFresh) return waiting("Quote is stale or the market is closed.");
   if (!Array.isArray(rows)) return waiting("Waiting for timeframe checks.");
@@ -810,9 +811,9 @@ export function combineTimeframeSignals(rows, { mode = "trend", selectedInterval
     ? `Waiting for a fresh EMA crossover on ${selectedInterval}.` : `No aligned Trend watch on ${selectedInterval}.`);
   const confirms = row => strict ? row?.qualityPassed === true && row.biasSide === side : row?.watchSide === side;
   const total = ready.length, aligned = ready.filter(interval => confirms(byInterval.get(interval))).length;
-  for (const interval of ["1h", "4h"]) if (!confirms(byInterval.get(interval))) return waiting(`${interval} must confirm the selected direction.`, aligned, total);
+  if (requireHigher) for (const interval of ["1h", "4h"]) if (!confirms(byInterval.get(interval))) return waiting(`${interval} must confirm the selected direction.`, aligned, total);
   if (aligned < total - 1) return waiting(`${aligned}/${total} intervals align; at least ${total - 1}/${total} are required.`, aligned, total);
-  return { side, aligned, total, reason: `${aligned}/${total} interval checks align, including 1h and 4h confirmation.` };
+  return { side, aligned, total, reason: `${aligned}/${total} interval checks align` + (requireHigher ? ", including 1h and 4h confirmation." : ".") };
 }
 
 export function canAutoPaperEnter({ enabled, direction, signalSide, barTime, quote, quoteFresh: suppliedFresh, alreadyRecorded = false, openPositions = 0, dailyLossPaused = false, cooldownUntil = 0 }) {
