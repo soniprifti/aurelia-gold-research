@@ -2,12 +2,15 @@ export const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000, "15m": 9
 export const HIGHER_INTERVAL = Object.freeze({ "1m": "5m", "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d" });
 export const SCAN_INTERVALS = Object.freeze(["1m", "5m", "15m", "1h", "4h"]);
 export const MAX_OPEN_AUTO_PAPER = 1;
+// GraceX intelligence per timeframe, from the user's trading reference (pages 2-4): EMA fast/mid/slow
+// (fast x mid is the trigger, slow is the structure filter), RSI and MACD lengths, breakout volume,
+// and a stop inside the reference ATR range. ADX/DMI 14 and 20-bar volume apply on every timeframe.
 export const TIMEFRAME_PROFILES = Object.freeze({
-  "1m": Object.freeze({ fast: 5, slow: 21, stopAtrMultiple: 0.9, rewardRisk: 2, timeBarrierBars: 18 }),
-  "5m": Object.freeze({ fast: 8, slow: 34, stopAtrMultiple: 1.15, rewardRisk: 2, timeBarrierBars: 24 }),
-  "15m": Object.freeze({ fast: 8, slow: 34, stopAtrMultiple: 1.5, rewardRisk: 2, timeBarrierBars: 32 }),
-  "1h": Object.freeze({ fast: 13, slow: 34, stopAtrMultiple: 1.8, rewardRisk: 2.25, timeBarrierBars: 36 }),
-  "4h": Object.freeze({ fast: 21, slow: 55, stopAtrMultiple: 2.2, rewardRisk: 2.5, timeBarrierBars: 40 }),
+  "1m": Object.freeze({ fast: 9, slow: 21, trend: 50, rsiLength: 7, macd: [6, 13, 5], stopAtrMultiple: 1.5, rewardRisk: 2, timeBarrierBars: 18 }),
+  "5m": Object.freeze({ fast: 9, slow: 21, trend: 50, rsiLength: 9, macd: [8, 17, 5], stopAtrMultiple: 1.6, rewardRisk: 2, timeBarrierBars: 24 }),
+  "15m": Object.freeze({ fast: 9, slow: 21, trend: 50, rsiLength: 14, macd: [12, 26, 9], stopAtrMultiple: 1.75, rewardRisk: 2, timeBarrierBars: 32 }),
+  "1h": Object.freeze({ fast: 20, slow: 50, trend: 200, rsiLength: 14, macd: [12, 26, 9], stopAtrMultiple: 2, rewardRisk: 2.25, timeBarrierBars: 36 }),
+  "4h": Object.freeze({ fast: 20, slow: 50, trend: 200, rsiLength: 14, macd: [12, 26, 9], stopAtrMultiple: 2, rewardRisk: 2.5, timeBarrierBars: 40 }),
 });
 const FAST_PERIODS = [5, 8, 13];
 const SLOW_PERIODS = [21, 34, 55];
@@ -20,7 +23,7 @@ const TRAIL_ATR_MULTIPLE = 1.5;
 
 export const DEFAULT_MODEL = Object.freeze({
   fast: 8, slow: 34, stopAtrMultiple: 1.5, rewardRisk: 2,
-  useMacd: true, useRsi: false, useHigherTimeframe: true, useBollinger: false, useVwap: false,
+  useMacd: true, useRsi: true, useHigherTimeframe: true, useBollinger: false, useVwap: true,
 });
 
 export function advanceTrailingStop(position, favorablePrice, roundTripCostPct = ROUND_TRIP_COST_PCT) {
@@ -170,11 +173,39 @@ function volumeWeightedAverage(bars) {
   return output;
 }
 
-function featuresFor(bars, higher, interval, higherInterval, fast, slow) {
-  const close = bars.map(row => row.close);
-  const macdFast = ema(close, 12), macdSlow = ema(close, 26);
+// Wilder ADX/DMI: trend strength and which side is pushing.
+function directional(bars, length = 14) {
+  const adx = Array(bars.length).fill(Number.NaN), plus = [...adx], minus = [...adx];
+  let tr = 0, up = 0, down = 0, dx = 0;
+  for (let i = 1; i < bars.length; i++) {
+    const h = bars[i].high - bars[i - 1].high, l = bars[i - 1].low - bars[i].low;
+    const range = Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - bars[i - 1].close), Math.abs(bars[i].low - bars[i - 1].close));
+    const pdm = h > l && h > 0 ? h : 0, mdm = l > h && l > 0 ? l : 0;
+    if (i <= length) { tr += range; up += pdm; down += mdm; if (i < length) continue; }
+    else { tr = tr - tr / length + range; up = up - up / length + pdm; down = down - down / length + mdm; }
+    plus[i] = tr ? 100 * up / tr : 0; minus[i] = tr ? 100 * down / tr : 0;
+    const d = plus[i] + minus[i] ? 100 * Math.abs(plus[i] - minus[i]) / (plus[i] + minus[i]) : 0;
+    dx = i === length ? d : (dx * (length - 1) + d) / length;
+    if (i >= 2 * length) adx[i] = dx;
+  }
+  return { adx, plus, minus };
+}
+
+// Completed-bar volume ÷ average of the previous 20 bars (NaN without real volume).
+function relativeVolume(bars, length = 20) {
+  return bars.map((bar, i) => {
+    if (i < length) return Number.NaN;
+    const prior = bars.slice(i - length, i).map(row => Number(row.volume));
+    if (!prior.every(v => Number.isFinite(v) && v > 0) || !(Number(bar.volume) > 0)) return Number.NaN;
+    return Number(bar.volume) / (prior.reduce((a, b) => a + b, 0) / length);
+  });
+}
+
+function featuresFor(bars, higher, interval, higherInterval, fast, slow, model = {}) {
+  const close = bars.map(row => row.close), [mf, ms, mg] = Array.isArray(model.macd) ? model.macd : [12, 26, 9];
+  const macdFast = ema(close, mf), macdSlow = ema(close, ms);
   const macdLine = macdFast.map((value, i) => value - macdSlow[i]);
-  const macdSignal = ema(macdLine, 9), bollinger = bands(close);
+  const macdSignal = ema(macdLine, mg), bollinger = bands(close);
   const higherEma = ema(higher.map(row => row.close), 8), higherIndex = Array(bars.length).fill(-1);
   const baseStep = INTERVAL_MS[interval];
   let cursor = 0;
@@ -186,7 +217,8 @@ function featuresFor(bars, higher, interval, higherInterval, fast, slow) {
   return {
     bars, close, fast: ema(close, fast), slow: ema(close, slow), atr: atr(bars), higherEma, higherIndex,
     macdHistogram: macdLine.map((value, i) => value - macdSignal[i]),
-    rsi: rsi(close), bollinger, vwap: volumeWeightedAverage(bars),
+    rsi: rsi(close, model.rsiLength || 14), bollinger, vwap: volumeWeightedAverage(bars),
+    trend: Number.isInteger(model.trend) ? ema(close, model.trend) : null, dmi: directional(bars), rvol: relativeVolume(bars),
   };
 }
 
@@ -257,21 +289,29 @@ function trendConfirmationAt(bars, features, index, model) {
     : currentClose <= band.middle[index] && currentClose >= band.lower[index] ? "bearish" : "extended";
   const vwapValue = features.vwap[index];
   const vwapDirection = !Number.isFinite(vwapValue) ? "unavailable" : currentClose > vwapValue ? "bullish" : currentClose < vwapValue ? "bearish" : "neutral";
-  const aligned = [
-    model.useMacd && macdDirection === bias,
-    model.useRsi && rsiDirection === bias,
-    model.useHigherTimeframe && higherDirection === bias,
-    model.useBollinger && bollingerDirection === bias,
-    model.useVwap && vwapDirection === bias,
-  ].filter(Boolean).length;
-  const selected = [model.useMacd, model.useRsi, model.useHigherTimeframe, model.useBollinger, model.useVwap].filter(Boolean).length;
+  // Reference checks: structure (price and mid EMA on the slow EMA's side), ADX 20+ with DMI on the
+  // same side, and the bar's volume at or above its 20-bar average closing the same way.
+  const trendLine = features.trend?.[index], slowLine = features.slow[index];
+  const structureDirection = !Number.isFinite(trendLine) ? "unavailable" : currentClose > trendLine && slowLine > trendLine ? "bullish" : currentClose < trendLine && slowLine < trendLine ? "bearish" : "neutral";
+  const adxValue = features.dmi?.adx[index], plusDi = features.dmi?.plus[index], minusDi = features.dmi?.minus[index];
+  const adxDirection = !Number.isFinite(adxValue) ? "unavailable" : adxValue < 20 ? "weak" : plusDi > minusDi ? "bullish" : minusDi > plusDi ? "bearish" : "neutral";
+  const rvolValue = features.rvol?.[index], bar = bars[index];
+  const volumeDirection = !Number.isFinite(rvolValue) ? "unavailable" : rvolValue < 1 ? "quiet" : bar.close > bar.open ? "bullish" : bar.close < bar.open ? "bearish" : "neutral";
+  const usable = direction => direction !== "unavailable";
+  const checks = [
+    [model.useMacd, macdDirection], [model.useRsi, rsiDirection], [model.useHigherTimeframe, higherDirection],
+    [model.useBollinger, bollingerDirection], [model.useVwap && usable(vwapDirection), vwapDirection],
+    [usable(structureDirection), structureDirection], [usable(adxDirection), adxDirection], [usable(volumeDirection), volumeDirection],
+  ].filter(([on]) => on);
+  const aligned = checks.filter(([, direction]) => direction === bias).length;
+  const selected = checks.length;
   const minimum = trendConfirmationMinimum(selected);
   const quality = marketQualityAt(bars, features, index);
   const higherAligned = higherDirection === bias;
   const side = bias !== "neutral" && aligned >= minimum && higherAligned && quality.passed
     ? bias === "bullish" ? "long" : "short" : "none";
   const filterReason = !quality.passed ? quality.reason : !higherAligned ? "higher-timeframe direction does not align" : "";
-  return { side, bias, aligned, selected, minimum, higherDirection, macdDirection, rsiDirection, bollingerDirection, vwapDirection, quality, filterReason };
+  return { side, bias, aligned, selected, minimum, higherDirection, macdDirection, rsiDirection, bollingerDirection, vwapDirection, structureDirection, adxDirection, volumeDirection, quality, filterReason };
 }
 
 export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, interval = "15m", higherInterval) {
@@ -279,7 +319,7 @@ export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, 
   const higherTimeframe = higherInterval || HIGHER_INTERVAL[interval];
   const bars = normalizeBars(baseRows, interval), higher = normalizeBars(higherRows, higherTimeframe);
   if (bars.length < 40 || higher.length < 20) return null;
-  const features = featuresFor(bars, higher, interval, higherTimeframe, selected.fast, selected.slow);
+  const features = featuresFor(bars, higher, interval, higherTimeframe, selected.fast, selected.slow, selected);
   const index = bars.length - 1, h = features.higherIndex[index];
   if (!Number.isFinite(features.atr[index])) return null;
   const longCross = features.fast[index - 1] <= features.slow[index - 1] && features.fast[index] > features.slow[index];
@@ -299,6 +339,9 @@ export function inspectLatestSetup(baseRows, higherRows, model = DEFAULT_MODEL, 
       higher: `Higher-timeframe ${higherDirection}`,
       bollinger: `Bollinger ${trend.bollingerDirection}`,
       vwap: Number.isFinite(features.vwap[index]) ? `VWAP ${trend.vwapDirection} · ${features.vwap[index].toPrecision(6)}` : "VWAP volume unavailable",
+      structure: selected.trend ? `EMA ${selected.trend} structure ${trend.structureDirection}` : "Structure unavailable",
+      adx: Number.isFinite(features.dmi.adx[index]) ? `ADX ${features.dmi.adx[index].toFixed(1)} · ${trend.adxDirection}` : "ADX warming up",
+      volume: Number.isFinite(features.rvol[index]) ? `Volume ${features.rvol[index].toFixed(2)}× · ${trend.volumeDirection}` : "Volume unavailable",
     },
     confluence: { aligned: trend.aligned, selected: trend.selected, minimum: trend.minimum, allAligned: trend.aligned === trend.selected },
     filterReason: trend.filterReason,
@@ -328,7 +371,7 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
   const cooldownValue = Number(options.cooldownBars);
   const cooldownBars = Number.isFinite(cooldownValue) ? Math.max(0, Math.min(100, Math.floor(cooldownValue))) : 3;
   let cooldownUntil = Number.isFinite(Number(options.cooldownUntil)) ? Math.max(0, Number(options.cooldownUntil)) : 0;
-  const features = featuresFor(bars, higher, interval, higherInterval, model.fast, model.slow);
+  const features = featuresFor(bars, higher, interval, higherInterval, model.fast, model.slow, model);
   const seeded = Array.isArray(options.initialPositions) ? options.initialPositions : [];
   const open = seeded.filter(row => ["long", "short"].includes(row?.side)
     && [row.entry, row.stop, row.target, row.risk, row.openedAt, row.signalAt].every(value => Number.isFinite(Number(value)))
@@ -362,9 +405,9 @@ export function replayPaperSignals(baseRows, higherRows, options = {}) {
     if (mode === "strict") return signalAt(features, index, model);
     const trend = trendConfirmationAt(bars, features, index, model);
     if (trend.side === "none" || index < 1) return null;
-    const current = bars[index], previous = bars[index - 1];
-    return trend.side === "long" && current.close > previous.high
-      || trend.side === "short" && current.close < previous.low ? trend.side : null;
+    const current = bars[index], previous = bars[index - 1], buffer = 0.1 * (features.atr[index] || 0);
+    return trend.side === "long" && current.close > previous.high + buffer
+      || trend.side === "short" && current.close < previous.low - buffer ? trend.side : null;
   };
   const closeTrade = (trade, price, reason, bar) => {
     const direction = trade.side === "long" ? 1 : -1;
@@ -600,7 +643,7 @@ export function learnStrategy(baseRows, higherRows, options = {}) {
   const cache = new Map();
   const features = model => {
     const key = `${model.fast}:${model.slow}`;
-    if (!cache.has(key)) cache.set(key, featuresFor(bars, higher, interval, higherInterval, model.fast, model.slow));
+    if (!cache.has(key)) cache.set(key, featuresFor(bars, higher, interval, higherInterval, model.fast, model.slow, model));
     return cache.get(key);
   };
   const evaluate = (model, window) => metrics(simulate(bars, features(model), model, ...window));
@@ -726,7 +769,8 @@ export function liveCandleBars(closedRows, rawRows, quote, interval, now = Date.
 }
 
 // A stop inside the bid/ask spread is hit on entry (live: DKKHUF spread was ~15x the stop distance).
-export function spreadTooWide(quote, risk, maxFraction = 0.25) {
+// Reference page 4: round-trip spread at most 20% of the planned risk, else skip the entry.
+export function spreadTooWide(quote, risk, maxFraction = 0.2) {
   const bid = Number(quote?.bid), ask = Number(quote?.ask), r = Number(risk);
   if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || !(r > 0)) return false;
   return ask - bid > maxFraction * r;
@@ -743,8 +787,9 @@ export function autoPaperSignalSide(analysis, mode = "strict") {
   if (mode !== "trend") return ["long", "short"].includes(analysis.signalSide) ? analysis.signalSide : "none";
   const side = analysis.watchSide, bars = analysis.bars || [];
   if (!["long", "short"].includes(side) || bars.length < 2) return "none";
-  const current = bars.at(-1), previous = bars.at(-2);
-  return side === "long" && current.close > previous.high || side === "short" && current.close < previous.low ? side : "none";
+  // Candle confirmation (reference page 3): the close clears the prior bar by at least 0.1 ATR.
+  const current = bars.at(-1), previous = bars.at(-2), buffer = 0.1 * (Number(analysis.atr) || 0);
+  return side === "long" && current.close > previous.high + buffer || side === "short" && current.close < previous.low - buffer ? side : "none";
 }
 
 export function unifiedAutoPaperSide(candidateSide, consensusSide) {
@@ -1004,7 +1049,7 @@ export function reconcileBackgroundPaperTrades(trades, events) {
 export function indicatorSeries(rows, interval, model = timeframeModel(interval)) {
   const bars = normalizeBars(rows, interval);
   if (!bars.length) return [];
-  const features = featuresFor(bars, [], interval, higherTimeframeFor(interval), model.fast, model.slow);
+  const features = featuresFor(bars, [], interval, higherTimeframeFor(interval), model.fast, model.slow, model);
   return bars.map((bar, index) => ({
     time: Math.floor(bar.time / 1000), close: bar.close,
     emaFast: features.fast[index], emaSlow: features.slow[index],
