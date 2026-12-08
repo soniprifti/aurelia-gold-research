@@ -5,6 +5,28 @@ import {defaultMarkets,marketBars,marketQuote,discoverMarkets} from './cloud-fee
 import {deliver,validSubscription} from './webpush.mjs';
 import {trendWave} from './install-source/scanners/trendwave.js';
 import {detectChartPattern} from './install-source/scanners/patterns.js';
+import {STRATEGIES,context} from './install-source/scanners/strategies.js';
+import {PROOF} from './install-source/scanners/scanner-proof.js';
+import {preset} from './install-source/scanners/presets.js';
+const SCANNER_NAMES={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
+// A scanner that passed its backtest on this coin and timeframe, firing on its latest closed candle,
+// is a GraceX signal too, while price is still within half the risk of the scanner's entry.
+// Larger timeframes are checked first. Markets are scanned in rotation, so this catches signals the
+// exact-close check would miss.
+export function provenScannerSignal(symbol,map,price,now,proof=PROOF){
+ const sym=String(symbol).replace('XBT','BTC');
+ for(const iv of ['1h','15m','5m']){
+  const step=INTERVAL_MS[iv],bars=(map.get(iv)||[]).filter(b=>!b.isOpen&&b.time+step<=now),last=bars.at(-1);
+  if(!last||now-last.time-step>=step||bars.length<90)continue;
+  for(const name of Object.keys(SCANNER_NAMES)){
+   const row=proof.results?.[sym+'|'+iv+'|'+name];if(row?.[0]!==1)continue;
+   const p=row[6]==='pdf'?preset(step):null;
+   const signal=name==='flow'?trendWave(bars,step,Infinity,now,p).signal:STRATEGIES[name](bars,bars.length-1,context(bars,p)).signal;
+   if(signal?.at===last.time&&Math.abs(price-signal.entry)<=.5*Math.abs(signal.entry-signal.stop))return {name,label:SCANNER_NAMES[name],interval:iv,signal,netR:row[3],trades:row[1],winRate:row[2]};
+  }
+ }
+ return null;
+}
 const run=(db,q,...a)=>db.prepare(q).bind(...a).run(), first=(db,q,...a)=>(a.length?db.prepare(q).bind(...a):db.prepare(q)).first(), all=async(db,q,...a)=>(await (a.length?db.prepare(q).bind(...a):db.prepare(q)).all()).results||[];
 const parse=(s,f)=>{try{return JSON.parse(s)||f}catch{return f}};
 const interval='5m',mode='trend',MAX_SUBSCRIBERS=12;
@@ -71,12 +93,25 @@ export async function analyzeMarketSet(m,{fetcher,now=Date.now()}={}){
   const waveSide=wave?.signal?.side==='BUY'?'long':wave?.signal?.side==='SELL'?'short':'none';
   const patternAligned=pattern?.status==='confirmed'&&pattern.direction===(waveSide==='long'?1:-1);
   const waveResearch=waveSide!=='none'&&patternAligned&&(!['long','short'].includes(side)||side===waveSide)?{side:waveSide,signal:wave.signal,pattern,checks:wave.checks,reason:wave.reason+' Confirmed '+pattern.bias+' '+pattern.pattern+'.'}:null;
-  const confirmation=side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side);
+  let confirmation=side==='none'?null:confirmationSnapshot(rows,consensus,analysis.bars,side);
+  let scannerSide=side,scannerPlan=plan;
+  if(side==='none'&&m[1]==='kraken'){
+   const hit=provenScannerSignal(m[0],map,quoteMidpoint(quote),now);
+   const d=hit?.signal.side==='BUY'?1:-1,risk=hit?Math.abs(hit.signal.entry-hit.signal.stop):0;
+   if(hit&&risk>0&&!spreadTooWide(quote,risk)){
+    const s=d>0?'long':'short',entry=Number(d>0?quote.ask:quote.bid);
+    if(entry>0&&entry-d*risk>0){
+     scannerSide=s;scannerPlan={side:s,entry,stop:entry-d*risk,target:entry+d*2*risk,risk,rewardRisk:2,stopAtrMultiple:Number(analysis.atr)>0?risk/Number(analysis.atr):null};
+     const base=confirmationSnapshot(rows,{reason:''},analysis.bars,s);
+     confirmation={...base,scanner:hit.label,scannerInterval:hit.interval,scannerAt:hit.signal.at,reason:hit.label+' fired on the '+hit.interval+' close. Proven on this coin and timeframe: '+(hit.netR>0?'+':'')+hit.netR+'R over '+hit.trades+' backtest trades, '+Math.round(hit.winRate*100)+'% wins.'};
+    }
+   }
+  }
   if(confirmation&&waveResearch?.side===side){
    confirmation.reason+=' TrendWave: '+waveResearch.reason;
    confirmation.trendWave=waveResearch;
   }
-  return {state:'ready',detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side,barTime:selected.lastClosedBar.time,plan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
+  return {state:'ready',detail:wide&&consensus.side!=='none'?'Spread is too wide for a safe stop.':consensus.side!=='none'&&side==='none'?'Timeframes aligned; the 5-minute close did not confirm.':consensus.reason,followAligned:!wide&&consensus.side!=='none',side:scannerSide,barTime:selected.lastClosedBar.time,plan:scannerPlan,quote,bars:map.get(interval),higher:map.get(HIGHER_INTERVAL[interval]),watch:wide?null:potentialSetup({analysis,consensus,quote,model,now}),watchChecks:rows.map(row=>({interval:row.interval,aligned:row.watchSide===consensus.side})),confirmation,waveResearch};
  }catch(e){return {state:'analysis_error',detail:e instanceof TypeError?'strategy_type_error':'strategy_exception'}}
 }
 async function getCatalog(db,now,fetcher){
@@ -196,7 +231,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    if(stopped||opposite)await run(db,'UPDATE gx8_signals SET data=? WHERE id=?',JSON.stringify({...old,archivedAt:now,archiveReason:stopped?'Price reached the original paper stop.':'A new confirmed signal pointed the other way.'}),row.id);
   }
   if(isNew&&signalSide&&control?.enabled===1){
-   const id=`gx8-${symbol}-${interval}-${result.barTime}-${result.side}`;const existing=await first(db,'SELECT id FROM gx8_signals WHERE id=?',id);
+   const id=`gx8-${symbol}-${result.confirmation?.scannerInterval||interval}-${result.confirmation?.scannerAt||result.barTime}-${result.side}`;const existing=await first(db,'SELECT id FROM gx8_signals WHERE id=?',id);
    if(!existing){const journal=(await all(db,"SELECT data FROM gx8_trades WHERE status='OPEN' OR updated_at>=?",now-86400000)).map(r=>parse(r.data,{}));
     const lesson=parse((await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol))?.data,null);if(result.plan)result.plan=applyLearning(result.plan,lesson,result.quote);
     const mayEnter=result.plan&&!journal.some(t=>t.symbol===symbol&&t.status==='OPEN')&&result.barTime>=paperCooldownUntil(journal,symbol,interval);

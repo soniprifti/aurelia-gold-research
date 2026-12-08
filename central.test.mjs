@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {init,enroll,subscriber,remove,runCentral,centralStatus,priorityCoreMarket,setEnabled,analyzeMarketSet,signalDetail,provenScannerSignal} from './central.mjs';import {requestJSON,marketQuote,discoverMarkets} from './cloud-feed.mjs';import {api} from './worker.mjs';
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE device(id INTEGER PRIMARY KEY,subscription TEXT,watchlist TEXT,updated_at INTEGER); CREATE TABLE alerts(tag TEXT PRIMARY KEY,created_at INTEGER,lease_until INTEGER)');const DB={prepare(q){const st=sql.prepare(q);const wrap=(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {...wrap(),bind:wrap}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};return {sql,DB,env:{DB,OWNER_CODE:'A'.repeat(43)}}}
 async function sub(id){const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return {endpoint:'https://fcm.googleapis.com/fcm/send/'+id,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url'),auth:Buffer.alloc(16,4).toString('base64url')}}}
 const token1='B'.repeat(43),token2='C'.repeat(43),markets=[['BTCUSD','kraken','XBTUSD']];
@@ -256,3 +256,13 @@ test('robot learns from a jumped stop: next paper stop on that market is wider, 
  side='long';bid=100;ask=100.02;barTime=now+3*300000;now=barTime+360000;await runCentral(env,options());
  d=await centralStatus(DB,now);const open=d.trades.find(t=>t.status==='OPEN');assert.ok(open,'trades again after a big loss');assert.equal(open.risk,7.5);assert.equal(open.stop,92.5);assert.equal(open.target,115);
  sql.close()});
+
+test('robot takes a scanner signal only where that scanner passed its backtest on the coin and timeframe',()=>{let x=7;const rnd=()=>(x=(x*16807)%2147483647)/2147483647,step=3600000,start=Date.UTC(2026,0,1),all=[];let c=100;
+ for(let i=0;i<600;i++){const o=c;c=Math.max(1,c*(1+(rnd()-.5)*.03+Math.sin(i/25)*.004));all.push({time:start+i*step,open:o,high:Math.max(o,c)*(1+rnd()*.006),low:Math.min(o,c)*(1-rnd()*.006),close:c,volume:100+rnd()*900*(i%17===0?4:1)})}
+ const bars=all.slice(0,131),last=bars.at(-1),now=last.time+step+1000,map=new Map([['1h',bars]]),row=v=>({results:{'BTCUSD|1h|flow':[v,40,.5,12.3,1.4,[],'gracex',0,0]}});
+ const hit=provenScannerSignal('XBTUSD',map,last.close,now,row(1));
+ assert.equal(hit.name,'flow');assert.equal(hit.label,'GraceX Flow');assert.equal(hit.interval,'1h');assert.equal(hit.signal.at,last.time);assert.equal(hit.netR,12.3);
+ assert.equal(provenScannerSignal('XBTUSD',map,last.close,now,row(0)),null,'not proven: no trade');
+ assert.equal(provenScannerSignal('XBTUSD',map,last.close,now+step,row(1)),null,'signal candle no longer the latest close');
+ const risk=Math.abs(hit.signal.entry-hit.signal.stop);assert.equal(provenScannerSignal('XBTUSD',map,hit.signal.entry+(hit.signal.side==='BUY'?1:-1)*risk,now,row(1)),null,'price ran away from entry');
+});
