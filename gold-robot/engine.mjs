@@ -1,6 +1,6 @@
-// Gold robot rules (4h trend): when the daily trend is clear, enter on a 4h break of structure the same way.
-// Stop past the last opposite 4h swing (at least one 4h average range). Exit on that stop or a 4h change of character against.
-// Tested 2004-2015 (+30.3R, 267 trades), then judged once on 2016-2025 (+28.3R, 240 trades), $0.30/oz cost included.
+// Gold robot rules (buys only, held for weeks): buy on a 4h break of structure up.
+// Stop past the last 4h swing low (at least one 4h average range). Exit on that stop or a daily change of character down.
+// Chosen by walk-forward: each year 2010-2025 picked from 24 rule sets using earlier years only (+89.6R, 168 trades), cost included.
 // Pure functions on closed candles {t,o,h,l,c}, oldest first. No look-ahead.
 export const COST = 0.3; // $ per ounce round trip, taken off every result
 export const RULES = { stopAtr: 1, buffer: 0.4, entryWindowMin: 15 };
@@ -49,16 +49,17 @@ export function decide({ m1, h4, d1, open = null, rules = RULES }) {
     const up = open.dir === 'up', sg = up ? 1 : -1, rk = Math.abs(open.entry - open.stop);
     const close = (price, reason) => ({ action: 'close', price, reason, r: (price - open.entry) * sg / rk - COST / rk });
     if (up ? last.l <= open.stop : last.h >= open.stop) return close(up ? Math.min(last.o, open.stop) : Math.max(last.o, open.stop), 'protective stop');
-    if (fresh && b4.t + H4 > open.opened) {
-      const A4 = analyse(h4), e = A4.ev[A4.ev.length - 1];
-      if (e && e.k === h4.length - 1 && e.type === 'CHoCH' && e.dir !== open.dir) return close(last.c, '4h change of character against');
+    const bd = d1[d1.length - 1];
+    if (now - (bd.t + 86_400_000) <= rules.entryWindowMin * 60_000 && bd.t + 86_400_000 > open.opened) {
+      const AD = analyse(d1), e = AD.ev[AD.ev.length - 1];
+      if (e && e.k === d1.length - 1 && e.type === 'CHoCH' && e.dir !== open.dir) return close(last.c, 'daily change of character against');
     }
     return { action: 'hold', live: (last.c - open.entry) * sg / rk };
   }
   if (!fresh) return { action: 'wait', reason: 'waiting for the next 4h candle to close' };
-  const A4 = analyse(h4), e = A4.ev[A4.ev.length - 1], daily = analyse(d1).trAt[d1.length - 1];
-  const checks = [[daily === 'up' || daily === 'dn', 'daily ' + (daily === 'up' ? 'bullish' : daily === 'dn' ? 'bearish' : 'no trend')],
-    [!!e && e.k === h4.length - 1 && e.type === 'BOS' && e.dir === daily && e.stopRef != null, '4h break of structure with the daily']];
+  const A4 = analyse(h4), e = A4.ev[A4.ev.length - 1];
+  const checks = [[A4.trAt[h4.length - 1] === 'up', '4h bullish'],
+    [!!e && e.k === h4.length - 1 && e.type === 'BOS' && e.dir === 'up' && e.stopRef != null, '4h break of structure up (buys only)']];
   const failed = checks.find(c => !c[0]);
   if (failed) return { action: 'wait', reason: 'needs ' + failed[1], checks };
   const dir = e.dir, sg = dir === 'up' ? 1 : -1, en = last.c, a4 = atr(h4);

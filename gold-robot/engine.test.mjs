@@ -29,7 +29,7 @@ test('open trade closes at the protective stop with cost taken off', () => {
   assert.ok(d.r < -1); // -1R minus cost
 });
 
-test('opens only right after a 4h break of structure with the daily trend, never late', () => {
+test('buys only right after a 4h break of structure up, never late, never sells', () => {
   const H4 = 14_400_000, t0 = Date.UTC(2026, 0, 1);
   const daily = bars(zig(40, 100, true), 86_400_000, t0 - 60 * 86_400_000);
   const all = bars(zig(80, 100, true), H4, t0);
@@ -38,7 +38,10 @@ test('opens only right after a 4h break of structure with the daily trend, never
   const d = decide({ m1: m1(closeT), h4, d1: daily });
   assert.equal(d.action, 'open'); assert.equal(d.dir, 'up'); assert.ok(d.stop < d.entry);
   assert.equal(decide({ m1: m1(closeT + 60 * 60_000), h4, d1: daily }).action, 'wait'); // an hour late: no entry
-  assert.equal(decide({ m1: m1(closeT), h4, d1: bars(zig(40, 200, false), 86_400_000, t0 - 60 * 86_400_000) }).action, 'wait'); // daily against
+  const down = bars(zig(80, 300, false), H4, t0);
+  const nd = [...Array(60).keys()].map(i => i + 20).find(n => { const ev = analyse(down.slice(0, n)).ev.at(-1); return ev && ev.k === n - 1 && ev.type === 'BOS'; });
+  const h4d = down.slice(0, nd), cd = h4d.at(-1).t + H4;
+  assert.equal(decide({ m1: [{ t: cd, o: h4d.at(-1).c, h: h4d.at(-1).c, l: h4d.at(-1).c, c: h4d.at(-1).c }], h4: h4d, d1: daily }).action, 'wait'); // break down: no sell
 });
 
 test('worker: closes an open paper trade at the stop and sends one alert', async () => {

@@ -4,11 +4,9 @@ Its own Cloudflare Worker (`gold-robot`), separate from GraceX. It reuses only G
 
 ## What it does, every minute
 1. Reads closed XAUUSD candles: 1m, 4h and daily (last 120 of each).
-2. **Opens a paper trade** in the first 15 minutes after a 4h candle closes, only when:
-   - the daily structure has a trend (up or down), and
-   - that 4h candle closed beyond the last 4h swing in the same direction (a break of structure).
-   Stop: past the last opposite 4h swing, at least one average 4h range away.
-3. **Closes** on the protective stop or a 4h change of character against. Trades usually last days.
+2. **Buys (paper)** in the first 15 minutes after a 4h candle closes above the last 4h swing high (a break of structure up). It never sells short.
+   Stop: below the last 4h swing low, at least one average 4h range away.
+3. **Closes** on the protective stop, or when a daily candle closes with a change of character down. Trades usually last weeks.
 4. Every result has $0.30/oz cost taken off. One trade at a time. Telegram alert on open and close.
 
 `GET /status` returns open trade, closed trades, wins and total R.
@@ -25,9 +23,10 @@ First check the feed has gold: `curl "https://biquote.io/api/XAUUSD/ohlc?interva
 
 ## Test
 `node --test gold-robot/engine.test.mjs` · replay on your own 1m CSV: `node gold-robot/backtest.mjs file.csv 2` (2 = file's UTC offset).
-Results, 22 years of 1m data (2004–2025, the robot's own code, cost included):
-- Built on 2004–2015: 269 trades, 102 won, 167 lost, **+25.7R**, 7 of 12 years positive.
-- Judged once on 2016–2025, never used while building: 241 trades, 90 won, 151 lost, **+21.8R**, 7 of 10 years positive.
-- Worst drawdown about −18R; worst losing streak 12 trades. Buys made most of the gain (gold rose over the period).
+How the rules were chosen (22 years of 1m data, cost included): 24 rule sets (daily filter on/off, stop size, three exits, buys only or both).
+For each year 2010-2025, the set with the best result on all earlier years only was traded blind that year: +89.6R, 168 trades, 12 of 16 years positive.
+Every year picked "buys only, daily change-of-character exit". The robot's own code with these rules: 2010-2025 153 trades, 45 won, 108 lost, **+71.0R**; 2004-2009 +5.7R.
+Worst drawdown about -11R; worst losing streak 11. Most of the gain comes from a few long gold rallies: without its 10 best trades it is about flat.
+Buys only means it bets on gold rising: in a long gold bear market it will keep losing small amounts. Re-run the walk-forward each January with the new year added.
 
-The earlier 1m robot lost −367R on the same data and was replaced. Keep it paper only until it also makes money live.
+The earlier 1m robot lost -367R on the same data and was replaced. Keep it paper only until it also makes money live.

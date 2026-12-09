@@ -33,7 +33,7 @@ export async function run(env, { fetcher = (...a) => fetch(...a), now = Date.now
       .bind(id, d.dir, d.entry, d.stop, now, d.stopWhy).run();
     if (res.meta?.changes) {
       await log('open', id);
-      await notify(env, `XAU/USD ${d.dir === 'up' ? 'BUY' : 'SELL'} (paper)\nEntry ${f2(d.entry)}\nStop ${f2(d.stop)} (${d.stopWhy})\nExit: the stop, or a 4h change of character against\nWhy: ${d.checks.map(c => c[1]).join(', ')}`, fetcher);
+      await notify(env, `XAU/USD ${d.dir === 'up' ? 'BUY' : 'SELL'} (paper)\nEntry ${f2(d.entry)}\nStop ${f2(d.stop)} (${d.stopWhy})\nExit: the stop, or a daily change of character down\nWhy: ${d.checks.map(c => c[1]).join(', ')}`, fetcher);
     }
   } else if (d.action === 'close') {
     await db.prepare(`UPDATE gold_trades SET status='closed', exit=?, reason=?, r=?, closed=? WHERE id=?`).bind(d.price, d.reason, d.r, now, open.id).run();
