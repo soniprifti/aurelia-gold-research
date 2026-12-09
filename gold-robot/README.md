@@ -29,3 +29,4 @@ First check the feed has gold: `curl "https://biquote.io/api/XAUUSD/ohlc?interva
 ## Test
 `node --test gold-robot/engine.test.mjs` · replay on your own 1m CSV: `node gold-robot/backtest.mjs file.csv 2` (2 = file's UTC offset).
 On 100,000 real 1m candles (28 Aug–9 Dec 2026, broker UTC+2): 36 trades, 22% won, +5.8R after cost. Small sample: not proof.
+On all of 2021 (354,405 1m candles, broker day starts at the New York close: `node gold-robot/backtest.mjs file.csv ny`): 187 trades, 23% won, **−12.6R after cost** (+9.4R before cost); 5 of 12 months positive, and one month (Nov, +27R) carries most of the gain. **Not proven: keep it paper only.**
