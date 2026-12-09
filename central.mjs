@@ -165,7 +165,7 @@ export function oldestMarket(markets,scanned,{only=null,skip=null}={}){
  return chosen;
 }
 // Each cron run scans up to SCAN_PER_RUN markets: first any market unchecked for 6+ minutes, then due
-// follow-ups, then the longest-unchecked. 30 markets at 5 per minute (7 candle sets + quote each) re-checks each one every 6 minutes.
+// follow-ups, then the longest-unchecked. At 5 per minute (7 candle sets + quote each), 100 markets are each re-checked about every 20 minutes.
 export const SCAN_PER_RUN=5,MAX_SUBREQUESTS=45,MARKET_SUBREQUESTS=8,PUSH_RESERVE=2,RECHECK_MS=6*60000;
 export function scanQueue(markets,scanned,due=[],now=Date.now(),size=SCAN_PER_RUN){
  const age=m=>now-(scanned.get(m[0])?.checked_at||0),oldest=[...markets].sort((a,b)=>age(b)-age(a)||a[0].localeCompare(b[0]));

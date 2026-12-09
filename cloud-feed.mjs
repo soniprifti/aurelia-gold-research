@@ -68,7 +68,7 @@ export async function marketQuote(m,fetcher,now=Date.now()){
 }
 async function primaryQuote(m,fetcher){const [symbol,venue,pair]=m;const u=venue==='kraken'?new URL('https://api.kraken.com/0/public/Ticker'):new URL('https://biquote.io/api/latest');u.searchParams.set(venue==='kraken'?'pair':'symbols',pair);const d=await requestJSON(u,fetcher);try{if(venue==='kraken')return parseTicker(d);const row=d[symbol];const quote=parseForexQuote({...row,time:row?.timestamp},symbol);if(row?.stale===true||row?.marketState==='closed')return {...quote,stale:true,marketState:'closed'};return quote}catch{throw new FeedError('invalid_quote')}}
 // Liquid universe: thin coins and exotic FX crosses gave wide spreads and a 12-hour rotation.
-export const CRYPTO_LIMIT=30;
+export const CRYPTO_LIMIT=100;
 const USD_PER={USD:1,USDT:1,USDC:1,EUR:1.1,GBP:1.3}; // ranking only
 const STABLE=new Set(['USDT','USDC','USDG','DAI','PYUSD','FDUSD','TUSD','USDS','USDE','USDD','RLUSD','USD1','USDQ','USDR','EURC','EURT','EURQ','EURR','EUROP','AUDD']);
 // Pegged coins never trend; also catch unknown USD pegs by price and 24h range.

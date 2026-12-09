@@ -233,16 +233,16 @@ test('scanner health: one paused push after 15 minutes without a good scan, one 
  state='ready';now+=60000;await scan();assert.equal(sends.length,2);assert.equal(sends[1].title,'GRACEX · Scanner back');assert.equal((await centralStatus(DB,now)).scannerDown,false);
  now+=60000;await scan();assert.equal(sends.length,2);
 });
-test('catalog keeps only the 30 most liquid coins, no stablecoins, no forex',async()=>{
+test('catalog keeps only the 100 most liquid coins, no stablecoins, no forex',async()=>{
  const pairs={},ticks={};const tick=(v,p,range=0.05)=>({v:['0',String(v)],p:['0',String(p)],h:['0',String(p*(1+range))],l:['0',String(p*(1-range))]});
- for(let i=0;i<100;i++){const c='C'+String(i).padStart(3,'0');pairs[c+'USD']={status:'online',wsname:c+'/USD'};ticks[c+'USD']=tick(1000+i,1)}
+ for(let i=0;i<120;i++){const c='C'+String(i).padStart(3,'0');pairs[c+'USD']={status:'online',wsname:c+'/USD'};ticks[c+'USD']=tick(1000+i,1)}
  pairs.USDTUSD={status:'online',wsname:'USDT/USD'};ticks.USDTUSD=tick(1e12,1,0.001);
  pairs.NEWPEGUSD={status:'online',wsname:'NEWPEG/USD'};ticks.NEWPEGUSD=tick(1e12,1.001,0.002);
  pairs.DEADUSD={status:'online',wsname:'DEAD/USD'};
  const fx=['EURUSD','GBPJPY','DKKHUF','CHFHUF','USDTRY','AUDNZD'].map(name=>({name,type:'Forex'}));
  const d=await discoverMarkets(async url=>url.includes('Ticker')?Response.json({error:[],result:ticks}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  const crypto=d.markets.filter(m=>m[1]==='kraken').map(m=>m[0]);
- assert.equal(crypto.length,30);assert.equal(d.markets.length,30,'no forex');assert.equal(crypto[0],'C099USD');assert.ok(!crypto.includes('C000USD'));
+ assert.equal(crypto.length,100);assert.equal(d.markets.length,100,'no forex');assert.equal(crypto[0],'C119USD');assert.ok(!crypto.includes('C019USD'));assert.ok(crypto.includes('C020USD'));
  for(const s of ['USDTUSD','NEWPEGUSD','DEADUSD'])assert.ok(!crypto.includes(s),s);
  const noTicker=await discoverMarkets(async url=>url.includes('Ticker')?new Response(null,{status:503}):url.includes('kraken')?Response.json({error:[],result:pairs}):Response.json(fx));
  assert.equal(noTicker.cryptoOK,false,'keep the previous catalog when volume ranking is unavailable');
@@ -304,7 +304,7 @@ test('demo trades only while no proven signal is active, labelled DEMO and never
   sql.close();}
 });
 
-test('robot universe: top 30 refreshed hourly, open-trade markets kept, forex dropped, and the catalog ticker serves quotes',async()=>{
+test('robot universe: top 100 refreshed hourly, open-trade markets kept, forex dropped, and the catalog ticker serves quotes',async()=>{
  const {sql,DB,env}=fixture();await init(DB);const now=Date.now();
  await DB.prepare('INSERT INTO gx8_catalog VALUES(1,?,?,?)').bind(JSON.stringify([['EURUSD','fx','EURUSD'],['GBPUSD','fx','GBPUSD'],['BTCUSD','kraken','XBTUSD']]),now-60000,'ready').run();
  await DB.prepare('INSERT INTO gx8_trades VALUES(?,?,?,?,?)').bind('t1','EURUSD','OPEN',now,'{}').run();
@@ -312,7 +312,7 @@ test('robot universe: top 30 refreshed hourly, open-trade markets kept, forex dr
  const urls=[];const fetcher=async u=>{urls.push(String(u));return String(u).includes('Ticker')?Response.json({error:[],result:ticks}):Response.json({error:[],result:pairs})};
  const seen=[];await runCentral(env,{proof,now,fetcher,analyze:async m=>{seen.push(m);return {state:'feed_error',detail:'x'}}});
  const cat=JSON.parse((await DB.prepare('SELECT markets FROM gx8_catalog WHERE id=1').first()).markets);
- assert.equal(cat.length,31);assert.ok(cat.some(m=>m[0]==='EURUSD'),'open trade kept');assert.ok(!cat.some(m=>m[0]==='GBPUSD'),'forex dropped');assert.equal(cat.filter(m=>m[1]==='kraken').length,30);
+ assert.equal(cat.length,41);assert.ok(cat.some(m=>m[0]==='EURUSD'),'open trade kept');assert.ok(!cat.some(m=>m[0]==='GBPUSD'),'forex dropped');assert.equal(cat.filter(m=>m[1]==='kraken').length,40);
  assert.equal(urls.filter(u=>u.includes('biquote')).length,0);
  const before=urls.length;const q=await marketQuote(['C39USD','kraken','C39USD'],fetcher,now+1000);
  assert.equal(q.bid,1);assert.equal(urls.length,before,'quote came from the catalog ticker');
