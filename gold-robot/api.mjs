@@ -1,4 +1,4 @@
-// Data for GraceX's Gold page: live XAU/USD candles per timeframe plus the gold robot's own trades.
+// Data for the GraceX Aurum page: live XAU/USD candles per timeframe plus the gold robot's own trades.
 import { marketBars } from '../cloud-feed.mjs';
 import { init } from './worker.mjs';
 import { COST, RULES } from './engine.mjs';
@@ -12,7 +12,7 @@ export async function goldFeed(env, { fetcher = (...a) => fetch(...a), now = Dat
     cache = { at: now, bars: Object.fromEntries(TFS.map((t, i) => [t, sets[i]])) };
   }
   await init(env.DB);
-  const trades = (await env.DB.prepare(`SELECT id,dir,entry,stop,opened,status,exit,reason,r,closed,note FROM gold_trades ORDER BY opened DESC LIMIT 60`).all()).results;
+  const trades = (await env.DB.prepare(`SELECT id,engine,dir,entry,stop,opened,status,exit,reason,r,closed,note FROM gold_trades ORDER BY opened DESC LIMIT 60`).all()).results;
   const log = (await env.DB.prepare(`SELECT at,action,detail FROM gold_log ORDER BY at DESC LIMIT 1`).all()).results[0] || null;
   return { symbol: 'XAUUSD', paper: true, cost: COST, rules: RULES, now, bars: cache.bars, trades, lastRun: log };
 }

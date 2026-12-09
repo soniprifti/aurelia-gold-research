@@ -23,13 +23,13 @@ function bucket(m1, mins) {
   if (cur) out.push(cur);
   return out;
 }
-export function replay(m1, { window = 120 } = {}) {
+export function replay(m1, { window = 120, engine = 'rider' } = {}) {
   const tf = { h4: bucket(m1, 240), d1: bucket(m1, 1440) }, ptr = { h4: 0, d1: 0 }, ms = { h4: 14_400_000, d1: 86_400_000 };
   const trades = []; let open = null;
   for (let k = 120; k < m1.length; k++) {
     const now = m1[k].t + 60_000, view = {};
     for (const key of ['h4', 'd1']) { while (ptr[key] < tf[key].length && tf[key][ptr[key]].t + ms[key] <= now) ptr[key]++; view[key] = tf[key].slice(Math.max(0, ptr[key] - window), ptr[key]); }
-    const d = decide({ m1: m1.slice(k, k + 1), ...view, open });
+    const d = decide({ m1: m1.slice(k, k + 1), ...view, open, engine });
     if (d.action === 'open') { open = { dir: d.dir, entry: d.entry, stop: d.stop, opened: now }; trades.push({ ...open, k }); }
     else if (d.action === 'close') { Object.assign(trades[trades.length - 1], { exit: d.price, reason: d.reason, r: d.r }); open = null; }
   }

@@ -39,3 +39,6 @@ html[data-gx-motion=reduced] .gx-scan-pill{transition:none}
 .gx-home-chips .gx-chip-proof{display:none}
 /* The chart is always live (it returns by itself 10s after a scroll), so no Back to live button. */
 #back-live{display:none!important}
+/* GraceX Aurum: link chip to the gold robot page, in gold. */
+.gx-chip-aurum{text-decoration:none;color:#f2c66d!important}
+.gx-chip-aurum .gx-chip-glyph{stroke:#f2c66d}

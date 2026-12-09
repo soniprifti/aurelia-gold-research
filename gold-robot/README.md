@@ -1,13 +1,13 @@
-# Gold robot (XAU/USD, paper only)
+# GraceX Aurum: the gold robot (XAU/USD only, paper only)
 
 Its own Cloudflare Worker (`gold-robot`), separate from GraceX. It reuses only GraceX's price feed (`cloud-feed.mjs`).
 
 ## What it does, every minute
-1. Reads closed XAUUSD candles: 1m, 4h and daily (last 120 of each).
-2. **Buys (paper)** in the first 15 minutes after a 4h candle closes above the last 4h swing high (a break of structure up). It never sells short.
-   Stop: below the last 4h swing low, at least one average 4h range away.
-3. **Closes** on the protective stop, or when a daily candle closes with a change of character down. Trades usually last weeks.
-4. Every result has $0.30/oz cost taken off. One trade at a time. Telegram alert on open and close.
+Reads closed XAUUSD candles (1m, 4h, daily; last 120 of each) and runs three engines. Each keeps its own paper trade:
+- **Rider**: buys in the first 15 minutes after a 4h candle closes above the last 4h swing high. Never sells short. Exit: the stop, or a daily change of character down (weeks).
+- **Swing**: with the daily trend (up or down), trades a 4h break of structure the same way. Exit: the stop, or a 4h change of character against (days).
+- **Friday**: buys Thursday 20:45 UTC, sells Friday 20:45 UTC (or on its stop, 1.5x the daily range).
+Rider/Swing stop: past the last opposite 4h swing, at least one average 4h range. $0.30/oz cost on every result. Telegram alert on every open and close.
 
 `GET /status` returns open trade, closed trades, wins and total R.
 
@@ -23,10 +23,14 @@ First check the feed has gold: `curl "https://biquote.io/api/XAUUSD/ohlc?interva
 
 ## Test
 `node --test gold-robot/engine.test.mjs` · replay on your own 1m CSV: `node gold-robot/backtest.mjs file.csv 2` (2 = file's UTC offset).
-How the rules were chosen (22 years of 1m data, cost included): 24 rule sets (daily filter on/off, stop size, three exits, buys only or both).
-For each year 2010-2025, the set with the best result on all earlier years only was traded blind that year: +89.6R, 168 trades, 12 of 16 years positive.
-Every year picked "buys only, daily change-of-character exit". The robot's own code with these rules: 2010-2025 153 trades, 45 won, 108 lost, **+71.0R**; 2004-2009 +5.7R.
-Worst drawdown about -11R; worst losing streak 11. Most of the gain comes from a few long gold rallies: without its 10 best trades it is about flat.
-Buys only means it bets on gold rising: in a long gold bear market it will keep losing small amounts. Re-run the walk-forward each January with the new year added.
+Results, the robot's own code on 22 years of 1m data (cost included, 0.5% risk per trade):
+| | 2004-2015 | 2016-2025 |
+|---|---|---|
+| Rider | 110 trades, 32% won, +39.7R | 91 trades, 29% won, +36.8R |
+| Swing | 269 trades, 38% won, +25.7R | 241 trades, 37% won, +22.0R |
+| Friday | 426 trades, 54% won, +22.1R | 465 trades, 54% won, +19.6R |
+| **Aurum** | **+43.7%, 10 of 12 years up** | **+39.2%, 7 of 10 years up** |
 
+Rider was picked by walk-forward (each year 2010-2025 chosen from 24 rule sets using earlier years only). Swing was built on 2004-2015 and judged once on 2016-2025.
+Friday is a published gold effect, tested on both periods. Most of Rider's gain comes from a few long rallies, and buy-heavy rules gain from gold's rise.
 The earlier 1m robot lost -367R on the same data and was replaced. Keep it paper only until it also makes money live.

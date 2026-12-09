@@ -48,7 +48,7 @@ test('worker: closes an open paper trade at the stop and sends one alert', async
   const now = Date.UTC(2026, 11, 8, 10, 0), rows = [], sent = [];
   const db = { prepare(sql) { return { bind(...a) { this.a = a; return this; }, async run() {
         if (sql.startsWith('UPDATE')) { rows[0].status = 'closed'; rows[0].r = this.a[2]; } return { meta: { changes: 1 } }; },
-      async first() { return rows.find(r => r.status === 'open') || null; }, async all() { return { results: rows }; } }; } };
+      async first() { return rows.find(r => r.status === 'open' && (r.engine || 'rider') === this.a?.[0]) || null; }, async all() { return { results: rows }; } }; } };
   const feed = async (url, opts) => {
     if (String(url).includes('telegram')) { sent.push(JSON.parse(opts.body).text); return new Response('{}'); }
     const u = new URL(url), iv = u.searchParams.get('interval'), step = { '1m': 1, '4h': 240, '1d': 1440 }[iv] * 60_000;
@@ -56,7 +56,27 @@ test('worker: closes an open paper trade at the stop and sends one alert', async
     return Response.json({ symbol: 'XAUUSD', interval: iv, bars: Array.from({ length: 60 }, (_, i) => ({ openTime: new Date(start + i * step).toISOString(), open: 4000, high: 4001, low: 3990, close: 4000, volume: 1 })) });
   };
   rows.push({ id: 'gold-1-up', dir: 'up', entry: 4000, stop: 3995, opened: now - 3_600_000, status: 'open' });
-  const d = await run({ DB: db, TELEGRAM_TOKEN: 't', TELEGRAM_CHAT: 'c' }, { fetcher: feed, now });
+  const d = (await run({ DB: db, TELEGRAM_TOKEN: 't', TELEGRAM_CHAT: 'c' }, { fetcher: feed, now })).rider;
   assert.equal(d.action, 'close'); assert.equal(rows[0].status, 'closed');
   assert.equal(sent.length, 1); assert.match(sent[0], /CLOSE BUY/);
+});
+
+test('Friday engine: buys at the Thursday close, sells before the Friday close', () => {
+  const thu = Date.UTC(2026, 11, 10, 20, 47), d1 = bars(zig(30, 4000, true), 86_400_000, thu - 40 * 86_400_000), h4 = bars(zig(30, 4000, true), 14_400_000, thu - 40 * 14_400_000);
+  const at = (t, c = 4100) => [{ t, o: c, h: c, l: c, c }];
+  const d = decide({ m1: at(thu), h4, d1, engine: 'friday' });
+  assert.equal(d.action, 'open'); assert.equal(d.dir, 'up'); assert.ok(d.stop < d.entry);
+  assert.equal(decide({ m1: at(thu - 86_400_000), h4, d1, engine: 'friday' }).action, 'wait'); // Wednesday: nothing
+  const open = { dir: 'up', entry: d.entry, stop: d.stop, opened: thu + 60_000 };
+  assert.equal(decide({ m1: at(Date.UTC(2026, 11, 11, 12)), h4, d1, open, engine: 'friday' }).action, 'hold');
+  const c = decide({ m1: at(Date.UTC(2026, 11, 11, 20, 46), 4110), h4, d1, open, engine: 'friday' });
+  assert.equal(c.action, 'close'); assert.equal(c.reason, 'Friday close'); assert.ok(c.r > 0);
+});
+
+test('Swing engine sells a 4h break down when the daily is bearish', () => {
+  const H4 = 14_400_000, t0 = Date.UTC(2026, 0, 1), down = bars(zig(80, 300, false), H4, t0);
+  const n = [...Array(60).keys()].map(i => i + 20).find(n => { const ev = analyse(down.slice(0, n)).ev.at(-1); return ev && ev.k === n - 1 && ev.type === 'BOS'; });
+  const h4 = down.slice(0, n), c = h4.at(-1).c, d1 = bars(zig(40, 400, false), 86_400_000, t0 - 60 * 86_400_000);
+  const d = decide({ m1: [{ t: h4.at(-1).t + H4, o: c, h: c, l: c, c }], h4, d1, engine: 'swing' });
+  assert.equal(d.action, 'open'); assert.equal(d.dir, 'dn'); assert.ok(d.stop > d.entry);
 });

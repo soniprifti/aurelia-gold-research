@@ -13,6 +13,7 @@ function glyph(name){
  if(name==='squeeze')g.append(s('path',{d:'M2 5q10 7 20 0'}),s('path',{d:'M2 19q10-7 20 0'}));
  if(name==='reversal')g.append(s('path',{d:'M4 6q3 14 8 12t8-12'}),s('path',{d:'M17 6l3 0 0 3'}));
  if(name==='trinity')g.append(s('path',{d:'M12 4L21 19H3Z'}),s('circle',{cx:12,cy:14,r:1.6,class:'gx-chip-dotfill'}));
+ if(name==='aurum')g.append(s('path',{d:'M5 17h14l-2.5-6h-9Z'}),s('path',{d:'M9 11l1.2-4h3.6l1.2 4'}));
  return g;
 }
 function spark(curve){
@@ -65,6 +66,8 @@ function chipRow(cls,onPick){
   const c=h('button','gx-chip gx-no-ripple');c.type='button';c.dataset.strategy=name;
   c.append(glyph(name),h('span',null,label),h('i','gx-chip-proof'));
   c.setAttribute('aria-label',FULL[name]+' scanner');c.addEventListener('click',()=>onPick(name,c));row.append(c);
+  // GraceX Aurum: the gold-only robot has its own page, opened from next to Trinity.
+  if(name==='trinity'){const a=h('a','gx-chip gx-chip-aurum gx-no-ripple');a.href='/gold.html';a.setAttribute('aria-label','GraceX Aurum, the gold robot page');a.append(glyph('aurum'),h('span',null,'Aurum'));row.append(a);}
  }
  return row;
 }
@@ -73,7 +76,7 @@ function mountChart(){
  const wrap=h('div','gx-scan-wrap');wrap.id='gx-scan-bar';
  bar=chipRow('gx-scan-chips',(name,c)=>{select(name,true);c.scrollIntoView({behavior:quiet()?'auto':'smooth',inline:'nearest',block:'nearest'});});
  pill=h('i','gx-scan-pill');pill.setAttribute('aria-hidden','true');bar.prepend(pill);
- for(const c of bar.querySelectorAll('.gx-chip'))chips.set(c.dataset.strategy,c);
+ for(const c of bar.querySelectorAll('.gx-chip[data-strategy]'))chips.set(c.dataset.strategy,c);
  line=h('p','gx-scan-line');line.setAttribute('aria-live','polite');
  sp=spark([]);line.append(h('span','gx-scan-state'),h('span','gx-scan-proof'),sp);
  wrap.append(bar,line);well.before(wrap);
@@ -83,7 +86,7 @@ function mountHome(){
  const intel=doc.getElementById('gx-intel');if(!intel)return false;if(doc.getElementById('gx-home-scanners'))return true;
  const box=h('div','gx-home-scanners');box.id='gx-home-scanners';
  const row=chipRow('gx-scan-chips gx-home-chips',name=>{doc.getElementById('chart-open')?.click();select(name,false);});
- for(const c of row.querySelectorAll('.gx-chip')){const n=provenCount(c.dataset.strategy);c.dataset.proof=n?'proven':'failed';c.title=n?'Proven on '+n+' market timeframes':'Not proven yet';}
+ for(const c of row.querySelectorAll('.gx-chip[data-strategy]')){const n=provenCount(c.dataset.strategy);c.dataset.proof=n?'proven':'failed';c.title=n?'Proven on '+n+' market timeframes':'Not proven yet';}
  const open=h('button','gx-home-open');open.type='button';open.textContent='Open Intelligence ↗';
  open.addEventListener('click',()=>doc.getElementById('gx-open-analysis')?.click());
  box.append(row,open);intel.append(box);return true;

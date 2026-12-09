@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GraceX Gold</title>
+<title>GraceX Aurum</title>
 
 <style>
 /* VOICE: a calm desk instrument that explains itself. IDEA: a surveyor's structure map laid over the gold chart.
@@ -43,7 +43,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 <main class="app">
 <div class="toast" id="toast" role="status"><div class="em" aria-hidden="true">Au</div><div><b id="tt"></b><span id="tm2"></span></div></div>
 <header class="top">
-<div class="brand"><div class="em" aria-hidden="true">Au</div><div><small>GRACEX · GOLD ROBOT</small><b>Gold</b></div></div>
+<div class="brand"><div class="em" aria-hidden="true">Au</div><div><small>GRACEX · GOLD ROBOT</small><b>Aurum</b></div></div>
 <span class="pill" id="src" style="color:var(--mut)"><span class="dot"></span><span id="srcT">Connecting</span></span>
 </header>
 <section class="quote">
@@ -126,8 +126,10 @@ function levels(){const h1=bars['1h']||[],m15=bars['15m']||[],m1=bars['1m']||[];
  const as=m15.filter(b=>b.t>=t0&&b.t<t0+252e5);if(as.length&&now>=t0+252e5)out.push([Math.max(...as.map(b=>b.h)),'Asia high'],[Math.min(...as.map(b=>b.l)),'Asia low']);
  const r=Math.round(m1[m1.length-1].c/25)*25;for(let v=r-75;v<=r+75;v+=25)out.push([v,'Round '+v]);return out}
 const last=(a)=>a[a.length-1];
-function checksNow(){const a4=A['4h'];if(!a4)return [];const t4=last(a4.trAt);
- return [[t4==='up','4h '+(t4==='up'?'bullish':t4==='dn'?'bearish':'no trend')+' · the robot only buys']]}
+const ENG={rider:'Rider',swing:'Swing',friday:'Friday'},EXIT={rider:'the protective stop, or a daily change of character down. Holds for weeks.',swing:'the protective stop, or a 4h change of character against. Holds for days.',friday:'the protective stop, or 20:45 UTC on Friday. Holds one day.'};
+const engOf=x=>ENG[x.engine||'rider'];
+function checksNow(){const a4=A['4h'],ad=A['1d'];if(!a4||!ad)return [];const t4=last(a4.trAt),d=last(ad.trAt),now=new Date(last(bars['1m']).t),dn=now.getUTCDay();
+ return [[t4==='up','Rider · 4h '+(t4==='up'?'bullish: buys on the next 4h break up':'not bullish: no buys yet')],[!!d&&t4===d,'Swing · daily '+(d==='up'?'bullish':d==='dn'?'bearish':'no trend')+', 4h '+(t4===d&&d?'agrees':'does not agree')],[dn===4,'Friday · buys Thursday 20:45 UTC'+(dn===4?' (today)':'')]]}
 
 $('tfs').innerHTML=TFS.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===tf}">${t}</button>`).join('');
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(stage)setStage(0,true);setTf(b.dataset.t);update()});
@@ -137,7 +139,7 @@ const toast=(a,b)=>{$('tt').textContent=a;$('tm2').textContent=b;$('toast').clas
 async function load(){try{const r=await fetch('/api/gold',{cache:'no-store'});const d=await r.json();if(!r.ok||d.error)throw Error(d.error||'http');
   bars=d.bars;cost=d.cost;for(const t of TFS)A[t]=analyse(bars[t]||[]);
   trades=d.trades.slice().reverse().map(x=>({...x,R:x.r}));
-  for(const x of trades){const key=x.id+x.status;if(!first&&!known.has(key)){x.status==='open'?toast(`${x.dir==='up'?'Buy':'Sell'} signal · XAU/USD`,`Entry ${f2(x.entry)} · stop ${f2(x.stop)} · paper`):toast(`Close · ${(x.r>0?'+':'')+x.r.toFixed(2)}R`,`${x.reason} at ${f2(x.exit)}`)}known.add(key)}
+  for(const x of trades){const key=x.id+x.status;if(!first&&!known.has(key)){x.status==='open'?toast(`${engOf(x)} · ${x.dir==='up'?'Buy':'Sell'} · XAU/USD`,`Entry ${f2(x.entry)} · stop ${f2(x.stop)} · paper`):toast(`${engOf(x)} · close · ${(x.r>0?'+':'')+x.r.toFixed(2)}R`,`${x.reason} at ${f2(x.exit)}`)}known.add(key)}
   first=false;$('err').textContent='';$('srcT').textContent='Live · '+sesOf(last(bars['1m']).t)[2];$('src').style.color=sesOf(last(bars['1m']).t)[3];update()}
  catch(e){$('srcT').textContent='Offline';$('src').style.color='var(--mut)';$('err').textContent='Gold prices are not available right now. Retrying every minute.'}}
 
@@ -148,19 +150,19 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
  if(sel&&sel.sw){t=sel.sw.lab+' · '+f2(sel.sw.v);msg=sel.sw.why;col='var(--gold)';cp.hidden=true}
  else if(sel&&sel.ev){t=sel.ev.type+(sel.ev.dir==='up'?' up':' down');msg=sel.ev.why;col=sel.ev.dir==='up'?'rgba(63,208,174,.6)':'rgba(240,96,122,.6)';cp.hidden=true}
  else if(s){const up=s.dir==='up',rk=Math.abs(s.entry-s.stop),live=s.status==='open'?(last(bars['1m']).c-s.entry)*(up?1:-1)/rk:0;
-  t=(up?'Buy':'Sell')+' · '+(s.status==='open'?'live paper trade':`closed ${(s.r>0?'+':'')+s.r.toFixed(2)}R`);
-  msg=(s.status==='open'?`Now ${(live>0?'+':'')+live.toFixed(2)}R · `:`${s.reason} at ${f2(s.exit)}, after $${cost} cost · `)+`Opened ${tm(s.opened)} at ${f2(s.entry)} · protective stop ${f2(s.stop)}. ${s.note||''}. Exit plan: the protective stop, or a daily change of character down. Trades last weeks.`;
+  t=engOf(s)+' · '+(up?'Buy':'Sell')+' · '+(s.status==='open'?'live paper trade':`closed ${(s.r>0?'+':'')+s.r.toFixed(2)}R`);
+  msg=(s.status==='open'?`Now ${(live>0?'+':'')+live.toFixed(2)}R · `:`${s.reason} at ${f2(s.exit)}, after $${cost} cost · `)+`Opened ${tm(s.opened)} at ${f2(s.entry)} · protective stop ${f2(s.stop)}. ${s.note||''}. Exit plan: ${EXIT[s.engine||'rider']}`;
   col=up?'rgba(63,208,174,.7)':'rgba(240,96,122,.7)';cp.hidden=false;cp._s=s}
- else if(sel&&sel.wait){ck=checksNow();t='Robot waiting';msg='It buys (paper) when a 4h candle closes above the last 4h swing high: a break of structure up. It never sells short.';cp.hidden=true}
+ else if(sel&&sel.wait){ck=checksNow();t='Aurum · 3 engines';msg='Each engine keeps its own paper trade. A tick means that engine is ready for its trigger.';cp.hidden=true}
  $('wt').textContent=t||'';$('wm').textContent=msg||'';$('why').style.borderColor=col;$('why').hidden=!!stage||!(t);
  $('ck').hidden=!ck;if(ck)$('ck').innerHTML=ck.map(([y,l])=>`<li class="${y?'y':'n'}">${y?'✓':'✕'} ${l}</li>`).join('');
- const sg=$('sig');if(open&&!stage){sg.hidden=false;sg.className='sig '+(open.dir==='up'?'buy':'sell');$('sigT').textContent=(open.dir==='up'?'BUY':'SELL')+' · LIVE';$('sigS').textContent=''}else sg.hidden=true;
- const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Robot waiting · ${ok}/1 · tap`;p.classList.toggle('go',ok>=1);
+ const sg=$('sig');if(open&&!stage){sg.hidden=false;sg.className='sig '+(open.dir==='up'?'buy':'sell');const no=trades.filter(x=>x.status==='open').length;$('sigT').textContent=engOf(open)+' '+(open.dir==='up'?'BUY':'SELL')+' · LIVE';$('sigS').textContent=no>1?'+'+(no-1)+' more':''}else sg.hidden=true;
+ const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Aurum · ${ok}/3 ready · tap`;p.classList.toggle('go',ok>=1);
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
 function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};update()}
 $('pv').addEventListener('click',()=>jump(-1));$('nx').addEventListener('click',()=>jump(1));
 $('stp2').addEventListener('click',()=>{sel={wait:1};update()});
-$('copy').addEventListener('click',async()=>{const s=$('copy')._s;if(!s)return;const txt=`XAU/USD ${s.dir==='up'?'BUY':'SELL'} (paper)\nEntry ${f2(s.entry)}\nStop ${f2(s.stop)}\nExit: stop, or daily change of character down`+(s.status==='closed'?`\nResult ${(s.r>0?'+':'')+s.r.toFixed(2)}R · ${s.reason}`:'');
+$('copy').addEventListener('click',async()=>{const s=$('copy')._s;if(!s)return;const txt=`GraceX Aurum · ${engOf(s)}\nXAU/USD ${s.dir==='up'?'BUY':'SELL'} (paper)\nEntry ${f2(s.entry)}\nStop ${f2(s.stop)}\nExit: ${EXIT[s.engine||'rider']}`+(s.status==='closed'?`\nResult ${(s.r>0?'+':'')+s.r.toFixed(2)}R · ${s.reason}`:'');
  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy signal',1600)});
 
 function zonesOf(b,m){const n=b.length,s0=Math.max(0,n-90),out={ob:[],fvg:[],liq:[]},A1=b.slice(-14).reduce((a,c)=>a+c.h-c.l,0)/Math.min(14,n);
@@ -171,7 +173,7 @@ function zonesOf(b,m){const n=b.length,s0=Math.max(0,n-90),out={ob:[],fvg:[],liq
  const sw=m.sw.filter(w=>w.i>=s0),tol=A1*.25;for(const hi of [true,false]){const arr=sw.filter(w=>w.hi===hi);for(let a=arr.length-1;a>0;a--){const p=arr[a],q=arr[a-1];if(Math.abs(p.v-q.v)<=tol){const v=hi?Math.max(p.v,q.v):Math.min(p.v,q.v);let x=-1;for(let k=p.conf;k<n;k++){if(hi?b[k].h>v&&b[k].c<v:b[k].l<v&&b[k].c>v){x=k;break}if(hi?b[k].c>v:b[k].c<v)break}out.liq.push({a:q.i,b:p.i,v,hi,sw:x});break}}}
  return out}
 
-const STEPS=[['1d','Trend · daily','Gold has risen for most of the last 20 years, so the robot only buys. The daily chart shows the big picture.'],['4h','Trigger · 4h','A 4h candle closes above the last 4h swing high: a break of structure up. That is the buy.'],['4h','Stop · 4h','Protective stop below the last 4h swing low, at least one average 4h range away.'],['1h','Levels','Round numbers, yesterday’s high and low and the Asia range show where price may pause. Information only.'],['1d','Trade and exit','Trades last weeks. Closes on the stop or when the daily changes character down. $0.30/oz cost included.']];
+const STEPS=[['1d','Trend · daily','The daily trend sets the side for Swing. Rider only buys: gold has risen for most of the last 20 years.'],['4h','Trigger · 4h','A 4h close beyond the last 4h swing is a break of structure. Rider buys breaks up; Swing trades breaks with the daily trend.'],['4h','Stop · 4h','Protective stop past the last opposite 4h swing, at least one average 4h range away.'],['1h','Friday engine','Every Thursday at 20:45 UTC Friday buys, and sells 24 hours later. Gold has risen on Fridays more often than not.'],['1d','Three engines, one robot','Rider holds weeks, Swing days, Friday one day. Each keeps its own paper trade. $0.30/oz cost on every result.']];
 function setStage(n,quiet){stage=n;clearTimeout(anT);$('stp').innerHTML=STEPS.map((_,k)=>`<i class="${k<n?'y':''}"></i>`).join('');
  if(!n){$('cap').classList.remove('on');$('an').textContent='Analyse';if(!quiet)update();return}
  const [t,T,M]=STEPS[n-1];$('capT').textContent=`Step ${n} of 5 · ${T}`;$('capM').textContent=M;$('cap').classList.add('on');$('an').textContent=n<5?'Next step':'Done';sel=null;setTf(t);update();if(n<5)anT=setTimeout(()=>setStage(n+1),5200)}
