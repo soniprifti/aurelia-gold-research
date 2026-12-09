@@ -44,7 +44,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 <div class="toast" id="toast" role="status"><div class="em" aria-hidden="true">Au</div><div><b id="tt"></b><span id="tm2"></span></div></div>
 <header class="top">
 <div class="brand"><div class="em" aria-hidden="true">Au</div><div><small>GRACEX · GOLD ROBOT</small><b>Aurum</b></div></div>
-<span class="pill" id="src" style="color:var(--mut)"><span class="dot"></span><span id="srcT">Connecting</span></span>
+<div style="display:flex;gap:6px"><button type="button" class="pill" id="al" aria-pressed="false" style="color:var(--mut)">Gold alerts off</button><span class="pill" id="src" style="color:var(--mut)"><span class="dot"></span><span id="srcT">Connecting</span></span></div>
 </header>
 <section class="quote">
 <div><div style="font-weight:800;font-size:15px">XAU / USD <span class="m" style="color:var(--mut);font-size:12px;font-weight:500" id="tfl">1h</span></div>
@@ -160,6 +160,20 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
  const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Aurum · ${ok}/3 ready · tap`;p.classList.toggle('go',ok>=1);
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
 function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};update()}
+/* Gold alerts: Aurum's own list of devices, separate from GraceX's crypto alerts. Same owner code as GraceX, never saved. */
+const AK='gracex-aurum-alerts',setA=on=>{try{localStorage.setItem(AK,on?'1':'0')}catch{}const b=$('al');b.textContent=on?'Gold alerts on':'Gold alerts off';b.setAttribute('aria-pressed',on);b.style.color=on?'var(--gold)':'var(--mut)'};
+let aOn=false;try{aOn=localStorage.getItem(AK)==='1'}catch{}setA(aOn);
+$('al').addEventListener('click',async()=>{const on=!aOn;try{
+ if(!('serviceWorker'in navigator)||!('PushManager'in window))throw Error('Alerts need the GraceX app over HTTPS.');
+ if(on&&await Notification.requestPermission()!=='granted')throw Error('Notifications are not allowed for GraceX.');
+ const code=prompt('Enter your private GraceX alert code. It is not saved.');if(!code||code.length<32)return;
+ const reg=await navigator.serviceWorker.register('/gracex-sw.js',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){if(!on){aOn=false;setA(false);return}const k=(await(await fetch('/api/push-key')).json()).publicKey,b=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))})}
+ const r=await fetch('/api/gold/alerts',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify({subscription:sub.toJSON(),on})}),d=await r.json();
+ if(!r.ok)throw Error(d.error==='not_authorized'?'Wrong alert code.':d.error==='too_many_devices'?'Already 10 devices have gold alerts.':'Could not change gold alerts.');
+ aOn=d.on;setA(aOn);toast(aOn?'Gold alerts on':'Gold alerts off',aOn?'Every Aurum buy, sell and close comes to this device.':'This device gets no Aurum alerts. GraceX crypto alerts are unchanged.')
+}catch(e){toast('Gold alerts',e.message)}});
 $('pv').addEventListener('click',()=>jump(-1));$('nx').addEventListener('click',()=>jump(1));
 $('stp2').addEventListener('click',()=>{sel={wait:1};update()});
 $('copy').addEventListener('click',async()=>{const s=$('copy')._s;if(!s)return;const txt=`GraceX Aurum · ${engOf(s)}\nXAU/USD ${s.dir==='up'?'BUY':'SELL'} (paper)\nEntry ${f2(s.entry)}\nStop ${f2(s.stop)}\nExit: ${EXIT[s.engine||'rider']}`+(s.status==='closed'?`\nResult ${(s.r>0?'+':'')+s.r.toFixed(2)}R · ${s.reason}`:'');

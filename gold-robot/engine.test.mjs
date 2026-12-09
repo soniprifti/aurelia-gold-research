@@ -44,21 +44,20 @@ test('buys only right after a 4h break of structure up, never late, never sells'
   assert.equal(decide({ m1: [{ t: cd, o: h4d.at(-1).c, h: h4d.at(-1).c, l: h4d.at(-1).c, c: h4d.at(-1).c }], h4: h4d, d1: daily }).action, 'wait'); // break down: no sell
 });
 
-test('worker: closes an open paper trade at the stop and sends one alert', async () => {
+test('worker: closes an open paper trade at the stop and sends one GraceX push', async () => {
   const now = Date.UTC(2026, 11, 8, 10, 0), rows = [], sent = [];
   const db = { prepare(sql) { return { bind(...a) { this.a = a; return this; }, async run() {
         if (sql.startsWith('UPDATE')) { rows[0].status = 'closed'; rows[0].r = this.a[2]; } return { meta: { changes: 1 } }; },
       async first() { return rows.find(r => r.status === 'open' && (r.engine || 'rider') === this.a?.[0]) || null; }, async all() { return { results: rows }; } }; } };
   const feed = async (url, opts) => {
-    if (String(url).includes('telegram')) { sent.push(JSON.parse(opts.body).text); return new Response('{}'); }
     const u = new URL(url), iv = u.searchParams.get('interval'), step = { '1m': 1, '4h': 240, '1d': 1440 }[iv] * 60_000;
     const start = Math.floor(now / step) * step - 60 * step;
     return Response.json({ symbol: 'XAUUSD', interval: iv, bars: Array.from({ length: 60 }, (_, i) => ({ openTime: new Date(start + i * step).toISOString(), open: 4000, high: 4001, low: 3990, close: 4000, volume: 1 })) });
   };
   rows.push({ id: 'gold-1-up', dir: 'up', entry: 4000, stop: 3995, opened: now - 3_600_000, status: 'open' });
-  const d = (await run({ DB: db, TELEGRAM_TOKEN: 't', TELEGRAM_CHAT: 'c' }, { fetcher: feed, now })).rider;
+  const d = (await run({ DB: db }, { fetcher: feed, now, push: async (_env, title) => sent.push(title) })).rider;
   assert.equal(d.action, 'close'); assert.equal(rows[0].status, 'closed');
-  assert.equal(sent.length, 1); assert.match(sent[0], /CLOSE BUY/);
+  assert.equal(sent.length, 1); assert.match(sent[0], /AURUM · Rider CLOSE/);
 });
 
 test('Friday engine: buys at the Thursday close, sells before the Friday close', () => {
@@ -79,4 +78,16 @@ test('Swing engine sells a 4h break down when the daily is bearish', () => {
   const h4 = down.slice(0, n), c = h4.at(-1).c, d1 = bars(zig(40, 400, false), 86_400_000, t0 - 60 * 86_400_000);
   const d = decide({ m1: [{ t: h4.at(-1).t + H4, o: c, h: c, l: c, c }], h4, d1, engine: 'swing' });
   assert.equal(d.action, 'open'); assert.equal(d.dir, 'dn'); assert.ok(d.stop > d.entry);
+});
+
+test('gold alerts: devices switch on and off, at most 10', async () => {
+  const { setAlerts } = await import('./worker.mjs'), rows = new Map();
+  const db = { prepare(sql) { return { bind(...a) { this.a = a; return this; },
+    async run() { if (sql.startsWith('INSERT INTO gold_subs')) rows.set(this.a[0], this.a[1]); if (sql.startsWith('DELETE FROM gold_subs')) rows.delete(this.a[0]); return {}; },
+    async first() { return { n: [...rows.keys()].filter(k => k !== this.a[0]).length }; } }; } };
+  const sub = i => ({ endpoint: 'https://push.example/' + i, keys: { p256dh: 'p', auth: 'a' } });
+  for (let i = 0; i < 10; i++) assert.deepEqual(await setAlerts(db, sub(i), true), { on: true });
+  await assert.rejects(setAlerts(db, sub(10), true), /too_many_devices/);
+  assert.deepEqual(await setAlerts(db, sub(3), true), { on: true }); // same device again is fine
+  await setAlerts(db, sub(3), false); assert.equal(rows.size, 9);
 });

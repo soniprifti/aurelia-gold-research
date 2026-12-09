@@ -9,17 +9,9 @@ Reads closed XAUUSD candles (1m, 4h, daily; last 120 of each) and runs three eng
 - **Friday**: buys Thursday 20:45 UTC, sells Friday 20:45 UTC (or on its stop, 1.5x the daily range).
 Rider/Swing stop: past the last opposite 4h swing, at least one average 4h range. $0.30/oz cost on every result. Telegram alert on every open and close.
 
-`GET /status` returns open trade, closed trades, wins and total R.
-
-## Deploy (from the repo root)
-```
-cd gold-robot
-npx wrangler d1 create gold-robot          # paste the id into wrangler.toml
-npx wrangler deploy
-npx wrangler secret put TELEGRAM_TOKEN      # optional: bot token from @BotFather
-npx wrangler secret put TELEGRAM_CHAT       # optional: your chat or channel id
-```
-First check the feed has gold: `curl "https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=5"`.
+## Where it runs
+Inside GraceX's own Worker: its every-minute cron also runs the robot (`worker.mjs` scheduled → `gold-robot/worker.mjs` `run`), trades live in GraceX's D1 (`gold_trades`, `gold_log`),
+the page is `/gold.html` (the Aurum chip beside Trinity), its data is `/api/gold`, and alerts go through GraceX push only to devices that tapped "Gold alerts" on the Aurum page (its own list, separate from crypto alerts; owner code required; tap opens the Aurum page).
 
 ## Test
 `node --test gold-robot/engine.test.mjs` · replay on your own 1m CSV: `node gold-robot/backtest.mjs file.csv 2` (2 = file's UTC offset).
