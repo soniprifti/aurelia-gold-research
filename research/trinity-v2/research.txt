@@ -1,0 +1,16 @@
+configs 576 with 100+ tune trades 480 positive in tune 157
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.015,"near":0.1,"exit":"trail"} TUNE 196 0.367 0.216 1.538 2x 0.15 | TEST 48 0.313 0.292 1.601 10.611 2x 0.232
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.005,"near":0.1,"exit":"3R"} TUNE 197 0.325 0.211 1.288 2x 0.13 | TEST 46 0.239 -0.122 0.851 16.197 2x -0.199
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0.005,"near":0.1,"exit":"3R"} TUNE 222 0.324 0.209 1.284 2x 0.127 | TEST 56 0.25 -0.078 0.903 19.416 2x -0.156
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.01,"near":0.1,"exit":"3R"} TUNE 187 0.321 0.205 1.28 2x 0.133 | TEST 44 0.227 -0.163 0.803 18.984 2x -0.235
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.01,"near":0.1,"exit":"trail"} TUNE 209 0.368 0.201 1.497 2x 0.129 | TEST 52 0.308 0.235 1.465 12.447 2x 0.164
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0,"near":0.1,"exit":"3R"} TUNE 198 0.323 0.199 1.268 2x 0.111 | TEST 46 0.239 -0.122 0.851 16.197 2x -0.199
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0.01,"near":0.1,"exit":"3R"} TUNE 211 0.318 0.191 1.26 2x 0.119 | TEST 54 0.241 -0.11 0.864 22.203 2x -0.183
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0,"near":0.1,"exit":"3R"} TUNE 224 0.321 0.19 1.255 2x 0.101 | TEST 56 0.25 -0.078 0.903 19.416 2x -0.156
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0.015,"near":0.1,"exit":"trail"} TUNE 227 0.37 0.177 1.444 2x 0.11 | TEST 58 0.276 0.109 1.207 16.74 2x 0.048
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.005,"near":0.1,"exit":"trail"} TUNE 219 0.361 0.175 1.421 2x 0.094 | TEST 53 0.321 0.304 1.593 11.548 2x 0.228
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0.015,"near":0.3,"exit":"trail"} TUNE 211 0.351 0.168 1.413 2x 0.102 | TEST 53 0.321 0.251 1.525 11.876 2x 0.192
+{"frames":["30m","1h"],"adx":25,"conf":8,"minRisk":0,"near":0.1,"exit":"trail"} TUNE 220 0.359 0.166 1.392 2x 0.079 | TEST 53 0.321 0.304 1.593 11.548 2x 0.228
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0.01,"near":0.1,"exit":"trail"} TUNE 241 0.369 0.164 1.409 2x 0.092 | TEST 63 0.286 0.164 1.311 15.539 2x 0.093
+{"frames":["15m","30m","1h"],"adx":25,"conf":8,"minRisk":0.015,"near":0.1,"exit":"trail"} TUNE 322 0.373 0.161 1.405 2x 0.089 | TEST 90 0.256 0.054 1.108 22.793 2x -0.015
+{"frames":["30m","1h"],"adx":25,"conf":6,"minRisk":0.005,"near":0.1,"exit":"trail"} TUNE 252 0.365 0.154 1.377 2x 0.073 | TEST 64 0.297 0.222 1.416 13.586 2x 0.146
