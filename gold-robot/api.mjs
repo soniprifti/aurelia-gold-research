@@ -3,7 +3,7 @@ import { marketBars } from '../cloud-feed.mjs';
 import { init } from './worker.mjs';
 import { COST, RULES } from './engine.mjs';
 
-const MARKET = ['XAUUSD', 'biquote', 'XAUUSD'], TFS = ['1m', '5m', '15m', '1h', '4h'];
+const MARKET = ['XAUUSD', 'biquote', 'XAUUSD'], TFS = ['1m', '5m', '15m', '1h', '4h', '1d'];
 let cache = null; // shortcut: per-isolate 30 s cache, enough while one robot runs per minute
 
 export async function goldFeed(env, { fetcher = (...a) => fetch(...a), now = Date.now() } = {}) {

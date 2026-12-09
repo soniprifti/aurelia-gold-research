@@ -105,7 +105,7 @@ const $=id=>document.getElementById(id);
 const C={up:'#3fd0ae',dn:'#f0607a',gold:'#f2c66d',chk:'#e4bae9',mut:'#cdbad8'};
 const f2=v=>{const [i,d]=Math.abs(v).toFixed(2).split('.');return (v<0?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+d};
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p2=n=>(n<10?'0':'')+n,tm=t=>{const d=new Date(t);return d.getUTCDate()+' '+MO[d.getUTCMonth()]+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
-const TFS=['1m','5m','15m','1h','4h'],MS={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5};
+const TFS=['1m','5m','15m','1h','4h','1d'],MS={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 let tf='15m',bars={},A={},trades=[],stage=0,anT=null,sel=null,cross=null,cost=.3,known=new Set(),first=true;
 const SES=[[0,7,'Asia','#8f7d9b'],[7,12,'London','#f2c66d'],[12,16,'London + NY','#f3c4a9'],[16,21,'New York','#e4bae9'],[21,24,'Quiet','#5f5068']];
 const sesOf=t=>{const h=new Date(t).getUTCHours();return SES.find(x=>h>=x[0]&&h<x[1])};
@@ -126,8 +126,8 @@ function levels(){const h1=bars['1h']||[],m15=bars['15m']||[],m1=bars['1m']||[];
  const as=m15.filter(b=>b.t>=t0&&b.t<t0+252e5);if(as.length&&now>=t0+252e5)out.push([Math.max(...as.map(b=>b.h)),'Asia high'],[Math.min(...as.map(b=>b.l)),'Asia low']);
  const r=Math.round(m1[m1.length-1].c/25)*25;for(let v=r-75;v<=r+75;v+=25)out.push([v,'Round '+v]);return out}
 const last=(a)=>a[a.length-1];
-function checksNow(){const a4=A['4h'],a1=A['1h'],m1=bars['1m'];if(!a4||!a1||!m1?.length)return [];const d=last(a1.trAt),px=last(m1).c,H=last(a1.hAt),L=last(a1.lAt),eq=H&&L?(H.v+L.v)/2:null,up=d==='up',h=new Date(last(m1).t).getUTCHours();
- return [[!!d&&last(a4.trAt)===d,'4h '+(last(a4.trAt)==='up'?'bullish':last(a4.trAt)==='dn'?'bearish':'no trend')],[!!d,'1h '+(d==='up'?'bullish':d==='dn'?'bearish':'no trend')],[eq!=null&&!!d&&(up?px<eq:px>eq),up?'In 1h discount':'In 1h premium'],[h>=7&&h<17,'Session: '+sesOf(last(m1).t)[2]]]}
+function checksNow(){const a4=A['4h'],ad=A['1d'];if(!a4||!ad)return [];const d=last(ad.trAt),t4=last(a4.trAt);
+ return [[!!d,'Daily '+(d==='up'?'bullish':d==='dn'?'bearish':'no trend')],[!!d&&t4===d,'4h '+(t4==='up'?'bullish':t4==='dn'?'bearish':'no trend')+(d&&t4===d?', with the daily':', not with the daily')]]}
 
 $('tfs').innerHTML=TFS.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===tf}">${t}</button>`).join('');
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(stage)setStage(0,true);setTf(b.dataset.t);update()});
@@ -149,18 +149,18 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
  else if(sel&&sel.ev){t=sel.ev.type+(sel.ev.dir==='up'?' up':' down');msg=sel.ev.why;col=sel.ev.dir==='up'?'rgba(63,208,174,.6)':'rgba(240,96,122,.6)';cp.hidden=true}
  else if(s){const up=s.dir==='up',rk=Math.abs(s.entry-s.stop),live=s.status==='open'?(last(bars['1m']).c-s.entry)*(up?1:-1)/rk:0;
   t=(up?'Buy':'Sell')+' · '+(s.status==='open'?'live paper trade':`closed ${(s.r>0?'+':'')+s.r.toFixed(2)}R`);
-  msg=(s.status==='open'?`Now ${(live>0?'+':'')+live.toFixed(2)}R · `:`${s.reason} at ${f2(s.exit)}, after $${cost} cost · `)+`Opened ${tm(s.opened)} at ${f2(s.entry)} · protective stop ${f2(s.stop)}. ${s.note||''}. Exit plan: 15m change of character against, or the New York close.`;
+  msg=(s.status==='open'?`Now ${(live>0?'+':'')+live.toFixed(2)}R · `:`${s.reason} at ${f2(s.exit)}, after $${cost} cost · `)+`Opened ${tm(s.opened)} at ${f2(s.entry)} · protective stop ${f2(s.stop)}. ${s.note||''}. Exit plan: the protective stop, or a 4h change of character against. Trades last days.`;
   col=up?'rgba(63,208,174,.7)':'rgba(240,96,122,.7)';cp.hidden=false;cp._s=s}
- else if(sel&&sel.wait){ck=checksNow();t='Robot waiting';msg='It opens a paper trade only when all of these agree and the 1m then changes character the same way, with room to the next level.';cp.hidden=true}
+ else if(sel&&sel.wait){ck=checksNow();t='Robot waiting';msg='It opens a paper trade when the daily trend is clear and a 4h candle then closes beyond the last 4h swing the same way (break of structure).';cp.hidden=true}
  $('wt').textContent=t||'';$('wm').textContent=msg||'';$('why').style.borderColor=col;$('why').hidden=!!stage||!(t);
  $('ck').hidden=!ck;if(ck)$('ck').innerHTML=ck.map(([y,l])=>`<li class="${y?'y':'n'}">${y?'✓':'✕'} ${l}</li>`).join('');
  const sg=$('sig');if(open&&!stage){sg.hidden=false;sg.className='sig '+(open.dir==='up'?'buy':'sell');$('sigT').textContent=(open.dir==='up'?'BUY':'SELL')+' · LIVE';$('sigS').textContent=''}else sg.hidden=true;
- const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Robot waiting · ${ok}/4 · tap`;p.classList.toggle('go',ok>=3);
+ const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Robot waiting · ${ok}/2 · tap`;p.classList.toggle('go',ok>=2);
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
 function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};update()}
 $('pv').addEventListener('click',()=>jump(-1));$('nx').addEventListener('click',()=>jump(1));
 $('stp2').addEventListener('click',()=>{sel={wait:1};update()});
-$('copy').addEventListener('click',async()=>{const s=$('copy')._s;if(!s)return;const txt=`XAU/USD ${s.dir==='up'?'BUY':'SELL'} (paper)\nEntry ${f2(s.entry)}\nStop ${f2(s.stop)}\nExit: 15m change of character against, or NY close`+(s.status==='closed'?`\nResult ${(s.r>0?'+':'')+s.r.toFixed(2)}R · ${s.reason}`:'');
+$('copy').addEventListener('click',async()=>{const s=$('copy')._s;if(!s)return;const txt=`XAU/USD ${s.dir==='up'?'BUY':'SELL'} (paper)\nEntry ${f2(s.entry)}\nStop ${f2(s.stop)}\nExit: stop, or 4h change of character against`+(s.status==='closed'?`\nResult ${(s.r>0?'+':'')+s.r.toFixed(2)}R · ${s.reason}`:'');
  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy signal',1600)});
 
 function zonesOf(b,m){const n=b.length,s0=Math.max(0,n-90),out={ob:[],fvg:[],liq:[]},A1=b.slice(-14).reduce((a,c)=>a+c.h-c.l,0)/Math.min(14,n);
@@ -171,7 +171,7 @@ function zonesOf(b,m){const n=b.length,s0=Math.max(0,n-90),out={ob:[],fvg:[],liq
  const sw=m.sw.filter(w=>w.i>=s0),tol=A1*.25;for(const hi of [true,false]){const arr=sw.filter(w=>w.hi===hi);for(let a=arr.length-1;a>0;a--){const p=arr[a],q=arr[a-1];if(Math.abs(p.v-q.v)<=tol){const v=hi?Math.max(p.v,q.v):Math.min(p.v,q.v);let x=-1;for(let k=p.conf;k<n;k++){if(hi?b[k].h>v&&b[k].c<v:b[k].l<v&&b[k].c>v){x=k;break}if(hi?b[k].c>v:b[k].c<v)break}out.liq.push({a:q.i,b:p.i,v,hi,sw:x});break}}}
  return out}
 
-const STEPS=[['4h','Top down · 4h','The big trend decides the side. Buy only in a bullish 4h, sell only in a bearish one.'],['1h','Range · 1h','Buy only below the 1h 50% line (discount), sell only above it (premium).'],['15m','Levels · 15m','Gold reacts at round numbers, yesterday’s high and low, the Asia range, order blocks and gaps.'],['1m','Trigger · 1m','The robot waits for the 1m to change character in the trend direction.'],['15m','Trade and exit','Protective stop past the swing. Closes on a 15m change of character against, or the New York close.']];
+const STEPS=[['1d','Trend · daily','The daily trend decides the side. Buy only in a bullish daily, sell only in a bearish one.'],['4h','Trigger · 4h','A 4h candle closes beyond the last 4h swing in the daily direction: a break of structure.'],['4h','Stop · 4h','Protective stop past the last opposite 4h swing, at least one average 4h range away.'],['1h','Levels','Round numbers, yesterday’s high and low and the Asia range show where price may pause. Information only.'],['4h','Trade and exit','Trades last days. Closes on the protective stop or a 4h change of character against. $0.30/oz cost included.']];
 function setStage(n,quiet){stage=n;clearTimeout(anT);$('stp').innerHTML=STEPS.map((_,k)=>`<i class="${k<n?'y':''}"></i>`).join('');
  if(!n){$('cap').classList.remove('on');$('an').textContent='Analyse';if(!quiet)update();return}
  const [t,T,M]=STEPS[n-1];$('capT').textContent=`Step ${n} of 5 · ${T}`;$('capM').textContent=M;$('cap').classList.add('on');$('an').textContent=n<5?'Next step':'Done';sel=null;setTf(t);update();if(n<5)anT=setTimeout(()=>setStage(n+1),5200)}

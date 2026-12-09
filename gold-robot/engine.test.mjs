@@ -24,15 +24,21 @@ test('no look-ahead: decisions on a prefix never change when later candles arriv
 test('open trade closes at the protective stop with cost taken off', () => {
   const m = bars(zig(30, 100, true)), last = m[m.length - 1];
   const open = { dir: 'up', entry: last.c + 5, stop: last.c + 0.05, opened: m[0].t };
-  const d = decide({ m1: m, m15: m, h1: m, h4: m, open });
+  const d = decide({ m1: m, h4: m, d1: m, open });
   assert.equal(d.action, 'close'); assert.equal(d.reason, 'protective stop');
   assert.ok(d.r < -1); // -1R minus cost
 });
 
-test('outside London/New York hours the robot waits', () => {
-  const m = bars(zig(60, 100, true), 60_000, Date.UTC(2026, 11, 8, 2));
-  const d = decide({ m1: m, m15: m, h1: m, h4: m });
-  assert.equal(d.action, 'wait');
+test('opens only right after a 4h break of structure with the daily trend, never late', () => {
+  const H4 = 14_400_000, t0 = Date.UTC(2026, 0, 1);
+  const daily = bars(zig(40, 100, true), 86_400_000, t0 - 60 * 86_400_000);
+  const all = bars(zig(80, 100, true), H4, t0);
+  const n = [...Array(60).keys()].map(i => i + 20).find(n => { const ev = analyse(all.slice(0, n)).ev.at(-1); return ev && ev.k === n - 1 && ev.type === 'BOS'; });
+  const h4 = all.slice(0, n), closeT = h4.at(-1).t + H4, m1 = t => [{ t, o: h4.at(-1).c, h: h4.at(-1).c, l: h4.at(-1).c, c: h4.at(-1).c }];
+  const d = decide({ m1: m1(closeT), h4, d1: daily });
+  assert.equal(d.action, 'open'); assert.equal(d.dir, 'up'); assert.ok(d.stop < d.entry);
+  assert.equal(decide({ m1: m1(closeT + 60 * 60_000), h4, d1: daily }).action, 'wait'); // an hour late: no entry
+  assert.equal(decide({ m1: m1(closeT), h4, d1: bars(zig(40, 200, false), 86_400_000, t0 - 60 * 86_400_000) }).action, 'wait'); // daily against
 });
 
 test('worker: closes an open paper trade at the stop and sends one alert', async () => {
@@ -42,7 +48,7 @@ test('worker: closes an open paper trade at the stop and sends one alert', async
       async first() { return rows.find(r => r.status === 'open') || null; }, async all() { return { results: rows }; } }; } };
   const feed = async (url, opts) => {
     if (String(url).includes('telegram')) { sent.push(JSON.parse(opts.body).text); return new Response('{}'); }
-    const u = new URL(url), iv = u.searchParams.get('interval'), step = { '1m': 1, '15m': 15, '1h': 60, '4h': 240 }[iv] * 60_000;
+    const u = new URL(url), iv = u.searchParams.get('interval'), step = { '1m': 1, '4h': 240, '1d': 1440 }[iv] * 60_000;
     const start = Math.floor(now / step) * step - 60 * step;
     return Response.json({ symbol: 'XAUUSD', interval: iv, bars: Array.from({ length: 60 }, (_, i) => ({ openTime: new Date(start + i * step).toISOString(), open: 4000, high: 4001, low: 3990, close: 4000, volume: 1 })) });
   };

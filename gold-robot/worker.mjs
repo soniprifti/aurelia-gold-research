@@ -1,4 +1,4 @@
-// Gold robot Worker: every minute reads XAUUSD 1m/15m/1h/4h candles, runs the rules, keeps one paper trade, and alerts.
+// Gold robot Worker: every minute reads XAUUSD 1m/4h/daily candles, runs the rules, keeps one paper trade, and alerts.
 import { marketBars } from '../cloud-feed.mjs';
 import { decide, COST } from './engine.mjs';
 
@@ -23,17 +23,17 @@ async function notify(env, text, fetcher) {
 
 export async function run(env, { fetcher = (...a) => fetch(...a), now = Date.now() } = {}) {
   const db = env.DB; await init(db);
-  const [m1, m15, h1, h4] = (await Promise.all(['1m', '15m', '1h', '4h'].map(i => marketBars(MARKET, i, fetcher, now)))).map(a => a.map(toBar));
+  const [m1, h4, d1] = (await Promise.all(['1m', '4h', '1d'].map(i => marketBars(MARKET, i, fetcher, now)))).map(a => a.map(toBar));
   const open = await db.prepare(`SELECT * FROM gold_trades WHERE status='open' LIMIT 1`).first();
-  const d = decide({ m1, m15, h1, h4, open });
+  const d = decide({ m1, h4, d1, open });
   const log = (action, detail) => db.prepare(`INSERT INTO gold_log VALUES(?,?,?)`).bind(now, action, detail ?? null).run();
   if (d.action === 'open') {
     const id = `gold-${d.at}-${d.dir}`;
     const res = await db.prepare(`INSERT OR IGNORE INTO gold_trades(id,dir,entry,stop,opened,status,note) VALUES(?,?,?,?,?, 'open', ?)`)
-      .bind(id, d.dir, d.entry, d.stop, now, `${d.stopWhy}; next level ${d.next ? d.next[1] : 'open'}`).run();
+      .bind(id, d.dir, d.entry, d.stop, now, d.stopWhy).run();
     if (res.meta?.changes) {
       await log('open', id);
-      await notify(env, `XAU/USD ${d.dir === 'up' ? 'BUY' : 'SELL'} (paper)\nEntry ${f2(d.entry)}\nStop ${f2(d.stop)} (${d.stopWhy})\nExit: 15m change of character against, or New York close\nWhy: ${d.checks.map(c => c[1]).join(', ')}, 1m change of character`, fetcher);
+      await notify(env, `XAU/USD ${d.dir === 'up' ? 'BUY' : 'SELL'} (paper)\nEntry ${f2(d.entry)}\nStop ${f2(d.stop)} (${d.stopWhy})\nExit: the stop, or a 4h change of character against\nWhy: ${d.checks.map(c => c[1]).join(', ')}`, fetcher);
     }
   } else if (d.action === 'close') {
     await db.prepare(`UPDATE gold_trades SET status='closed', exit=?, reason=?, r=?, closed=? WHERE id=?`).bind(d.price, d.reason, d.r, now, open.id).run();
