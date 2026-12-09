@@ -1,3 +1,5 @@
+import {goldFeed} from './gold-robot/api.mjs';
+import {run as runGold,setAlerts as setGoldAlerts} from './gold-robot/worker.mjs';
 import {runTrial,trialStatus} from './paper-trial.mjs';
 import {runCentral,centralStatus,selectedMarketScan,ownAlertReceipts,signalDetail,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
 import {runMonitor,monitorStatus,supported} from './monitor.mjs';
@@ -63,6 +65,15 @@ export async function api(req,env,send=deliver){
   if(!readyBinding(env))return json({error:'not_ready'},503);
   try{return json(await trialStatus(env.DB))}catch{return json({error:'trial_unavailable'},503)}
  }
+ // Aurum gold alerts: their own device list, owner code required like GraceX alerts.
+ if(path==='/api/gold/alerts'){
+  if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);
+  if(!await authorized(req,env.OWNER_CODE))return json({error:'not_authorized'},401);
+  if(!readyBinding(env)||!env.VAPID_PRIVATE_JWK)return json({error:'not_ready'},503);
+  try{const data=await boundedJson(req);if(!validSubscription(data.subscription)||typeof data.on!=='boolean')return json({error:'invalid_request'},400);return json(await setGoldAlerts(env.DB,data.subscription,data.on))}
+  catch(e){return json({error:e.message==='too_many_devices'?'too_many_devices':'request_failed'},400)}
+ }
+ if(path==='/api/gold'){try{return json(await goldFeed(env))}catch(e){return json({error:'gold_prices_unavailable',code:String(e?.code||'error')},503)}}
  if(path==='/api/robot'){
   if(req.method!=='GET')return publicRobotJson(req,{error:'method_not_allowed'},405);
   if(!readyBinding(env))return publicRobotJson(req,{error:'not_ready'},503);
@@ -155,7 +166,7 @@ export async function api(req,env,send=deliver){
  }catch{return json({error:'request_failed'},400)}
 }
 export default {
- async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));ctx.waitUntil(runTrial(env).catch(()=>{}));},
+ async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));ctx.waitUntil(runGold(env).catch(()=>{}));ctx.waitUntil(runTrial(env).catch(()=>{}));},
  async fetch(req,env){
   if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
   return env.ASSETS.fetch(req);
