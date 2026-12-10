@@ -1,28 +1,28 @@
 {
-  "updated_utc": "2026-12-09T20:53:20.967585+00:00",
+  "updated_utc": "2026-12-10T22:36:14.665731+00:00",
   "ticker": "GC=F",
   "data_start": "2015-01-02",
-  "data_end": "2026-12-09",
-  "data_points": 3002,
+  "data_end": "2026-12-10",
+  "data_points": 3003,
   "train_start": "2015-01-02",
-  "train_end": "2023-05-11",
-  "test_start": "2023-05-12",
+  "train_end": "2023-05-12",
+  "test_start": "2023-05-15",
   "best_pair": {
     "fast": 40,
     "slow": 60
   },
   "pairs_tested": 174,
   "train": {
-    "strategy_return_pct": 70.83815329177438,
-    "buy_and_hold_pct": 70.36256323777404,
-    "sharpe": 0.7357714990643963,
+    "strategy_return_pct": 70.77897073023142,
+    "buy_and_hold_pct": 70.30354543238828,
+    "sharpe": 0.7351645394632522,
     "max_drawdown_pct": -17.898418203934952,
     "trades": 19
   },
   "test": {
     "strategy_return_pct": 78.17675136348026,
-    "buy_and_hold_pct": 89.48905615923219,
-    "sharpe": 1.1902512385094768,
+    "buy_and_hold_pct": 83.19078418907277,
+    "sharpe": 1.190251238509477,
     "max_drawdown_pct": -20.693470377525223,
     "trades": 7
   },
@@ -3033,9 +3033,9 @@
       "buy_hold": 32016.021059
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "strategy": 29477.346832,
-      "buy_hold": 32270.658085
+      "buy_hold": 31242.832229
     }
   ],
   "assumptions": {
