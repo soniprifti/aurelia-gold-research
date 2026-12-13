@@ -139,7 +139,7 @@ const toast=(a,b)=>{$('tt').textContent=a;$('tm2').textContent=b;$('toast').clas
 async function load(){try{const r=await fetch('/api/gold',{cache:'no-store'});const d=await r.json();if(!r.ok||d.error)throw Error(d.error||'http');
   bars=d.bars;cost=d.cost;for(const t of TFS)A[t]=analyse(bars[t]||[]);
   trades=d.trades.slice().reverse().map(x=>({...x,R:x.r}));
-  for(const x of trades){const key=x.id+x.status;if(!first&&!known.has(key)){x.status==='open'?toast(`${engOf(x)} · ${x.dir==='up'?'Buy':'Sell'} · XAU/USD`,`Entry ${f2(x.entry)} · stop ${f2(x.stop)} · paper`):toast(`${engOf(x)} · close · ${(x.r>0?'+':'')+x.r.toFixed(2)}R`,`${x.reason} at ${f2(x.exit)}`)}known.add(key)}
+  for(const x of trades){const key=x.id+x.status;if(!first&&!known.has(key)){x.status==='open'?toast(`${engOf(x)} · ${x.dir==='up'?'Buy':'Sell'} · XAU/USD`,`Entry ${f2(x.entry)} · stop ${f2(x.stop)} · paper`):toast(`${engOf(x)} · close · ${(x.r>0?'+':'')+x.r.toFixed(2)}R`,`${x.reason} at ${f2(x.exit)}`);sel={s:trades.indexOf(x)};fitTf(x)}known.add(key)}
   first=false;$('err').textContent='';$('srcT').textContent='Live · '+sesOf(last(bars['1m']).t)[2];$('src').style.color=sesOf(last(bars['1m']).t)[3];update()}
  catch(e){$('srcT').textContent='Offline';$('src').style.color='var(--mut)';$('err').textContent='Gold prices are not available right now. Retrying every minute.'}}
 
@@ -159,7 +159,9 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
  const sg=$('sig');if(open&&!stage){sg.hidden=false;sg.className='sig '+(open.dir==='up'?'buy':'sell');const no=trades.filter(x=>x.status==='open').length;$('sigT').textContent=engOf(open)+' '+(open.dir==='up'?'BUY':'SELL')+' · LIVE';$('sigS').textContent=no>1?'+'+(no-1)+' more':''}else sg.hidden=true;
  const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Aurum · ${ok}/3 ready · tap`;p.classList.toggle('go',ok>=1);
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
-function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};update()}
+/* Show a whole trade, live or old, win or loss: the smallest timeframe whose loaded candles reach back before its entry. */
+function fitTf(x){const need=(x.closed||Date.now())-x.opened;for(const t of TFS){const b=bars[t];if(b&&b.length>20&&b[0].t<=x.opened-need/4){if(t!==tf)setTf(t);return}}if(tf!=='1d')setTf('1d')}
+function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};fitTf(trades[i]);update()}
 /* Gold alerts: Aurum's own list of devices, separate from GraceX's crypto alerts. Same owner code as GraceX, never saved. */
 const AK='gracex-aurum-alerts',setA=on=>{try{localStorage.setItem(AK,on?'1':'0')}catch{}const b=$('al');b.textContent=on?'Gold alerts on':'Gold alerts off';b.setAttribute('aria-pressed',on);b.style.color=on?'var(--gold)':'var(--mut)'};
 let aOn=false;try{aOn=localStorage.getItem(AK)==='1'}catch{}setA(aOn);
