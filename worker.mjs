@@ -1,5 +1,5 @@
 import {goldFeed} from './gold-robot/api.mjs';
-import {run as runGold,setAlerts as setGoldAlerts} from './gold-robot/worker.mjs';
+import {run as runGold,setAlerts as setGoldAlerts,alertsOn as goldAlertsOn} from './gold-robot/worker.mjs';
 import {runTrial,trialStatus} from './paper-trial.mjs';
 import {runCentral,centralStatus,selectedMarketScan,ownAlertReceipts,signalDetail,setEnabled,init as initCentral,enroll as enrollCentral,subscriber,remove as removeCentral} from './central.mjs';
 import {runMonitor,monitorStatus,supported} from './monitor.mjs';
@@ -64,6 +64,12 @@ export async function api(req,env,send=deliver){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   if(!readyBinding(env))return json({error:'not_ready'},503);
   try{return json(await trialStatus(env.DB))}catch{return json({error:'trial_unavailable'},503)}
+ }
+ // Aurum: does this phone get gold alerts? No code needed: the push endpoint is the phone's own secret.
+ if(path==='/api/gold/alerts/status'){
+  if(req.method!=='POST'||req.headers.get('Origin')!==ORIGIN)return json({error:'origin_or_method_not_allowed'},403);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{const d=await boundedJson(req);if(typeof d.endpoint!=='string'||!d.endpoint.startsWith('https://')||d.endpoint.length>1000)return json({error:'invalid_request'},400);return json({on:await goldAlertsOn(env.DB,d.endpoint)})}catch{return json({error:'request_failed'},400)}
  }
  // Aurum gold alerts: their own device list, owner code required like GraceX alerts.
  if(path==='/api/gold/alerts'){

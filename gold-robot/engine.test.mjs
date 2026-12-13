@@ -91,3 +91,46 @@ test('gold alerts: devices switch on and off, at most 10', async () => {
   assert.deepEqual(await setAlerts(db, sub(3), true), { on: true }); // same device again is fine
   await setAlerts(db, sub(3), false); assert.equal(rows.size, 9);
 });
+
+// A D1-shaped wrapper over in-memory SQLite, for the robot's real SQL.
+async function d1() {
+  const { DatabaseSync } = await import('node:sqlite'), sql = new DatabaseSync(':memory:');
+  return { sql, prepare(q) { let a = []; const st = { bind(...x) { a = x; return st; },
+    async run() { const r = sql.prepare(q).run(...a); return { meta: { changes: Number(r.changes) } }; },
+    async first() { return sql.prepare(q).get(...a) ?? null; }, async all() { return { results: sql.prepare(q).all(...a) }; } }; return st; } };
+}
+
+test('health: one paused push after 90 minutes without gold prices while gold is open, one when back', async () => {
+  const { run, goldOpen } = await import('./worker.mjs'), db = await d1(), sent = [];
+  const wed = Date.UTC(2026, 11, 9, 10), bad = async () => { throw new Error('down'); };
+  const at = t => async url => { const u = new URL(url), iv = u.searchParams.get('interval'), step = { '1m': 1, '4h': 240, '1d': 1440 }[iv] * 60_000, start = Math.floor(t / step) * step - 60 * step;
+    return Response.json({ symbol: 'XAUUSD', interval: iv, bars: Array.from({ length: 60 }, (_, i) => ({ openTime: new Date(start + i * step).toISOString(), open: 4000, high: 4001, low: 3999, close: 4000, volume: 1 })) }); };
+  const push = async (_e, title) => sent.push(title);
+  assert.equal(goldOpen(Date.UTC(2026, 11, 12, 12)), false); assert.equal(goldOpen(wed), true); // Saturday shut, Wednesday open
+  await run({ DB: db }, { fetcher: at(wed), now: wed, push }); // the feed works at 10:00
+  for (const m of [30, 60, 100, 120]) await run({ DB: db }, { fetcher: bad, now: wed + m * 60_000, push }).catch(() => {});
+  assert.deepEqual(sent, ['GRACEX AURUM · robot paused']);
+  await run({ DB: db }, { fetcher: at(wed + 130 * 60_000), now: wed + 130 * 60_000, push });
+  assert.deepEqual(sent, ['GRACEX AURUM · robot paused', 'GRACEX AURUM · robot back']);
+});
+
+test('one alert switch: gold alerts reach GraceX alert phones too, once each, respecting their filter', async () => {
+  const { init, setAlerts } = await import('./worker.mjs'), db = await d1();
+  await init(db);
+  db.sql.exec(`CREATE TABLE gx8_subs(id TEXT, subscription TEXT, filter TEXT)`);
+  const sub = n => JSON.stringify({ endpoint: 'https://push.example/' + n, keys: { p256dh: 'p', auth: 'a' } });
+  db.sql.prepare(`INSERT INTO gx8_subs VALUES(?,?,?)`).run('a', sub('all'), '*');
+  db.sql.prepare(`INSERT INTO gx8_subs VALUES(?,?,?)`).run('b', sub('btc'), 'BTCUSD,ETHUSD');
+  db.sql.prepare(`INSERT INTO gx8_subs VALUES(?,?,?)`).run('c', sub('own'), '*');
+  await setAlerts(db, JSON.parse(sub('own')), true);
+  const { targets } = await import('./worker.mjs');
+  assert.deepEqual((await targets(db)).map(r => r.endpoint).sort(), ['https://push.example/all', 'https://push.example/own']);
+});
+
+test('alert status: a phone with GraceX alerts on shows gold alerts on', async () => {
+  const { alertsOn } = await import('./worker.mjs'), db = await d1();
+  db.sql.exec(`CREATE TABLE gx8_subs(id TEXT, subscription TEXT, filter TEXT)`);
+  db.sql.prepare(`INSERT INTO gx8_subs VALUES(?,?,?)`).run('a', JSON.stringify({ endpoint: 'https://push.example/me', keys: { p256dh: 'p', auth: 'a' } }), '*');
+  assert.equal(await alertsOn(db, 'https://push.example/me'), true);
+  assert.equal(await alertsOn(db, 'https://push.example/other'), false);
+});
