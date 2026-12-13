@@ -25,7 +25,7 @@ async function coinbaseCandles(product,seconds,fetcher,end){
  return rows.map(r=>{const [t,l,h,o,c,v]=r.map(Number);if(![t,l,h,o,c,v].every(Number.isFinite)||!(l>0)||h<Math.max(o,c)||l>Math.min(o,c))throw new FeedError('invalid_candles');return {time:t*1000,open:o,high:h,low:l,close:c,volume:v}});
 }
 export async function coinbaseBars(symbol,interval,fetcher,now=Date.now()){
- const product=coinbaseProduct(symbol),step=INTERVAL_MS[interval];if(!product||!step)throw new FeedError('no_backup_feed');
+ const product=coinbaseProduct(symbol),step=INTERVAL_MS[interval];if(!product||!step||!(CB_SECONDS[interval]||interval==='4h'))throw new FeedError('no_backup_feed'); // Coinbase has no 30m
  let raw;
  if(interval==='4h'){const hour=3600000,edge=Math.floor(now/hour)*hour;const parts=await Promise.all([coinbaseCandles(product,3600,fetcher,edge),coinbaseCandles(product,3600,fetcher,edge-300*hour)]);
   const buckets=new Map();for(const b of parts.flat()){const t=Math.floor(b.time/step)*step,x=buckets.get(t)||{time:t,parts:new Map()};x.parts.set(b.time,b);buckets.set(t,x)}

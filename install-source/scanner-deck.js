@@ -2,16 +2,13 @@
 // and one status line with the scanner's backtest proof. Home gets the same chips.
 import {PROOF} from './scanner-proof.js';
 const doc=document,NS='http://www.w3.org/2000/svg';
-const LIST=[['trinity','Trinity'],['flow','Flow'],['sniper','Sniper'],['squeeze','Squeeze'],['reversal','Reversal']];
-const FULL={flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal',trinity:'GraceX Trinity'};
+const LIST=[['trinity','Trinity'],['flow','Flow']];
+const FULL={flow:'GraceX Flow',trinity:'GraceX Trinity'};
 const h=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const s=(tag,a)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n;};
 function glyph(name){
  const g=s('svg',{viewBox:'0 0 24 24',class:'gx-chip-glyph','aria-hidden':'true'});
  if(name==='flow')for(const y of [9,15])g.append(s('path',{d:`M2 ${y}q3-3 6 0t6 0t6 0`}));
- if(name==='sniper'){g.append(s('circle',{cx:12,cy:12,r:7}),s('circle',{cx:12,cy:12,r:1.6,class:'gx-chip-dotfill'}));for(const d of ['M12 2v4','M12 18v4','M2 12h4','M18 12h4'])g.append(s('path',{d}));}
- if(name==='squeeze')g.append(s('path',{d:'M2 5q10 7 20 0'}),s('path',{d:'M2 19q10-7 20 0'}));
- if(name==='reversal')g.append(s('path',{d:'M4 6q3 14 8 12t8-12'}),s('path',{d:'M17 6l3 0 0 3'}));
  if(name==='trinity')g.append(s('path',{d:'M12 4L21 19H3Z'}),s('circle',{cx:12,cy:14,r:1.6,class:'gx-chip-dotfill'}));
  if(name==='aurum')g.append(s('path',{d:'M5 17h14l-2.5-6h-9Z'}),s('path',{d:'M9 11l1.2-4h3.6l1.2 4'}));
  return g;

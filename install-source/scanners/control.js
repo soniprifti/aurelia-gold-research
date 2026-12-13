@@ -5,7 +5,8 @@ import {STRATEGIES,context,overlay,pastSignals} from './strategies.js';
 import {PROOF} from './scanner-proof.js';
 import {preset} from './presets.js';
 import {STEP,liveView,trinityRead,exitsOf} from './trinity.js';
-export const SCANNERS={trinity:'GraceX Trinity',flow:'GraceX Flow',sniper:'Sniper',squeeze:'Squeeze',reversal:'Reversal'};
+// Sniper, Squeeze and Reversal were removed from the app (2026-12-13): 5, 5 and 1 of 90 backtests passed, about what luck gives.
+export const SCANNERS={trinity:'GraceX Trinity',flow:'GraceX Flow'};
 // Backtest verdict for one market, timeframe and scanner. Untested combinations never show signals.
 export function proofFor(key,strategy,proof=PROOF){const [sym,iv]=String(key).split(':');const row=proof.results?.[String(sym).replace('XBT','BTC')+'|'+iv+'|'+strategy];return row?{proven:row[0]===1,trades:row[1],winRate:row[2],netR:row[3],pf:row[4],curve:row[5]||[],variant:row[6]||'gracex',otherNetR:row[7],otherTrades:row[8]}:null;}
 // Latest closed-candle signal for a strategy, or one from the previous three candles shown as recent.

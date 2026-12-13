@@ -320,3 +320,27 @@ test('robot universe: top 30 refreshed hourly, open-trade markets kept, forex dr
  assert.equal(urls.length,before,'catalog not refetched within the hour');
  sql.close();
 });
+
+test('Trinity gets 30m candles: the feed knows the 30m step (without it Bias can never pass)', async () => {
+  const { INTERVAL_MS } = await import('./gracex-core.mjs');
+  assert.equal(INTERVAL_MS['30m'], 1_800_000);
+  const { marketBars } = await import('./cloud-feed.mjs');
+  let asked = null;
+  const fetcher = async url => { asked ??= new URL(url?.url || String(url)); return new Response(JSON.stringify({ error: [], result: { XXBTZUSD: [], last: 0 } })); };
+  await marketBars(['BTCUSD', 'kraken', 'XXBTZUSD'], '30m', fetcher, Date.now()).catch(() => {});
+  assert.equal(asked?.searchParams.get('interval'), '30');
+});
+
+test('Trinity pipeline counts each skipped setup at the first check it failed', async () => {
+  const { trinityFunnel } = await import('./central.mjs');
+  const f = trinityFunnel([
+    { action: 'skipped', reason: 'News: USD high-impact "CPI" at 13:30 UTC.' },
+    { action: 'skipped', reason: 'Expired after 3 candles. Last check: Bias: 15m, 30m and 1h do not share one direction.' },
+    { action: 'skipped', reason: 'Bias: Not all of 15m, 30m, 1h are Strong (ADX 30+).' },
+    { action: 'skipped', reason: 'Confirm 6/8: misses POC 1h, Trend 4h.' },
+    { action: 'skipped', reason: 'Limit reached: 4 Trinity trades open.' },
+    { action: 'opened', reason: 'Paper position opened.' },
+  ]);
+  assert.equal(f.seen, 6); assert.equal(f.traded, 1);
+  assert.deepEqual(f.steps.map(s => s.count), [6, 5, 3, 3, 2, 2, 2, 1]);
+});
