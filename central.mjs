@@ -395,7 +395,18 @@ export async function centralStatus(db,now=Date.now()){
  const activeWatchesPublic=activeWatches.filter(r=>!confirmedIds.has(`gx8-${r.symbol}-${interval}-${r.barTime+INTERVAL_MS[interval]}-${r.side}`));
  const watching=activeWatchesPublic[0]||null;
  const trinity={mode:TRINITY_MODE,records:(await all(db,'SELECT data FROM gx15_trinity ORDER BY at DESC LIMIT 200')).map(r=>parse(r.data,{}))};
- return {trinity,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 6 minutes. GraceX Trinity is the robot strategy (paper only).'};
+ const trinityPipeline=trinityFunnel((await all(db,"SELECT json_extract(data,'$.action') AS action,json_extract(data,'$.reason') AS reason FROM gx15_trinity WHERE at>?",now-7*864e5)));
+ return {trinity,trinityPipeline,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 6 minutes. GraceX Trinity is the robot strategy (paper only).'};
+}
+// Trinity pipeline: how many Wave setups reached each check, from the robot's own skip reasons (last 7 days).
+// Each skip is counted at the first check it failed; expired setups count at their last check.
+const STAGES=[['news','News clear',/^News/],['bias','Bias (15m, 30m, 1h agree, trending, strong)',/^Bias/],['wave','Wave with the Bias',/^Wave/],['confirm','Confirm 8/8',/^Confirm/],['volume','Volume',/^Volume/],['price','Price still near entry, 1:1 reward',/^(Price|No exit)/],['risk','Risk limits (paused, coin open, 4 max)',/^(Robot paused|A Trinity trade|Limit)/]];
+export function trinityFunnel(rows){
+ const failed=Object.fromEntries(STAGES.map(s=>[s[0],0]));let traded=0,other=0;
+ for(const r of rows){if(r.action==='opened'){traded++;continue}const why=String(r.reason||'').replace(/^Expired after 3 candles\. Last check: /,'');const s=STAGES.find(x=>x[2].test(why));s?failed[s[0]]++:other++}
+ let left=rows.length;const steps=[{label:'Setups seen',count:left}];
+ for(const [k,label] of STAGES){left-=failed[k];steps.push({label,count:left,stopped:failed[k]})}
+ return {days:7,seen:rows.length,traded,other,steps};
 }
 export async function signalDetail(db,id,now=Date.now()){
  if(!/^(gx8-|gx9-watch-)[A-Z0-9a-z-]{5,110}$/.test(id))return null;
