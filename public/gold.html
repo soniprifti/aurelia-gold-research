@@ -69,7 +69,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 .cap.on{opacity:1;transform:none}[hidden]{display:none!important}.cap b{display:block;color:var(--gold);font-size:12px;margin-bottom:2px}
 .steps{display:flex;gap:3px;margin-bottom:6px}.steps i{flex:1;height:3px;border-radius:2px;background:rgba(105,80,120,.6)}.steps i.y{background:var(--gold)}
 .ck{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;font-size:10.5px}
-.ck li{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ck .y{color:#9ff0d6}.ck .n{color:#ffb3c1}
+.ck li{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ck .y{color:#9ff0d6}.ck .n{color:#ffb3c1}.ck .s{grid-column:1/-1;white-space:normal;color:var(--mut)}.ck .w{grid-column:1/-1;white-space:normal}
 </style>
 <section class="chart" id="chart" aria-label="Gold chart with swing points, breaks of structure and changes of character"><svg id="svg" role="img" aria-label="Structure chart"></svg><div class="ro m" id="ro"></div><div class="sig" id="sig" hidden><span class="dot"></span><b id="sigT">BUY</b><span id="sigS"></span></div><section class="why" id="why" aria-live="polite" hidden><h2 id="wt">Reading structure</h2><button type="button" id="copy" hidden style="position:absolute;right:8px;top:7px;min-height:30px;padding:0 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(242,198,109,.14);color:var(--gold);font-weight:800;font-size:12px">Copy signal</button><p id="wm">Finding confirmed swings.</p>
 <ul class="ck" id="ck" hidden></ul><div class="lv" id="lvs" hidden><div><span style="color:var(--mut)" id="l1n">Protected low</span><b class="m" id="l1">—</b></div><div><span style="color:var(--mut)" id="l2n">Break level</span><b class="m" id="l2">—</b></div></div></section><button type="button" class="stp" id="stp2"></button><div class="nav2"><button type="button" id="pv" aria-label="Previous signal">‹</button><span id="nvl">Signals</span><button type="button" id="nx" aria-label="Next signal">›</button></div><div class="cap" id="cap" aria-live="polite"><div class="steps" id="stp"></div><b id="capT"></b><span id="capM"></span></div></section>
@@ -128,6 +128,11 @@ function levels(){const h1=bars['1h']||[],m15=bars['15m']||[],m1=bars['1m']||[];
 const last=(a)=>a[a.length-1];
 const ENG={rider:'Rider',swing:'Swing',friday:'Friday'},EXIT={rider:'the protective stop, or a daily change of character down. Holds for weeks.',swing:'the protective stop, or a 4h change of character against. Holds for days.',friday:'the protective stop, or 20:45 UTC on Friday. Holds one day.'};
 const engOf=x=>ENG[x.engine||'rider'];
+/* Live paper results per engine next to what the 22-year backtest (2004-2025, cost included) expects.
+   shortcut: counts the last 60 trades the feed sends; fine for months, add a stats query when trades pass 60. */
+const TEST={rider:[30,.38],swing:[37,.09],friday:[54,.05]};
+function liveVsTest(){return Object.keys(ENG).map(e=>{const c=trades.filter(x=>(x.engine||'rider')===e&&x.status==='closed'),w=c.filter(x=>x.r>0).length,R=c.reduce((s,x)=>s+x.r,0),[tw,tr]=TEST[e];
+ return [null,`${ENG[e]} · live ${c.length} trade${c.length===1?'':'s'}${c.length?`, ${Math.round(w/c.length*100)}% won, ${R>=0?'+':''}${R.toFixed(2)}R`:''} · test ${tw}% won, +${tr}R a trade`]})}
 function checksNow(){const a4=A['4h'],ad=A['1d'];if(!a4||!ad)return [];const t4=last(a4.trAt),d=last(ad.trAt),now=new Date(last(bars['1m']).t),dn=now.getUTCDay();
  return [[t4==='up','Rider · 4h '+(t4==='up'?'bullish: buys on the next 4h break up':'not bullish: no buys yet')],[!!d&&t4===d,'Swing · daily '+(d==='up'?'bullish':d==='dn'?'bearish':'no trend')+', 4h '+(t4===d&&d?'agrees':'does not agree')],[dn===4,'Friday · buys Thursday 20:45 UTC'+(dn===4?' (today)':'')]]}
 
@@ -153,9 +158,9 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
   t=engOf(s)+' · '+(up?'Buy':'Sell')+' · '+(s.status==='open'?'live paper trade':`closed ${(s.r>0?'+':'')+s.r.toFixed(2)}R`);
   msg=(s.status==='open'?`Now ${(live>0?'+':'')+live.toFixed(2)}R · `:`${s.reason} at ${f2(s.exit)}, after $${cost} cost · `)+`Opened ${tm(s.opened)} at ${f2(s.entry)} · protective stop ${f2(s.stop)}. ${s.note||''}. Exit plan: ${EXIT[s.engine||'rider']}`;
   col=up?'rgba(63,208,174,.7)':'rgba(240,96,122,.7)';cp.hidden=false;cp._s=s}
- else if(sel&&sel.wait){ck=checksNow();t='Aurum · 3 engines';msg='Each engine keeps its own paper trade. A tick means that engine is ready for its trigger.';cp.hidden=true}
+ else if(sel&&sel.wait){ck=[...checksNow(),...liveVsTest()];t='Aurum · 3 engines';msg='Each engine keeps its own paper trade. A tick means that engine is ready for its trigger. Below: live paper results next to the 22-year test.';cp.hidden=true}
  $('wt').textContent=t||'';$('wm').textContent=msg||'';$('why').style.borderColor=col;$('why').hidden=!!stage||!(t);
- $('ck').hidden=!ck;if(ck)$('ck').innerHTML=ck.map(([y,l])=>`<li class="${y?'y':'n'}">${y?'✓':'✕'} ${l}</li>`).join('');
+ $('ck').hidden=!ck;if(ck)$('ck').innerHTML=ck.map(([y,l])=>`<li class="${y==null?'s':y?'y':'n'}${l.length>26?' w':''}">${y==null?'·':y?'✓':'✕'} ${l}</li>`).join('');
  const sg=$('sig');if(open&&!stage){sg.hidden=false;sg.className='sig '+(open.dir==='up'?'buy':'sell');const no=trades.filter(x=>x.status==='open').length;$('sigT').textContent=engOf(open)+' '+(open.dir==='up'?'BUY':'SELL')+' · LIVE';$('sigS').textContent=no>1?'+'+(no-1)+' more':''}else sg.hidden=true;
  const ckn=checksNow(),ok=ckn.filter(c=>c[0]).length,p=$('stp2');p.hidden=!!stage||!!open||!!sel;p.textContent=`Aurum · ${ok}/3 ready · tap`;p.classList.toggle('go',ok>=1);
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
