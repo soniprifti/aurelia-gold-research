@@ -170,6 +170,9 @@ function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.le
 /* Gold alerts: Aurum's own list of devices, separate from GraceX's crypto alerts. Same owner code as GraceX, never saved. */
 const AK='gracex-aurum-alerts',setA=on=>{try{localStorage.setItem(AK,on?'1':'0')}catch{}const b=$('al');b.textContent=on?'Gold alerts on':'Gold alerts off';b.setAttribute('aria-pressed',on);b.style.color=on?'var(--gold)':'var(--mut)'};
 let aOn=false;try{aOn=localStorage.getItem(AK)==='1'}catch{}setA(aOn);
+/* Ask the server whether this phone really gets gold alerts (GraceX phone alerts count too), so the label never lies. */
+(async()=>{try{const reg=await navigator.serviceWorker?.getRegistration('/'),sub=await reg?.pushManager?.getSubscription();if(!sub)return;
+ const r=await fetch('/api/gold/alerts/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});if(r.ok){aOn=!!(await r.json()).on;setA(aOn)}}catch{}})();
 $('al').addEventListener('click',async()=>{const on=!aOn;try{
  if(!('serviceWorker'in navigator)||!('PushManager'in window))throw Error('Alerts need the GraceX app over HTTPS.');
  if(on&&await Notification.requestPermission()!=='granted')throw Error('Notifications are not allowed for GraceX.');

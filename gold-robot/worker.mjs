@@ -32,6 +32,8 @@ export async function setAlerts(db, sub, on, now = Date.now()) {
   return { on: true };
 }
 // One switch: phones with GraceX phone alerts on (for every market, or with XAUUSD in their filter) get gold alerts too.
+// Whether this phone gets gold alerts (own switch or GraceX phone alerts). The endpoint is known only to that phone.
+export async function alertsOn(db, endpoint) { await init(db); return (await targets(db)).some(r => r.endpoint === endpoint); }
 export async function targets(db) {
   const rows = (await db.prepare(`SELECT endpoint, subscription, 1 AS own FROM gold_subs LIMIT ${MAX_SUBS}`).all()).results || [];
   try {

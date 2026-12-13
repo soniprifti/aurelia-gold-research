@@ -126,3 +126,11 @@ test('one alert switch: gold alerts reach GraceX alert phones too, once each, re
   const { targets } = await import('./worker.mjs');
   assert.deepEqual((await targets(db)).map(r => r.endpoint).sort(), ['https://push.example/all', 'https://push.example/own']);
 });
+
+test('alert status: a phone with GraceX alerts on shows gold alerts on', async () => {
+  const { alertsOn } = await import('./worker.mjs'), db = await d1();
+  db.sql.exec(`CREATE TABLE gx8_subs(id TEXT, subscription TEXT, filter TEXT)`);
+  db.sql.prepare(`INSERT INTO gx8_subs VALUES(?,?,?)`).run('a', JSON.stringify({ endpoint: 'https://push.example/me', keys: { p256dh: 'p', auth: 'a' } }), '*');
+  assert.equal(await alertsOn(db, 'https://push.example/me'), true);
+  assert.equal(await alertsOn(db, 'https://push.example/other'), false);
+});
