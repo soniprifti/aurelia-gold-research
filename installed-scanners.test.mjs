@@ -168,11 +168,14 @@ test('scanner signals stay hidden where the backtest did not pass',()=>{
 test('a scanner picked on one chart works only on that market',()=>{
  const nodes=new Map(),events={},doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node('p'));return nodes.get(id);},defaultView:{addEventListener:(t,f)=>events[t]=f,dispatchEvent(){},CustomEvent:class{}}};
  let saved=null;const scanner=bindChartScanner(doc,()=>{},{getItem:()=>saved,setItem:(_,v)=>saved=v},Date.now,{results:{}});
- scanner.reset('BTCUSD:1h');events['gx-scanner-select']({detail:{strategy:'sniper'}});assert.equal(scanner.strategy(),'sniper');
+ scanner.reset('BTCUSD:1h');events['gx-scanner-select']({detail:{strategy:'flow'}});assert.equal(scanner.strategy(),'flow');
  scanner.reset('ETHUSD:1h');assert.equal(scanner.strategy(),'trinity','Trinity is the default scanner');
  doc.getElementById('gx-scanner-pick').listeners.click();
- scanner.reset('BTCUSD:15m');assert.equal(scanner.strategy(),'sniper','same market keeps its scanner on any timeframe');
- assert.deepEqual(JSON.parse(saved),{BTCUSD:{strategy:'sniper',enabled:true},ETHUSD:{strategy:'trinity',enabled:false}});
+ scanner.reset('BTCUSD:15m');assert.equal(scanner.strategy(),'flow','same market keeps its scanner on any timeframe');
+ assert.deepEqual(JSON.parse(saved),{BTCUSD:{strategy:'flow',enabled:true},ETHUSD:{strategy:'trinity',enabled:false}});
+ // A removed scanner saved on a phone falls back to Trinity and can no longer be picked.
+ saved=JSON.stringify({SOLUSD:{strategy:'sniper',enabled:true}});scanner.reset('SOLUSD:1h');assert.equal(scanner.strategy(),'trinity');
+ events['gx-scanner-select']({detail:{strategy:'squeeze'}});assert.equal(scanner.strategy(),'trinity');
 });
 
 test('generated workspace modules use one chart-state module identity',()=>{

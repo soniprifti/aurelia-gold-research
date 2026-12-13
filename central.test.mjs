@@ -320,3 +320,13 @@ test('robot universe: top 30 refreshed hourly, open-trade markets kept, forex dr
  assert.equal(urls.length,before,'catalog not refetched within the hour');
  sql.close();
 });
+
+test('Trinity gets 30m candles: the feed knows the 30m step (without it Bias can never pass)', async () => {
+  const { INTERVAL_MS } = await import('./gracex-core.mjs');
+  assert.equal(INTERVAL_MS['30m'], 1_800_000);
+  const { marketBars } = await import('./cloud-feed.mjs');
+  let asked = null;
+  const fetcher = async url => { asked ??= new URL(url?.url || String(url)); return new Response(JSON.stringify({ error: [], result: { XXBTZUSD: [], last: 0 } })); };
+  await marketBars(['BTCUSD', 'kraken', 'XXBTZUSD'], '30m', fetcher, Date.now()).catch(() => {});
+  assert.equal(asked?.searchParams.get('interval'), '30');
+});
