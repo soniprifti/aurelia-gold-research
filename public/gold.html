@@ -106,7 +106,7 @@ const C={up:'#3fd0ae',dn:'#f0607a',gold:'#f2c66d',chk:'#e4bae9',mut:'#cdbad8'};
 const f2=v=>{const [i,d]=Math.abs(v).toFixed(2).split('.');return (v<0?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+d};
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p2=n=>(n<10?'0':'')+n,tm=t=>{const d=new Date(t);return d.getUTCDate()+' '+MO[d.getUTCMonth()]+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
 const TFS=['1m','5m','15m','1h','4h','1d'],MS={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
-let tf='15m',bars={},A={},trades=[],stage=0,anT=null,sel=null,cross=null,cost=.3,known=new Set(),first=true;
+let tf='15m',bars={},A={},trades=[],stage=0,anT=null,sel=null,cross=null,cost=.3,known=new Set(),first=true,zv=70,pan=null;
 const SES=[[0,7,'Asia','#8f7d9b'],[7,12,'London','#f2c66d'],[12,16,'London + NY','#f3c4a9'],[16,21,'New York','#e4bae9'],[21,24,'Quiet','#5f5068']];
 const sesOf=t=>{const h=new Date(t).getUTCHours();return SES.find(x=>h>=x[0]&&h<x[1])};
 
@@ -133,7 +133,7 @@ function checksNow(){const a4=A['4h'],ad=A['1d'];if(!a4||!ad)return [];const t4=
 
 $('tfs').innerHTML=TFS.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===tf}">${t}</button>`).join('');
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(stage)setStage(0,true);setTf(b.dataset.t);update()});
-function setTf(t){tf=t;for(const x of $('tfs').children)x.setAttribute('aria-pressed',x.dataset.t===tf);$('tfl').textContent=tf}
+function setTf(t){tf=t;pan=null;for(const x of $('tfs').children)x.setAttribute('aria-pressed',x.dataset.t===tf);$('tfl').textContent=tf}
 const toast=(a,b)=>{$('tt').textContent=a;$('tm2').textContent=b;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),4200)};
 
 async function load(){try{const r=await fetch('/api/gold',{cache:'no-store'});const d=await r.json();if(!r.ok||d.error)throw Error(d.error||'http');
@@ -161,7 +161,7 @@ function explain(){const open=trades.find(x=>x.status==='open'),s=sel&&sel.s!=nu
  const i=sel&&sel.s!=null?sel.s:-1;$('nvl').textContent=trades.length?(i>=0?`${i+1} / ${trades.length}`:`${trades.length} trades`):'No trades yet'}
 /* Show a whole trade, live or old, win or loss: the smallest timeframe whose loaded candles reach back before its entry. */
 function fitTf(x){const need=(x.closed||Date.now())-x.opened;for(const t of TFS){const b=bars[t];if(b&&b.length>20&&b[0].t<=x.opened-need/4){if(t!==tf)setTf(t);return}}if(tf!=='1d')setTf('1d')}
-function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};fitTf(trades[i]);update()}
+function jump(d){if(!trades.length)return;let i=sel&&sel.s!=null?sel.s:trades.length;i=Math.max(0,Math.min(trades.length-1,i+d));sel={s:i};pan=null;fitTf(trades[i]);update()}
 /* Gold alerts: Aurum's own list of devices, separate from GraceX's crypto alerts. Same owner code as GraceX, never saved. */
 const AK='gracex-aurum-alerts',setA=on=>{try{localStorage.setItem(AK,on?'1':'0')}catch{}const b=$('al');b.textContent=on?'Gold alerts on':'Gold alerts off';b.setAttribute('aria-pressed',on);b.style.color=on?'var(--gold)':'var(--mut)'};
 let aOn=false;try{aOn=localStorage.getItem(AK)==='1'}catch{}setA(aOn);
@@ -196,8 +196,8 @@ function setStage(n,quiet){stage=n;clearTimeout(anT);$('stp').innerHTML=STEPS.ma
 $('an').addEventListener('click',()=>setStage(stage>=5?0:stage+1));
 
 function draw(){const box=$('chart'),W=box.clientWidth,H=box.clientHeight,b=bars[tf],m=A[tf];if(!W||!b?.length)return;
- const view=70,n=b.length,ms=MS[tf],idx=t=>{let lo=0,hi=n-1;if(t<b[0].t)return -1;while(lo<hi){const mid=(lo+hi+1)>>1;if(b[mid].t<=t)lo=mid;else hi=mid-1}return lo};
- const fs=sel&&sel.s!=null?trades[sel.s]:null;let off=Math.max(0,n-view);if(fs){const i=idx(fs.opened-6e4);if(i>=0&&i<off)off=Math.max(0,i-Math.floor(view*.35))}
+ const n=b.length,view=Math.min(zv,n),ms=MS[tf],idx=t=>{let lo=0,hi=n-1;if(t<b[0].t)return -1;while(lo<hi){const mid=(lo+hi+1)>>1;if(b[mid].t<=t)lo=mid;else hi=mid-1}return lo};
+ const fs=sel&&sel.s!=null?trades[sel.s]:null;let off=Math.max(0,n-view);if(pan!=null)off=Math.max(0,Math.min(n-view,Math.round(n-view-pan)));else if(fs){const i=idx(fs.opened-6e4);if(i>=0&&i<off)off=Math.max(0,i-Math.floor(view*.35))}
  const vb=b.slice(off,off+view),nEnd=off+vb.length,R=56,PW=W-R,pad=16,padT=$('why').hidden?16:$('why').offsetHeight+18;
  const open=trades.find(x=>x.status==='open'),plan=fs||open;
  let hi=Math.max(...vb.map(x=>x.h)),lo=Math.min(...vb.map(x=>x.l));if(plan&&idx(plan.opened-6e4)>=off){hi=Math.max(hi,plan.entry,plan.stop);lo=Math.min(lo,plan.entry,plan.stop)}
@@ -227,9 +227,24 @@ function draw(){const box=$('chart'),W=box.clientWidth,H=box.clientHeight,b=bars
 
 $('svg').addEventListener('click',e=>{const m=A[tf],g=e.target.closest('[data-s],[data-sw],[data-ev]');if(!g){sel=null;update();return}
  if(g.dataset.s!=null)sel={s:+g.dataset.s};else if(g.dataset.sw!=null)sel={sw:m.sw[+g.dataset.sw]};else sel={ev:m.ev[+g.dataset.ev]};update()});
-$('chart').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons){const r=$('chart').getBoundingClientRect();cross={x:e.clientX-r.left,y:e.clientY-r.top};draw()}});
-$('chart').addEventListener('pointerleave',()=>{cross=null;draw()});
-$('chart').addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){cross=null;draw()}});
+/* Move the chart: drag sideways to scroll back in time, pinch or mouse wheel to zoom, double-tap to reset.
+   A still press (no drag) still shows the crosshair; a drag never counts as a tap on a marker. */
+const ptr=new Map();let g0=null,moved=false,lastTap=0;
+const bwNow=()=>($('chart').clientWidth-56)*.9/Math.min(zv,bars[tf]?.length||zv);
+$('chart').addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+ g0=ptr.size===2?{d:Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...ptr.values()])),zv}:{x:e.clientX,pan:pan??0}});
+$('chart').addEventListener('pointermove',e=>{const r=$('chart').getBoundingClientRect();
+ if(ptr.has(e.pointerId)){ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===2&&g0?.d){const d=Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...ptr.values()]));const n=bars[tf]?.length||120;zv=Math.round(Math.max(20,Math.min(n,g0.zv*g0.d/Math.max(d,1))));moved=true;cross=null;draw();return}
+  if(ptr.size===1&&g0?.x!=null&&Math.abs(e.clientX-g0.x)>8){const n=bars[tf]?.length||0;pan=Math.max(0,Math.min(n-Math.min(zv,n),g0.pan+(e.clientX-g0.x)/bwNow()));moved=true;cross=null;draw();return}}
+ if(!moved&&(e.pointerType==='mouse'||e.buttons)){cross={x:e.clientX-r.left,y:e.clientY-r.top};draw()}});
+const endPtr=e=>{ptr.delete(e.pointerId);if(ptr.size<2&&g0?.d)g0=null;if(e.pointerType!=='mouse'){cross=null;draw()}
+ if(!moved&&e.type==='pointerup'&&e.pointerType!=='mouse'){const t=Date.now();if(t-lastTap<300){zv=70;pan=null;draw()}lastTap=t}};
+$('chart').addEventListener('pointerup',endPtr);$('chart').addEventListener('pointercancel',endPtr);
+$('chart').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){cross=null;draw()}});
+$('chart').addEventListener('dblclick',()=>{zv=70;pan=null;draw()});
+$('chart').addEventListener('wheel',e=>{e.preventDefault();const n=bars[tf]?.length||120;zv=Math.round(Math.max(20,Math.min(n,zv*(e.deltaY>0?1.15:1/1.15))));draw()},{passive:false});
+$('svg').addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();moved=false}},true);
 new ResizeObserver(draw).observe($('chart'));
 setTf(tf);load();setInterval(load,60000);
 }
