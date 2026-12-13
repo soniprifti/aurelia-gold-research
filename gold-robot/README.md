@@ -9,6 +9,12 @@ Reads closed XAUUSD candles (1m, 4h, daily; last 120 of each) and runs three eng
 - **Friday**: buys Thursday 20:45 UTC, sells Friday 20:45 UTC (or on its stop, 1.5x the daily range).
 Rider/Swing stop: past the last opposite 4h swing, at least one average 4h range. $0.30/oz cost on every result. Telegram alert on every open and close.
 
+## Alerts and health
+Gold alerts go to phones with GraceX phone alerts on (for all markets, or with XAUUSD in their filter) and to phones that tapped "Gold alerts" on the Aurum page.
+If no gold prices arrive for 90 minutes while gold is open (Sunday 22:00 to Friday 21:00 UTC), one "robot paused" push goes out, and one "robot back" push when prices return (`gold_health`).
+The Aurum panel shows each engine's live paper results next to the 22-year test (Rider 30% won, +0.38R a trade; Swing 37%, +0.09R; Friday 54%, +0.05R).
+Tested and rejected (2026-12-13): letting Swing skip a buy while Rider holds one. It cut profit and the worst drop by the same third, no better than risking less.
+
 ## Where it runs
 Inside GraceX's own Worker: its every-minute cron also runs the robot (`worker.mjs` scheduled → `gold-robot/worker.mjs` `run`), trades live in GraceX's D1 (`gold_trades`, `gold_log`),
 the page is `/gold.html` (the Aurum chip beside Trinity), its data is `/api/gold`, and alerts go through GraceX push only to devices that tapped "Gold alerts" on the Aurum page (its own list, separate from crypto alerts; owner code required; tap opens the Aurum page).
