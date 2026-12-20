@@ -1,3 +1,4 @@
+import {runPractice,practiceStatus} from './practice-five.mjs';
 import {goldFeed} from './gold-robot/api.mjs';
 import {run as runGold,setAlerts as setGoldAlerts,alertsOn as goldAlertsOn} from './gold-robot/worker.mjs';
 import {runTrial,trialStatus} from './paper-trial.mjs';
@@ -59,6 +60,11 @@ export async function api(req,env,send=deliver){
   if(!readyBinding(env))return json({error:'not_ready'},503);
   try{const row=await selectedMarketScan(env.DB,path.slice('/api/robot/market/'.length));return row?json(row):json({error:'invalid_market'},400)}
   catch{return json({error:'robot_status_unavailable'},503)}
+ }
+ if(path==='/api/robot/practice-five'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!readyBinding(env))return json({error:'not_ready'},503);
+  try{return json(await practiceStatus(env.DB))}catch{return json({error:'practice_unavailable'},503)}
  }
  if(path==='/api/robot/trial'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
@@ -172,7 +178,7 @@ export async function api(req,env,send=deliver){
  }catch{return json({error:'request_failed'},400)}
 }
 export default {
- async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));ctx.waitUntil(runGold(env).catch(()=>{}));ctx.waitUntil(runTrial(env).catch(()=>{}));},
+ async scheduled(_event,env,ctx){ctx.waitUntil(runCentral(env));ctx.waitUntil(runGold(env).catch(()=>{}));ctx.waitUntil(runTrial(env).catch(()=>{}));ctx.waitUntil(runPractice(env).catch(e=>console.warn('Paper training tick failed',e?.name)));},
  async fetch(req,env){
   if(new URL(req.url).pathname.startsWith('/api/'))return api(req,env);
   return env.ASSETS.fetch(req);
