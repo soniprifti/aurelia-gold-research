@@ -183,7 +183,13 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
  const db=env.DB;if(!db)return;await init(db);const lease=crypto.randomUUID();const claim=await run(db,`INSERT INTO gx8_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET until_at=excluded.until_at,lease=excluded.lease WHERE gx8_lock.until_at<=?`,now+90000,lease,now);if(claim.meta?.changes!==1)return;
  try{
   const markets=await catalog(db,now,counted);if(!markets.length)return;
-  const scanned=new Map((await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans')).map(r=>[r.symbol,r]));
+  // No need to fetch old symbols that are not eligible for this scan rotation.
+  const scanned=new Map(),symbols=[...new Set(markets.map(m=>m[0]))];
+  for(let i=0;i<symbols.length;i+=50){
+   const group=symbols.slice(i,i+50),marks=group.map(()=>'?').join(',');
+   for(const row of await all(db,'SELECT symbol,checked_at,bar_time,state FROM gx8_scans WHERE symbol IN ('+marks+')',...group))scanned.set(row.symbol,row);
+  }
+  let prunedScanLog=false,prunedTrinity=false;
   const opened=await all(db,"SELECT * FROM gx8_trades WHERE status='OPEN'");
   const news=main==='trinity'?await trinityNews(db,counted,now):null;
   // A due setup has one candle to confirm, so it goes first.
@@ -206,7 +212,7 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
   const saveScan=()=>run(db,`INSERT INTO gx8_scans VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET checked_at=excluded.checked_at,bar_time=COALESCE(excluded.bar_time,gx8_scans.bar_time),state=excluded.state,detail=excluded.detail,side=excluded.side`,symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none')
    // History for Phase 0 research; gx8_scans keeps only the latest row per market. 7-day window keeps D1 small.
    .then(()=>run(db,'INSERT OR IGNORE INTO gx12_scan_log VALUES(?,?,?,?,?,?)',symbol,now,result.barTime??null,result.state,result.detail||null,result.side||'none'))
-   .then(()=>run(db,'DELETE FROM gx12_scan_log WHERE checked_at<?',now-7*86400000));
+    .then(async()=>{if(!prunedScanLog){await run(db,'DELETE FROM gx12_scan_log WHERE checked_at<?',now-7*86400000);prunedScanLog=true;}});
   if(result.state!=='ready'){await saveScan();return}
   // Demo mode: only while no proven-market signal is active anywhere.
   if(result.demo&&!['long','short'].includes(result.side)&&!(await all(db,'SELECT data FROM gx8_signals WHERE created_at>?',now-86400000)).some(r=>{const x=parse(r.data,{});return !x.demo&&!x.test&&x.stage!=='watch'&&!x.archivedAt&&now<x.expiresAt;}))
@@ -230,7 +236,13 @@ export async function runCentral(env,{now=Date.now(),fetcher,send=deliver,analyz
    // Learn from every closed paper trade; this changes how the next trade on this market is placed.
    if(closed&&!next.demo){const old=await first(db,'SELECT data FROM gx13_learning WHERE symbol=?',symbol);await run(db,'INSERT INTO gx13_learning VALUES(?,?,?) ON CONFLICT(symbol) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',symbol,JSON.stringify(learnFromTrade(parse(old?.data,null),next)),now);}
   }
-  if(main==='trinity'){if(result.frames)await trinityScan(db,env,symbol,result,now,{enabled:(await first(db,'SELECT enabled FROM gx8_control WHERE id=1'))?.enabled===1,send:push,news});await saveScan();return;}
+  if(main==='trinity'){
+   if(result.frames){
+    await trinityScan(db,env,symbol,result,now,{enabled:(await first(db,'SELECT enabled FROM gx8_control WHERE id=1'))?.enabled===1,send:push,news,prune:!prunedTrinity});
+    prunedTrinity=true;
+   }
+   await saveScan();return;
+  }
   const age=now-(result.barTime+INTERVAL_MS[interval]);
   // An unseen market can record the actual latest close, not an old candle on startup.
   const firstFresh=!Number.isFinite(prior?.bar_time)&&Boolean(result.confirmation&&result.plan)&&age>=0&&age<=90000;
@@ -308,7 +320,7 @@ const triId=(symbol,w)=>`gx8-tri-${symbol}-${w.tf}-${w.at}-${w.side}`;
 // GraceX Trinity in the robot: the shared module (install-source/scanners/trinity.js) on the candles this
 // scan already fetched and the live quote. Every Wave signal is recorded with what the robot did: opened,
 // or skipped with the reason (news, bias, confirm x/8, volume, price away from entry, limits, expired).
-export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=deliver,news=null}={}){
+export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=deliver,news=null,prune=true}={}){
  const trades=(await all(db,"SELECT data FROM gx8_trades WHERE status='OPEN'")).map(r=>parse(r.data,{})).filter(t=>t.strategy==='trinity'),out=[];
  // 1. Open trades: every closed 1m candle since the last one managed, then the live quote. Stop first.
  const m1=(result.frames?.['1m']||[]).filter(b=>!b.isOpen&&b.time+6e4<=now);
@@ -348,7 +360,7 @@ export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=de
  }
  // 3. Skipped signals whose 3 candles have passed are marked expired.
  for(const row of await all(db,'SELECT data FROM gx15_trinity WHERE symbol=? AND at>?',symbol,now-864e5)){const x=parse(row.data,null);if(x?.action==='skipped'&&!x.expired&&x.expiresAt<=now)await run(db,'UPDATE gx15_trinity SET data=? WHERE id=?',JSON.stringify({...x,expired:true,reason:'Expired after 3 candles. Last check: '+x.reason}),x.id);}
- await run(db,'DELETE FROM gx15_trinity WHERE at<?',now-14*864e5);
+ if(prune)await run(db,'DELETE FROM gx15_trinity WHERE at<?',now-14*864e5);
  return out;
 }
 export const SCANNER_DOWN_MS=15*60000;
