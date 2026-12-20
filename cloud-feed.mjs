@@ -59,7 +59,7 @@ let tickerCache=null;
 export async function marketQuote(m,fetcher,now=Date.now()){
  if(m[1]!=='kraken')return primaryQuote(m,fetcher);
  const row=tickerCache&&now-tickerCache.at>=0&&now-tickerCache.at<60000?tickerCache.rows[m[2]]:null;
- if(row)try{return parseTicker({error:[],result:{[m[2]]:row}},now)}catch{}
+ if(row)try{return parseTicker({error:[],result:{[m[2]]:row}},tickerCache.at)}catch{}
  try{return await primaryQuote(m,fetcher)}catch(e){
   const product=coinbaseProduct(m[0]);if(!product)throw e;
   try{const d=await requestJSON('https://api.exchange.coinbase.com/products/'+encodeURIComponent(product)+'/ticker',fetcher);const bid=Number(d?.bid),ask=Number(d?.ask);

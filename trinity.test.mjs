@@ -60,7 +60,7 @@ test('news: a red event still to come today blocks its currency, then allows',()
 });
 
 function db(){const sql=new DatabaseSync(':memory:');const wrap=st=>(...a)=>({async run(){const r=st.run(...a);return{meta:{changes:Number(r.changes)}}},async first(){return st.get(...a)||null},async all(){return{results:st.all(...a)}}});return {sql,prepare(q){const w=wrap(sql.prepare(q));return {...w(),bind:w}},async batch(x){sql.exec('BEGIN');try{const out=[];for(const s of x)out.push(await s.run());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};}
-const quote=now=>{const p=open1m(Math.floor(now/6e4)*6e4);return {bid:p,ask:p};};
+const quote=now=>{const p=open1m(Math.floor(now/6e4)*6e4);return {bid:p,ask:p,marketState:'open',stale:false,source:'test quote',localReceivedAt:now};};
 const scan=(d,now,o={})=>trinityScan(d,{},'ETHUSD',{frames:feed(now),quote:quote(now)},now,{news:[],...o});
 const trades=d=>d.sql.prepare('SELECT data FROM gx8_trades').all().map(r=>JSON.parse(r.data));
 const records=d=>d.sql.prepare('SELECT data FROM gx15_trinity').all().map(r=>JSON.parse(r.data));
@@ -70,11 +70,12 @@ test('robot: TRINITY paper trade opens once, then closes on 1m candles with 0.2%
  const [r]=await scan(d,ENTER+5000);
  assert.equal(r.action,'opened');assert.equal(r.mode,'PAPER');assert.equal(r.id,`gx8-tri-ETHUSD-${r.tf}-${r.at}-long`);
  let [t]=trades(d);assert.equal(t.strategy,'trinity');assert.equal(t.entry,quote(ENTER).ask);
+ const evidence=t.entryEvidence;assert.equal(evidence.bid,t.entry);assert.equal(evidence.modeledCostR,.2/100*t.entry/t.risk);
  const sig=JSON.parse(d.sql.prepare('SELECT data FROM gx8_signals').get().data);assert.equal(sig.scanner,'TRINITY');assert.equal(sig.strategy,'trinity');
  assert.equal((await scan(d,ENTER+6e4)).length,0,'an opened signal is not recorded again');
  let ref={...t};for(let i=(ENTER-m['1m'][0].time)/6e4;ref.status==='OPEN';i++)ref=trinityStep(ref,m['1m'][i]);
  for(let now=ENTER+6*6e4;trades(d)[0].status==='OPEN'&&now<ENTER+3*864e5;now+=6*6e4)await scan(d,now);
- t=trades(d)[0];assert.equal(t.status,'CLOSED');assert.equal(t.exitReason,ref.exitReason);
+ t=trades(d)[0];assert.equal(t.status,'CLOSED');assert.equal(t.exitReason,ref.exitReason);assert.deepEqual(t.entryEvidence,evidence);assert.equal(t.review.entryEvidence,'captured');assert.ok(t.review.outcome);
  assert.ok(Math.abs(t.pnlR-t.grossR+.2/100*t.entry/t.risk)<1e-12,'0.2% cost on the result');
  const status=await centralStatus(d,ENTER+7e4);assert.equal(status.trinity.mode,'PAPER');assert.ok(status.trinity.records.length>=1);
 });
