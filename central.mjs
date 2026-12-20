@@ -1,3 +1,4 @@
+import {captureTrinityEntry,gradeTrinityClose,TRINITY_EVIDENCE_VERSION} from './trinity-evidence.mjs';
 import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from './signal-flow.mjs';
 import {GRACEX,spreadTooWide,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,paperCooldownUntil,managePaperTrade,quoteMidpoint,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
 import {learnFromTrade,applyLearning} from './learning.mjs';
@@ -314,7 +315,7 @@ export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=de
  for(const t of trades.filter(t=>t.symbol===symbol)){
   let x=t;for(const b of m1)if(x.status==='OPEN'&&b.time>=x.fillAt&&b.time>(x.lastManagedBar??-1))x={...trinityStep(x,b),lastManagedBar:b.time};
   const mark=Number(x.side==='long'?result.quote?.bid:result.quote?.ask);if(x.status==='OPEN'&&mark>0)x=trinityStep(x,{open:mark,high:mark,low:mark});
-  if(x!==t){if(x.status==='CLOSED')x={...x,closedAt:new Date(now).toISOString()};await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',x.status,now,JSON.stringify(x),t.id);Object.assign(t,x);}
+  if(x!==t){if(x.status==='CLOSED'){x={...x,closedAt:new Date(now).toISOString()};const review=gradeTrinityClose(x);if(review)x.review=review;}await run(db,'UPDATE gx8_trades SET status=?,updated_at=?,data=? WHERE id=?',x.status,now,JSON.stringify(x),t.id);Object.assign(t,x);}
  }
  // 2. The Trinity read: closed candles at now and the price a fill would get (ask for a buy, bid for a sell).
  const view=liveView(result.frames||{},now),q=result.quote,mid=(Number(q?.bid)+Number(q?.ask))/2;
@@ -335,7 +336,8 @@ export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=de
    if(!old||old.action!==action||old.reason!==reason){
     const st=[db.prepare('INSERT INTO gx15_trinity VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').bind(id,symbol,w.at,JSON.stringify(record))];let signal=null;
     if(action==='opened'){
-     const t={...r.plan,id,symbol,interval:w.tf,strategy:'trinity',status:'OPEN',automatic:true,signalAt:w.at,fillAt:now,openedAt:new Date(now).toISOString(),initialRisk:r.plan.risk,paperRiskUsd:25,costPct:TRINITY.costPct,notes:r.notes};
+     const t={...r.plan,id,symbol,interval:w.tf,strategy:'trinity',status:'OPEN',automatic:true,signalAt:w.at,fillAt:now,openedAt:new Date(now).toISOString(),initialRisk:r.plan.risk,paperRiskUsd:25,costPct:TRINITY.costPct,notes:r.notes,mode:'paper',realOrders:false,strategyVersion:TRINITY_EVIDENCE_VERSION};
+     t.entryEvidence=captureTrinityEntry(t,q,now);
      signal={id,symbol,side:w.side,barTime:w.at,createdAt:now,expiresAt:w.expiresAt,entered:true,plan:r.plan,strategy:'trinity',scanner:'TRINITY',scannerInterval:w.tf,scannerAt:w.at,reason:'TRINITY. '+r.decision.reason,checks:[]};
      st.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)),db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal)));trades.push(t);
     }

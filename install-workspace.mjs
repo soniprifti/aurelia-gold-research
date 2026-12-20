@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.08.65';
+const version='2026.12.20.1';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -189,6 +189,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Paper robot review now records the entry quote, planned risk and modeled charge for new Trinity paper positions. Review separates costs, price losses and exits beyond the stop. It does not change entry or exit rules.</li></ul><p><strong>Version 2026.12.08.65:</strong></p><ul>'
  +'<li>New: GraceX Trinity is now the robot\'s only strategy, paper only, labelled TRINITY. Bias (15m, 30m, 1h Trending and Strong in one direction), Confirm (8 boxes: trend on 1m, 5m, 15m, 30m, 4h and price against the volume POC on 15m, 30m, 1h, plus volume) and Wave (Supertrend flip on 15m, 30m, 1h or 5m; entry line, invalidation and exits 1–5). No new trades while a high-impact news event for the coin\'s currency is still to come today. The chart shows the Bias panel, the 8 Confirm boxes, the Wave levels and the robot\'s label (PAPER, or SKIPPED with the reason).</li>'
  +'<li>Faster robot: it now watches the top 30 coins by 24-hour volume (refreshed hourly, plus any coin with an open trade; no forex, no stablecoins) and checks up to 5 coins per minute, so every coin is re-checked about every 6 minutes instead of every 1–2 hours.</li>'
  +'<li>Trading cost is back: backtests and every robot paper result subtract a 0.2% round trip. With cost, 21 of 360 market/timeframe combinations are proven (86 without cost). The robot opens paper trades only on markets proven with cost.</li>'
