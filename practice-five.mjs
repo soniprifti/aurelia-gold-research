@@ -2,6 +2,7 @@ import {requestJSON} from './cloud-feed.mjs';
 import {parseOHLC,parseTicker} from './market-feed.mjs';
 export const STEP=300000, HOLD=6, SLOTS=12, COST=.0025;
 const table='gx_practice_five_1', base='https://api.kraken.com/0/public/';
+const START_DEADLINE=Date.parse('2026-12-20T22:00:00Z'), STOP_DEADLINE=START_DEADLINE+(SLOTS+HOLD)*STEP;
 const fresh=(n)=>Number.isFinite(n)&&n>0;
 function window(map,end,n){
  const xs=Array.from({length:n},(_,i)=>map.get(end-(n-i)*STEP));
@@ -37,18 +38,19 @@ async function read(db){return db.prepare('SELECT blob FROM '+table+' WHERE id=1
 export async function practiceStatus(db,now=Date.now()){
  let row;
  try{row=await read(db)}catch(e){if(!String(e?.message).includes('no such table'))throw e;}
- if(!row)return {state:'starting',realOrders:false,rows:[]};
+ if(!row)return {state:now>=START_DEADLINE?'expired':'starting',realOrders:false,rows:[]};
  const s=JSON.parse(row.blob);
  return {state:now>=s.start+(SLOTS+HOLD)*STEP?'ended':now>=s.start+SLOTS*STEP?'settling':'running',
   realOrders:false,market:'BTC/USD',start:s.start,lastCheck:s.lastSlot,intervalMinutes:5,holdMinutes:30,roundTripCost:COST,rows:s.rows};
 }
 export async function runPractice(env,{now=Date.now(),clock=Date.now,load}={}){
  const db=env.DB,minute=new Date(now).getUTCMinutes();
- if(!db?.prepare||minute%5!==1)return;
+ if(!db?.prepare||minute%5!==1||now>=STOP_DEADLINE)return;
  const slot=Math.floor(now/STEP)*STEP;
  let row;
  try{row=await read(db)}catch(e){if(!String(e?.message).includes('no such table'))throw e;}
  if(!row){
+  if(now>=START_DEADLINE)return;
   await db.prepare('CREATE TABLE IF NOT EXISTS '+table+'(id INTEGER PRIMARY KEY CHECK(id=1),blob TEXT NOT NULL)').run();
   await db.prepare('INSERT OR IGNORE INTO '+table+' VALUES(1,?)').bind(JSON.stringify({start:slot,lastSlot:0,rows:[]})).run();
   row=await read(db);

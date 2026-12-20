@@ -39,3 +39,6 @@ test('actual cron writes at most one entry; no orders or writes on public API',a
  assert.equal((await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/practice-five',{method:'POST'}),env)).status,405);
  db.close();
 });
+test('after the absolute stop deadline, cron does not touch the database or feed',async()=>{
+ await runPractice({DB:{prepare(){throw Error('Unexpected read')}}},{now:Date.UTC(2026,11,21,0,1),load(){throw Error('Unexpected feed')}});
+});

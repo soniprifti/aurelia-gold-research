@@ -1,5 +1,5 @@
 let fetchedAt=0, current;
-const labels={starting:'Waiting for the first scan',running:'Running',settling:'Scoring remaining trades',ended:'Session finished'};
+const labels={starting:'Waiting for the first scan',running:'Running',settling:'Scoring remaining trades',ended:'Session finished',expired:'Session did not start in time'};
 export function paperPractice(node){
  const box=node('details');box.id='gx-practice-five';box.className='gx-history-list';
  box.append(node('summary','5-minute paper training'));
