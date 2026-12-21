@@ -1,9 +1,10 @@
 const el=id=>document.getElementById(id), C=el('chart'), ctx=C.getContext('2d');
 const data=new Map(), won='#71e8c4', lost='#ff9c94', violet='#d3acff';
 const market=el('market-status'), paper=el('paper-status'), fmt=n=>Number.isFinite(n)?n.toLocaleString('en-GB',{maximumFractionDigits:2,minimumFractionDigits:2}):'—';
+const hms=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/London'});
 const hm=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
 const node=(tag,t,k)=>{const x=document.createElement(tag);x.textContent=t||'';if(k)x.className=k;return x};
-let rows=[], socket, retry, reconnect=1000, marketAt=0, exchangeAt=0, pending=0, busy=false, ended=false, seedBusy=false;
+let rows=[], socket, retry, reconnect=1000, marketAt=0, snapshotAt=0, pending=0, busy=false, ended=false, seedBusy=false;
 const add=b=>{if([b.t,b.o,b.h,b.l,b.c].every(Number.isFinite)&&b.l>0&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c))data.set(b.t,b)};
 function drawSoon(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;draw()})}
 function draw(){
@@ -32,12 +33,14 @@ function draw(){
  const last=bars.at(-1);el('price').textContent='$'+fmt(last.c);
 }
 async function seed(){
- if(seedBusy)return;seedBusy=true;
+ if(seedBusy)return;seedBusy=true;const started=Date.now();
  try{
   const u='https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1&since='+Math.floor(Date.now()/1000-4000);
   const r=await fetch(u,{signal:AbortSignal.timeout(8000)}),p=await r.json();
   if(!r.ok||p.error?.length||!Array.isArray(p.result?.XXBTZUSD))return;
-  for(const v of p.result.XXBTZUSD.slice(-70)){const t=Number(v[0])*1000;if(!data.has(t))add({t,o:+v[1],h:+v[2],l:+v[3],c:+v[4]})}
+  for(const v of p.result.XXBTZUSD.slice(-70)){const t=Number(v[0])*1000;if(!data.has(t)||marketAt<started&&started-marketAt>15000)add({t,o:+v[1],h:+v[2],l:+v[3],c:+v[4]})}
+  snapshotAt=Date.now();
+  if(snapshotAt-marketAt>15000)market.textContent='Price snapshot';
   drawSoon();
  }catch{}finally{seedBusy=false}
 }
@@ -53,13 +56,13 @@ function connect(){
   for(const q of j.data)if(q.symbol==='BTC/USD')add({t:Date.parse(q.interval_begin),o:q.open,h:q.high,l:q.low,c:q.close});
   if(data.size>100){const keys=[...data.keys()].sort((a,b)=>a-b);for(const k of keys.slice(0,-80))data.delete(k)}
   if(j.type==='update'){
-   marketAt=Date.now();exchangeAt=marketAt;reconnect=1000;
+   marketAt=Date.now();reconnect=1000;
    if(market.textContent!=='Live market')market.textContent='Live market';
   }
   drawSoon();
  };
  s.onerror=()=>s.close();
- s.onclose=()=>{if(socket!==s)return;socket=null;market.textContent='Market disconnected';clearTimeout(retry);if(!document.hidden){retry=setTimeout(connect,reconnect);reconnect=Math.min(30000,reconnect*2)}};
+ s.onclose=()=>{if(socket!==s)return;socket=null;market.textContent=snapshotAt?'Price snapshot · reconnecting':'Market disconnected';clearTimeout(retry);if(!document.hidden){retry=setTimeout(connect,reconnect);reconnect=Math.min(30000,reconnect*2)}};
 }
 function render(j){
  rows=Array.isArray(j.rows)?j.rows:[];
@@ -96,9 +99,10 @@ document.addEventListener('visibilitychange',()=>{
  else{poll();seed();connect()}
 });
 setInterval(()=>{if(!ended&&!document.hidden)poll()},20000);
+setInterval(()=>{if(!document.hidden&&Date.now()-marketAt>15000)seed()},15000);
 setInterval(()=>{
  if(document.hidden)return;
  if(marketAt&&Date.now()-marketAt>25000)market.textContent='Waiting for next market trade';
- el('chart-meta').textContent=exchangeAt?'Last streamed update '+hm(exchangeAt)+' UK · Paper journal checks every 20 sec.':'No fresh tick yet · Paper journal checks every 20 sec.';
+ el('chart-meta').textContent=marketAt?'Last streamed update '+hms(marketAt)+' UK · Paper journal checks every 20 sec.':snapshotAt?'Price snapshot received '+hms(snapshotAt)+' UK · Not streaming.':'No fresh tick yet · Paper journal checks every 20 sec.';
 },4000);
 drawSoon();poll();seed();connect();
