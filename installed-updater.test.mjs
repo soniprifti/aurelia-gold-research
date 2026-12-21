@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
-const current='2026.12.08.65', next='2026.12.21.5';
+const current='2026.12.08.65', next='2026.12.21.6';
 function simulate(release, href='https://fixture.test/?signal=gx8-DEMO123&extra=ignored#signals'){
  const source=readFileSync('build-public/workspace/installed-controls.js','utf8').replace(next,current);
  const note={textContent:''};let click,moved=null;
