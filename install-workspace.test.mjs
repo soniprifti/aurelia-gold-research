@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.21.2','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.21.3','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.21.2');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.21.3');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.21.2'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.21.3'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -311,33 +311,17 @@ test('the update check knows its own release version, so it never offers the ins
 test('Home carries the GraceX Intelligence card fed by the shared robot feed',async()=>{
  const {readFile}=await import('node:fs/promises');
  const main=await readFile('build-public/index.html','utf8');
- assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.21.2'));
- assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.21.2'));
+ assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.21.3'));
+ assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.21.3'));
  const desk=await readFile('build-public/workspace/robot-desk.js','utf8');
  assert.ok(desk.includes("dispatchEvent(new CustomEvent('gx-robot-data'"));
 });
 
-test('optional Manager corner keeps standard navigation and never grants access', async()=>{
- const {runInNewContext}=await import('node:vm');
+test('in-app Trading Desk extends Home and preserves all workspace routes',()=>{
  const root=read('build-public/index.html');
- assert.ok(root.includes('/workspace/manager-corner.js?v=2026.12.21.2'));
- assert.equal((root.match(/class="gx-manager-link"/g)||[]).length,0);
- const run=(query,initial,blocked=false)=>{
-  const nd=()=>({items:[],setAttribute(k,v){this[k]=v},append(...children){this.items.push(...children)}});
-  const nav=nd(), storage=new Map(initial?[['gracex.manager-corner.v1','show']]:[]),state={x:1};
-  let newUrl='';
-  const localStorage={getItem:k=>{if(blocked)throw Error('blocked');return storage.get(k)},setItem:(k,v)=>{if(blocked)throw Error('blocked');storage.set(k,v)},removeItem:k=>storage.delete(k)};
-  runInNewContext(read('build-public/workspace/manager-corner.js'),{URL,document:{querySelector:()=>nav,createElement:nd,createElementNS:nd},location:{href:'https://example.test/'+query},localStorage,history:{state,replaceState(s,k,u){assert.equal(s,state);newUrl=u}}});
-  return {nav,storage,newUrl};
- };
- assert.equal(run('',false).nav.items.length,0);
- const enabled=run('?manager=show&signal=abc#signals',false);
- assert.equal(enabled.storage.get('gracex.manager-corner.v1'),'show');
- assert.equal(enabled.newUrl,'https://example.test/?signal=abc#signals');
- const link=enabled.nav.items[0];
- assert.equal(link.href,'https://gracex-owner-desk.longmotor32.chatgpt.site/');
- assert.equal(link.rel,'noopener noreferrer');
- assert.equal(run('',true).nav.items.length,1);
- assert.equal(run('?manager=hide',true).nav.items.length,0);
- assert.equal(run('?manager=show',false,true).nav.items.length,1);
+ assert.ok(root.includes('/workspace/cockpit.js?v=2026.12.21.3'));
+ assert.ok(!root.includes('/workspace/manager-corner.js'));
+ const home=root.slice(root.indexOf('<main id="home-page"'),root.indexOf('<main id="chart-page"'));
+ for(const id of ['home-title','gx-cockpit','gxc-price','gxc-levels','gxc-reason','gxc-events','gx-home-market-list'])assert.equal(home.split('id="'+id+'"').length,2,id);
+ for(const id of ['home-open','chart-open','signals-open','watch-open'])assert.equal(root.split('id="'+id+'"').length,2,id);
 });
