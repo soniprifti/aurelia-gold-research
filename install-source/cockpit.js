@@ -111,6 +111,7 @@ function showActivity(x,fresh,replay=false){
  get('gxc-now-kind').textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+market+(x.symbol===symbol?'':' · OTHER MARKET');
  get('gxc-now').textContent=x.body+' · '+stamp(x.t);
  if(fresh){
+   schedule();
    const view=host.querySelector('.gxc-watch-strip');
    view.classList.remove('gxc-arrived');requestAnimationFrame(()=>view.classList.add('gxc-arrived'));
    window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:x.kind}}));
@@ -268,6 +269,7 @@ function draw(){
  if(current&&(closedKey!==studyKey||!studyCache)){
   studyKey=closedKey;studyCache=visualStudy({bars:marks.map(authored),frames:studyFrames,now,mark:priceOK?quote:null,step:frame*60000});
  }
+ const beacons=[];
  const study=current?studyCache:null,visibleStudy=study&&b.length?study.closed.filter(q=>q.time>=b[0].t):[];
  studyPaint(study,visibleStudy);
  plot(get('gxc-price'),(c,w,h)=>{
@@ -290,6 +292,7 @@ function draw(){
   const floor=Math.min(rawLo,...lines.map(q=>q[0]),...points.map(q=>q.v)),ceil=Math.max(rawHi,...lines.map(q=>q[0]),...points.map(q=>q.v)),pad=Math.max((ceil-floor)*.1,ceil*.00004);
   const X=t=>left+(t-a)/(z-a)*(right-left),Y=p=>top+(ceil+pad-p)/(ceil-floor+pad*2)*(bottom-top);
   for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;c.strokeStyle='#9aa5ed24';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillStyle='#aebad5';c.fillText(px(ceil+pad-(ceil-floor+2*pad)*i/4).slice(0,10),right+4,y+3)}
+  const pin=(t,price,label)=>{const x=X(t),y=Y(price);if(n(x)&&n(y)&&x>=left&&x<=right&&y>=top&&y<=bottom)beacons.push({x,y,label})};
   const width=Math.max(1,Math.min(7,(right-left)*frame*60000/(z-a)*.56));
   for(const q of b){const x=X(q.t+frame*30000);c.fillStyle=c.strokeStyle=q.c>=q.o?'#75f5cc':'#ffa49c';c.beginPath();c.moveTo(x,Y(q.h));c.lineTo(x,Y(q.l));c.stroke();c.fillRect(x-width/2,Math.min(Y(q.o),Y(q.c)),width,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))}
   if(study&&visibleStudy.length){
@@ -298,12 +301,14 @@ function draw(){
    if(currentLayer==='levels'){
     const high=visibleStudy.reduce((k,q)=>q.high>k.high?q:k),low=visibleStudy.reduce((k,q)=>q.low<k.low?q:k);
     for(const [q,v,label,col] of [[high,high.high,'HIGH','#ffd39b'],[low,low.low,'LOW','#88e7ff']]){
+     pin(q.time+frame*30000,v,label);
      const x=X(q.time+frame*30000),y=Y(v);c.strokeStyle=c.fillStyle=col;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,y);c.lineTo(right,y);c.stroke();c.setLineDash([]);
      c.beginPath();c.arc(x,y,3,0,7);c.fill();c.fillText(label,Math.min(right-27,x+6),Math.min(bottom-3,Math.max(top+10,y-4)));
     }
    }else for(const layer of currentLayer==='trend'?study.lines:[study.wave]){
     const points=layer.points.filter(([t])=>t>=a&&t<=z);
     if(points.length<2)continue;
+    const [t,p]=points.at(-1);pin(t,p,currentLayer==='wave'?'5m Supertrend':layer===study.lines[0]?'EMA 20':'EMA 50');
     c.lineWidth=1.5;c.strokeStyle=layer.color;c.beginPath();
     points.forEach(([t,p],i)=>i?c.lineTo(X(t),Y(p)):c.moveTo(X(t),Y(p)));c.stroke();
    }
@@ -319,8 +324,19 @@ function draw(){
     const p=b.at(-1).c,y=Y(p);c.setLineDash([2,4]);c.strokeStyle='#8ed7ea83';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.setLineDash([]);
     c.fillStyle='#a8eef2';c.fillText(px(p).slice(0,10),right+4,y+4);
   }
+  if(m?.type==='trade'){
+   for(const p of points)pin(p.t,p.v,p.kind==='entry'?'Recorded paper entry':'Recorded paper exit');
+  }else if(!m&&currentActivity?.symbol===symbol&&(replaying||now-currentActivity.t<5000)){
+   const action=currentActivity;
+   const event=points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
+   if(event){beacons.length=0;pin(event.t,event.v,event.kind==='entry'?'Recorded paper entry':'Recorded paper exit')}
+  }
   c.fillStyle='#9ca9c9';c.fillText(hourMin(a),left,h-6);c.fillText(hourMin(z),right-34,h-6);
  });
+ const canvas=get('gxc-price');
+ const pinned=beacons[0]?.label.startsWith('Recorded')?'record':layers[chapter];
+ window.dispatchEvent(new CustomEvent('gracex:chart-pilot',{detail:{key:[symbol,picked?.id??'',pinned].join(':'),points:beacons,
+   width:canvas.clientWidth,height:canvas.clientHeight}}));
  const clock=streamAt?stamp(streamAt):snapshot?stamp(snapshot):null;
  const fresh=streamAt&&Date.now()-streamAt<35000;
  get('gxc-last-price').textContent=n(quote)?px(quote):'—';

@@ -154,3 +154,15 @@
 #gxc-study-caption{color:#f2dcbd;font-size:.72rem;margin-top:4px!important;min-height:1.45em}
 .gxc-study-checks{margin:3px 0 0;font-size:.72rem;color:#d8cbf7}.gxc-study-checks>summary{cursor:pointer;min-height:29px;padding-block:5px}.gxc-study-checks>summary span{margin-left:5px;color:#adacd3;font-size:.65rem}
 #gxc-study-detail p{padding:4px 0;border-block-start:1px solid #c7acff26}
+
+/* The chart itself is GX's flight deck. Keep the actor out of the price axis and controls. */
+.gxc-screen>.gxc-chart{display:block;margin:0;border:0;border-radius:0;height:clamp(260px,43vh,460px)}
+.gxc-screen .gxc-pilot{width:72px;height:66px;z-index:4;transition:none}
+.gxc-screen .gxc-flight-path{z-index:3;overflow:hidden}
+.gxc-screen .gxc-flight-path .gxc-beam-line{stroke:#bbabffb8;stroke-width:1;stroke-dasharray:3 3}
+.gxc-lock-ring{fill:#b492ff24;stroke:#d3baff;stroke-width:1.2}
+.gxc-lock-dot{fill:#fcf1ff}
+.gxc-flight-path:not(.gxc-locked) :is(.gxc-beam-line,.gxc-lock-ring,.gxc-lock-dot){visibility:hidden}
+.gxc-screen .gxc-pilot svg{animation-name:gxc-chart-hover;filter:drop-shadow(0 0 8px #ad81ffb0)}
+@keyframes gxc-chart-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.gxc-screen .gxc-pilot svg{animation:none}}

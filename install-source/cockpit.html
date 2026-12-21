@@ -8,13 +8,23 @@
  <div><output id="gxc-last-price" class="gxc-live-price">—</output><span class="gxc-stamp" id="gxc-price-state">Waiting for candles</span></div>
 </div>
 <div class="gxc-screen">
-<div class="gxc-reactor" aria-hidden="true">
- <div class="gxc-core"><canvas id="gxc-orb"></canvas><span></span><i></i></div>
- <div class="gxc-horizon"></div><div class="gxc-deck-line"></div>
- <div class="gxc-dock" data-gx-dock="home"></div><div class="gxc-dock" data-gx-dock="pulse"></div><div class="gxc-dock" data-gx-dock="chart"></div><div class="gxc-dock" data-gx-dock="journal"></div>
- <span class="gxc-deck-label gxc-deck-scan">SCAN</span><span class="gxc-deck-label gxc-deck-chart">CHART</span><span class="gxc-deck-label gxc-deck-review">REVIEW</span>
-</div>
 <canvas class="gxc-chart" id="gxc-price" aria-label="Market candles and recorded paper entry, stop, target and exit" role="img"></canvas>
+<svg class="gxc-flight-path" aria-hidden="true"><path id="gxc-flight-line"/><line class="gxc-beam-line"/><circle class="gxc-lock-ring" r="8"/><circle class="gxc-lock-dot" r="2"/></svg>
+<div class="gxc-pilot" aria-hidden="true">
+ <svg viewBox="0 0 112 103">
+  <defs><linearGradient id="gxc-shell" x2="0.8" y2="1"><stop stop-color="#f9f5ff"/><stop offset=".48" stop-color="#a293f5"/><stop offset="1" stop-color="#482b9e"/></linearGradient><linearGradient id="gxc-visor" x2="0" y2="1"><stop stop-color="#282052"/><stop offset="1" stop-color="#100c23"/></linearGradient></defs>
+  <path d="M56 23V13" stroke="#d4c5ff" stroke-width="2.5" stroke-linecap="round"/><circle cx="56" cy="10" r="3.5" fill="currentColor"/>
+  <path d="M26 60 18 73 24 81 38 70 M86 60 94 73 88 81 74 70" fill="url(#gxc-shell)" stroke="#c9b7ff" stroke-width="1"/>
+  <path d="M38 67Q56 60 74 67L69 84Q56 96 43 84Z" fill="url(#gxc-shell)" stroke="#c9b7ff" stroke-width="1"/>
+  <path d="M47 85 52 99 54 89 M65 85 60 99 58 89" class="gxc-exhaust" fill="currentColor" opacity=".6"/>
+  <rect x="15" y="39" width="9" height="21" rx="4" fill="#8669e6"/><rect x="88" y="39" width="9" height="21" rx="4" fill="#8669e6"/>
+  <rect x="21" y="23" width="70" height="47" rx="17" fill="url(#gxc-shell)" stroke="#dacbff" stroke-width="1.2"/>
+  <rect x="28" y="31" width="56" height="30" rx="11" fill="url(#gxc-visor)" stroke="#a393ff" stroke-width="1.2"/>
+  <path class="gxc-eyes" d="M41 47h8m14 0h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <path d="M53 52q3 2 6 0" opacity=".65" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="56" y="81" text-anchor="middle" fill="#1e1240" font-family="system-ui" font-weight="900" font-size="10">GX</text>
+ </svg>
+</div>
 </div>
 <div class="gxc-study" aria-label="Chart analysis">
 <div class="gxc-study-row"><strong>GX analysis</strong><button type="button" id="gxc-study-auto" class="gxc-small" aria-pressed="true">Auto</button><button type="button" class="gxc-small" data-study="levels" aria-pressed="false">Levels</button><button type="button" class="gxc-small" data-study="trend" aria-pressed="false">EMA</button><button type="button" class="gxc-small" data-study="wave" aria-pressed="false">Wave</button></div>
@@ -34,22 +44,6 @@
 <div class="gxc-chart-footer"><span id="gxc-chart-note">Waiting for market data.</span><div class="gxc-actions"><button type="button" class="gxc-small" id="gxc-go-live" hidden>Back to live</button><button type="button" class="gxc-small" id="gxc-full-chart">Full Chart</button></div></div>
 <details class="gxc-ladder"><summary>Price ladder <span id="gxc-ladder-status">No trade selected</span></summary><div id="gxc-levels"></div></details>
 </section></div>
-<svg class="gxc-flight-path" aria-hidden="true"><path id="gxc-flight-line"/></svg>
-<div class="gxc-pilot" aria-hidden="true" data-route="home">
- <svg viewBox="0 0 112 103">
-  <defs><linearGradient id="gxc-shell" x2="0.8" y2="1"><stop stop-color="#f9f5ff"/><stop offset=".48" stop-color="#a293f5"/><stop offset="1" stop-color="#482b9e"/></linearGradient><linearGradient id="gxc-visor" x2="0" y2="1"><stop stop-color="#282052"/><stop offset="1" stop-color="#100c23"/></linearGradient></defs>
-  <path d="M56 23V13" stroke="#d4c5ff" stroke-width="2.5" stroke-linecap="round"/><circle cx="56" cy="10" r="3.5" fill="currentColor"/>
-  <path d="M26 60 18 73 24 81 38 70 M86 60 94 73 88 81 74 70" fill="url(#gxc-shell)" stroke="#c9b7ff" stroke-width="1"/>
-  <path d="M38 67Q56 60 74 67L69 84Q56 96 43 84Z" fill="url(#gxc-shell)" stroke="#c9b7ff" stroke-width="1"/>
-  <path d="M47 85 52 99 54 89 M65 85 60 99 58 89" class="gxc-exhaust" fill="currentColor" opacity=".6"/>
-  <rect x="15" y="39" width="9" height="21" rx="4" fill="#8669e6"/><rect x="88" y="39" width="9" height="21" rx="4" fill="#8669e6"/>
-  <rect x="21" y="23" width="70" height="47" rx="17" fill="url(#gxc-shell)" stroke="#dacbff" stroke-width="1.2"/>
-  <rect x="28" y="31" width="56" height="30" rx="11" fill="url(#gxc-visor)" stroke="#a393ff" stroke-width="1.2"/>
-  <path class="gxc-eyes" d="M41 47h8m14 0h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-  <path d="M53 52q3 2 6 0" opacity=".65" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-  <text x="56" y="81" text-anchor="middle" fill="#1e1240" font-family="system-ui" font-weight="900" font-size="10">GX</text>
- </svg>
-</div>
 <details class="gxc-backstage"><summary>Desk details <span>Market checks, paper results and history</span></summary><section class="gxc-card gxc-intel"><div class="gxc-head"><div><p class="gxc-kicker">MARKET PULSE</p><h2 id="gxc-health">Checking…</h2></div><button type="button" id="gxc-refresh" class="gxc-small">Refresh</button></div><p class="gxc-stamp" id="gxc-checked">No scan received yet.</p><p class="gxc-stamp" id="gxc-journal-clock">No ledger response yet.</p>
 <div class="gxc-radar"><div class="gxc-radar-head"><span>Scan map</span><small>Latest saved check per market</small></div><div id="gxc-scan-map" aria-hidden="true"></div><div class="gxc-radar-legend"><span><i></i>Ready</span><span><i></i>Waiting</span><span><i></i>Unverified</span></div></div><ol id="gxc-tape" class="gxc-tape" aria-label="Latest recorded activity"></ol><details class="gxc-ladder gxc-market-list"><summary>Markets checked <span id="gxc-market-hint"></span></summary><div id="gxc-markets" class="gxc-markets" aria-label="Last reported market checks"></div><div id="gxc-check-log"></div></details></section>
 <details class="gxc-results"><summary>Paper session results <span>Net P&amp;L · positions · win/loss</span></summary><div class="gxc-overview"><section class="gxc-pnl"><span class="gxc-kicker">TODAY · UK</span><strong id="gxc-net">—</strong><span id="gxc-net-meta">Closed paper P&amp;L</span><canvas id="gxc-pnl-line" aria-label="Cumulative paper profit and loss for the available records today" role="img"></canvas></section>
