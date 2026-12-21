@@ -85,7 +85,12 @@ function syncTape(){
  animate();
 }
 function reason(){
- if(!j)return;const r=picked, sig=r?.type==='trade'&&j.signals?.find(s=>s.id===r.id), last=recent();
+ if(!j)return;
+ const open=liveOpen();
+ const confirmed=focusView?.stage==='setup'&&focusView.symbol===symbol?j.signals?.find(s=>s.id===focusView.id):null;
+ const stored=decisions().find(d=>d.symbol===symbol);
+ const r=picked||(open?{...open,type:'trade'}:confirmed?{...confirmed.plan,reason:confirmed.reason,type:'setup'}:stored?{...stored,type:'setup'}:null);
+ const sig=r?.type==='trade'&&j.signals?.find(s=>s.id===r.id), last=recent();
  const values={
   scan:last?'Latest '+(pair(last.symbol)||last.symbol)+' check: '+last.detail+' · '+stamp(ms(last.checked_at)):'No saved market check in the current feed.',
   setup:r?.type==='setup'?(r.reason||'No reason recorded.'):sig?.reason||'Select a setup to see why the robot entered or skipped.',
