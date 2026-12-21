@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.21.1';
+const version='2026.12.21.2';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -180,6 +180,10 @@ main=await installTabMotion({main,bundle,version});
 // Chart is always live: 10s after the last touch, scroll or zoom it returns to the newest candle with prices fitted.
 bundle['chart.js']=update(bundle['chart.js'],"s.goLive=()=>{s.cancelGesture();s.anchor=null;s.phase=0;s.rightSpace=0;reset(false);};","s.goLive=()=>{s.cancelGesture();s.anchor=null;s.phase=0;s.rightSpace=0;reset(false);};\n    let liveTimer=null;const backToLive=()=>{clearTimeout(liveTimer);liveTimer=setTimeout(()=>{if(pointers.size)return backToLive();if(s.anchor!=null||s.manualPrice!=null||s.phase||s.rightSpace)s.goLive();},10000);};\n    for(const type of ['pointerup','pointercancel','wheel'])container.addEventListener(type,backToLive,{passive:true});");
 main=await installScannerDeck({main,bundle,version});
+main=update(main,'</head>','<link rel="stylesheet" href="/workspace/manager-corner.css?v='+version+'"><script defer src="/workspace/manager-corner.js?v='+version+'"></script></head>');
+bundle['manager-corner.js']=await readFile('install-source/manager-corner.js','utf8');
+bundle['manager-corner.css']=await readFile('install-source/manager-corner.css','utf8');
+
 
 let original=update(legacy,'<main>\n<div class="gx-private"','<main>\n<p class="gx-control-note"><a href="/" class="gx-sheet-button">Back to new GRACEX</a></p><div class="gx-private"').replace("VERSION='2026.12.07.20'","VERSION='"+version+"'");
 const findRuntime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)?.[1];
@@ -192,6 +196,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Optional Manager corner tab: enabled only on a device that chooses it. The separate dashboard still requires owner sign-in. No robot, paper positions, or alert rules changed.</li></ul><p><strong>Version 2026.12.21.1:</strong></p><ul>'
  +'<li>Signals → Robot history now includes a separate 5-minute paper training session. Six hours of BTC/USD practice entries, followed by scoring. The first session remains visible. No real orders or changes to Trinity.</li>'
  +'<li>Paper robot review now records the entry quote, planned risk and modeled charge for new Trinity paper positions. Review separates costs, price losses and exits beyond the stop. It does not change entry or exit rules.</li></ul><p><strong>Version 2026.12.08.65:</strong></p><ul>'
  +'<li>New: GraceX Trinity is now the robot\'s only strategy, paper only, labelled TRINITY. Bias (15m, 30m, 1h Trending and Strong in one direction), Confirm (8 boxes: trend on 1m, 5m, 15m, 30m, 4h and price against the volume POC on 15m, 30m, 1h, plus volume) and Wave (Supertrend flip on 15m, 30m, 1h or 5m; entry line, invalidation and exits 1–5). No new trades while a high-impact news event for the coin\'s currency is still to come today. The chart shows the Bias panel, the 8 Confirm boxes, the Wave levels and the robot\'s label (PAPER, or SKIPPED with the reason).</li>'
