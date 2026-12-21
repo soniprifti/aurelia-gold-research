@@ -1,9 +1,10 @@
-import {paperPractice} from './practice-five.js';
+import {paperPractice,practiceTrade,readPaperPractice,practiceDue} from './practice-five.js';
 import {chartFrames,normalizeOHLC,visualStudy} from './cockpit-study.js';
 (()=>{
 const get=x=>document.getElementById(x), host=get('gx-cockpit'), page=get('home-page');if(!host||!page)return;
 const el=(tag,txt='',cls='')=>{const a=document.createElement(tag);a.textContent=txt;if(cls)a.className=cls;return a};
-get('gxm-practice').append(paperPractice(el));
+const practiceBox=paperPractice(el,{select:r=>select(r.symbol,r),refresh:force=>refreshPractice(force)});
+get('gxm-practice').append(practiceBox);
 const n=x=>typeof x==='number'&&Number.isFinite(x), ms=x=>n(x)?x:Date.parse(x||'')||0;
 const px=x=>n(x)?x.toLocaleString('en-GB',{maximumFractionDigits:8}):'—';
 const dollars=x=>n(x)?new Intl.NumberFormat('en-GB',{style:'currency',currency:'USD',signDisplay:'exceptZero'}).format(x):'—';
@@ -66,6 +67,38 @@ const t0=r=>ms(r?.fillAt)||ms(r?.openedAt);
 const trades=()=>j.trades.filter(x=>x.automatic===true&&x.strategy==='trinity'&&x.realOrders!==true).sort((a,b)=>t0(b)-t0(a));
 const decisions=()=>[...j.trinity.records].sort((a,b)=>ms(b.checkedAt)-ms(a.checkedAt));
 const recent=()=>j?.scans.find(r=>r.symbol===symbol);
+let practice=null,practiceRows=[],practiceBusy=false,practiceCheckedAt=0,practiceFailed=false;
+const percent=x=>n(x)?(x>0?'+':'')+(100*x).toFixed(3)+'%':'Not scored';
+const practiceWhy=r=>r.learned?'Direction adapted from '+r.samples+' similar outcomes':'Baseline momentum rule'+(n(r.samples)?' · '+r.samples+' similar outcomes':'');
+async function refreshPractice(force=false){
+ if(!shown()||practiceBusy||!force&&(Date.now()-practiceCheckedAt<18000||!practiceFailed&&!practiceDue(practice,Date.now())))return;
+ practiceBusy=true;practiceCheckedAt=Date.now();
+ try{
+  const d=await readPaperPractice(force);
+  if(d!==practice){
+   practice=d;practiceRows=d.continuous?d.rows.map(practiceTrade).filter(Boolean).reverse():[];
+   if(picked?.practice){const updated=practiceRows.find(r=>r.id===picked.id);if(updated)picked=updated}
+  }
+  practiceFailed=false;
+  practiceBox.receive(d);
+  const acts=d.continuous?d.rows.flatMap(r=>{
+   const t=practiceTrade(r);
+   if(!t)return r.status==='skipped'?[{at:r.slot,text:'Skipped · '+(r.lesson||'No verified data')}]:[];
+   return [{at:t.openedAt,text:t.side.toUpperCase()+' entry '+px(t.entry)+' · '+practiceWhy(t)},...(t.closedAt?[{at:t.closedAt,text:'Exit '+px(t.exitPrice)+' · '+percent(t.net)+' · '+t.exitReason}]:[])];
+  }).sort((a,b)=>b.at-a.at):[];
+  const latest=acts[0],line=latest?'Practice · Paper · '+stamp(latest.at)+' · '+acts.filter(e=>e.at===latest.at).slice(0,2).map(e=>e.text).join(' / '):'Practice · Paper · waiting for a saved event';
+  const strip=get('gxc-practice-now');
+  if(strip.textContent!==line)strip.textContent=line;
+  get('gxc-practice-chart').disabled=!d.continuous;
+  if(shown()){render();schedule()}
+ }catch{
+  practiceFailed=true;
+  practiceBox.unavailable();
+  const strip=get('gxc-practice-now');
+  const line=practice?'Practice · Paper · refresh failed; marks are last saved records':'Practice · Paper · ledger unavailable';
+  if(strip.textContent!==line)strip.textContent=line;
+ }finally{practiceBusy=false}
+}
 const chartTrades=()=>j?trades().filter(r=>r.symbol===symbol):[];
 const liveOpen=()=>chartTrades().find(r=>r.status==='OPEN');
 function plot(canvas,draw){
@@ -164,6 +197,11 @@ function reason(){
   fill:r?.type==='trade'?'Paper entry '+px(r.entry)+' · '+stamp(t0(r)):r?.action==='skipped'?'No paper fill: this setup was skipped.':'Select a paper trade to see the actual recorded fill.',
   review:r?.type==='trade'&&r.closedAt?(r.exitReason||'Closed')+' · net '+dollars(pnl(r))+' after modeled costs.':r?.type==='trade'?'This paper trade is still open.':'No closed paper result selected.'
  };
+ if(r?.practice){
+  values.setup=practiceWhy(r);
+  values.risk='Timed practice sample. No protective stop, target or real order.';
+  values.review=r.status==='CLOSED'?r.exitReason+' · '+percent(r.net)+' after costs.':r.status==='UNSCORED'?r.exitReason:'Waiting for the next verified quote.';
+ }
  get('gxc-reason').textContent=!picked&&follow&&currentActivity?.symbol===symbol&&currentActivity.kind===step?currentActivity.body:values[step];
 }
 function levels(){
@@ -220,9 +258,14 @@ function render(){
   const labels={cost_flipped_loss:'Costs turned it into a loss',beyond_stop:'Exit beyond stop',price_loss:'Market moved against the trade',win:'Win',near_flat:'Near flat'};
   log.replaceChildren(...(Array.isArray(lesson.recent)?lesson.recent.slice(0,3).map(r=>el('p',(pair(r.symbol)||r.symbol)+' · '+(labels[r.outcome]||'Closed')+' · '+r.netR+'R net'+(r.decision?' · shadow '+r.decision:''))):[]));
  }
- const events=feed==='trades'?[...tr].sort((a,b)=>Number(b.status==='OPEN')-Number(a.status==='OPEN')||t0(b)-t0(a)):decisions();
- get('gxc-scope').textContent=feed==='trades'?'Recorded automatic Trinity positions. Tap a row to see its levels.':'Latest recorded outcome per setup. A skip is not a paper fill.';
+ const events=feed==='practice'?practiceRows:feed==='trades'?[...tr].sort((a,b)=>Number(b.status==='OPEN')-Number(a.status==='OPEN')||t0(b)-t0(a)):decisions();
+ get('gxc-scope').textContent=feed==='practice'?'Saved BTC/USD training samples. Separate from Trinity. Tap a row for its chart.':feed==='trades'?'Recorded automatic Trinity positions. Tap a row to see its levels.':'Latest recorded outcome per setup. A skip is not a paper fill.';
  get('gxc-events').replaceChildren(...(events.length?events.slice(0,9).map(r=>{
+  if(feed==='practice'){
+   const a=el('button','','gxc-event');a.type='button';a.setAttribute('aria-current',String(picked?.id===r.id));
+   a.append(el('strong','BTC/USD · '+r.side.toUpperCase()),el('b',r.status==='CLOSED'?percent(r.net):r.status==='OPEN'?'Open':'Unscored',r.net<0?'gxc-down':r.net>0?'gxc-up':''),el('small',stamp(t0(r))+' · '+(r.exitReason||practiceWhy(r))));
+   a.onclick=()=>select(r.symbol,r);return a;
+  }
   const a=el('button','','gxc-event'), trade=feed==='trades', val=pnl(r);a.type='button';a.setAttribute('aria-current',String(r.id===picked?.id&&picked?.type===(trade?'trade':'setup')));
   a.append(el('strong',(pair(r.symbol)||r.symbol)+' · '+String(r.side||'').toUpperCase()),el('b',trade?(r.status==='CLOSED'?dollars(val):'Open'):r.action==='opened'?'Opened':'Skipped',trade&&n(val)?val<0?'gxc-down':'gxc-up':''),el('small',stamp(trade?t0(r):ms(r.checkedAt))+' · '+(trade?r.exitReason||r.status:r.reason||'No recorded reason')));
   a.onclick=()=>select(r.symbol,{...r,type:trade?'trade':'setup'});return a
@@ -257,7 +300,7 @@ function select(s,r,user=true){
  symbol=s;picked=r;setStage(r?.type==='trade'?'review':r?'setup':'scan');
  if(r)get('gxc-focus-context').textContent='Reviewing a recorded '+(r.type==='trade'?'paper trade':'setup');
  for(const b of host.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step));
- clearTimeout(followTimer);get('gxc-go-live').hidden=!r;get('gxc-symbol').textContent=pair(symbol);get('gxc-chart-kicker').textContent=r?.type==='trade'?'PAPER TRADE CHART':r?.type==='setup'?'SETUP CONTEXT':'MARKET CHART';
+ clearTimeout(followTimer);get('gxc-go-live').hidden=!r;get('gxc-symbol').textContent=pair(symbol);get('gxc-chart-kicker').textContent=r?.practice?'PRACTICE · PAPER CHART':r?.type==='trade'?'PAPER TRADE CHART':r?.type==='setup'?'SETUP CONTEXT':'MARKET CHART';
  render();load(true);
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
@@ -286,7 +329,7 @@ function draw(){
   const a=b[0].t,z=b.at(-1).t+frame*60000;
   const has=t=>t>=a&&t<z&&b.some(x=>t>=x.t&&t<x.t+frame*60000);
   const live=!m;
-  const visible=live?chartTrades().slice(0,40):m.type==='trade'?[m]:[];
+  const visible=live?[...chartTrades().slice(0,40),...(symbol==='BTCUSD'?practiceRows.slice(0,6):[])]:m.type==='trade'?[m]:[];
   const points=visible.flatMap(r=>{
     const t=t0(r),exit=ms(r.closedAt),a=[];
     if(has(t)&&n(r.entry))a.push({t,v:r.entry,kind:'entry',r});
@@ -330,7 +373,12 @@ function draw(){
   for(const [p,label,col] of lines){c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(left,Y(p));c.lineTo(X(endLine),Y(p));c.stroke();c.setLineDash([]);c.fillStyle=col;c.fillText(label,left+3,Y(p)-4)}
   if(m?.type==='setup'&&has(anchor)){c.strokeStyle='#9eb4ff';c.setLineDash([3,3]);c.beginPath();c.moveTo(X(anchor),top);c.lineTo(X(anchor),bottom);c.stroke();c.setLineDash([])}
   for(const p of points){
-    const x=X(p.t),y=Y(p.v);c.fillStyle=p.kind==='entry'?'#9eb4ff':p.r.pnlR<0?'#ffa49c':'#75f5cc';
+    const x=X(p.t),y=Y(p.v);c.fillStyle=p.r.practice?'#d6a4ff':p.kind==='entry'?'#9eb4ff':p.r.pnlR<0?'#ffa49c':'#75f5cc';
+    if(p.r.practice){
+     c.beginPath();if(p.kind==='entry'){c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.fill()}
+     else{c.strokeStyle=p.r.net<0?'#ffa49c':p.r.net>0?'#75f5cc':'#d6a4ff';c.lineWidth=2;c.arc(x,y,6,0,Math.PI*2);c.stroke();c.lineWidth=1}
+     continue
+    }
     c.beginPath();if(p.kind==='entry'){const d=p.r.side==='short'?1:-1;c.moveTo(x,y+5*d);c.lineTo(x-4,y-3*d);c.lineTo(x+4,y-3*d);c.closePath()}else c.arc(x,y,4,0,Math.PI*2);c.fill();
   }
   if(live){
@@ -338,7 +386,7 @@ function draw(){
     c.fillStyle='#a8eef2';c.fillText(px(p).slice(0,10),right+4,y+4);
   }
   if(m?.type==='trade'){
-   for(const p of points)pin(p.t,p.v,p.kind==='entry'?'Recorded paper entry':'Recorded paper exit');
+   for(const p of points)pin(p.t,p.v,p.r.practice?(p.kind==='entry'?'Recorded practice entry':'Recorded practice exit'):p.kind==='entry'?'Recorded paper entry':'Recorded paper exit');
   }else if(!m&&chapter===0){
    const action=currentActivity?.symbol===symbol?currentActivity:null;
    const event=action&&now-action.t<15000&&points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
@@ -354,7 +402,7 @@ function draw(){
  const fresh=streamAt&&Date.now()-streamAt<35000;
  get('gxc-last-price').textContent=n(quote)?px(quote):'—';
  get('gxc-price-state').textContent=picked?(snapshot?'Trade history':'No verified history'):fresh?'Live market':socketUp?'Waiting for next tick':snapshot?'Snapshot · reconnecting':'No verified price';
- get('gxc-chart-note').textContent=b.length?(picked?'Historical candles · live mode is paused for this record.':(clock?'Price received '+clock+' · ':'')+'▲ paper entry · ● exit. Recent records only.'):chartStatus;
+ get('gxc-chart-note').textContent=b.length?(picked?'Historical candles · live mode is paused for this record.':(clock?'Price received '+clock+' · ':'')+'▲ Trinity entry · ● exit.'+(symbol==='BTCUSD'&&practiceRows.length?' ◆ Practice entry · ○ exit.':'')+' Recent records only.'):chartStatus;
 }
 function stop(){clearTimeout(retryTimer);retryTimer=0;delay=1000;socketUp=false;lastFrameAt=0;const s=socket;socket=null;s?.close();++token}
 function connect(){
@@ -412,7 +460,9 @@ function accept(d){
 }
 window.addEventListener('gx-robot-data',event=>{accept(event.detail);});
 async function refresh(force=false){
- if(!shown()||busy)return;
+ if(!shown())return;
+ refreshPractice(force);
+ if(busy)return;
  if(!force&&j&&Date.now()-robotAt<18000){render();load();return}
  busy=true;
  try{
@@ -427,6 +477,7 @@ get('gxc-study-auto').onclick=()=>showStudy(0);
 for(const btn of host.querySelectorAll('[data-study]'))btn.onclick=()=>showStudy(layers.indexOf(btn.dataset.study));
 get('gxc-check-more').onclick=()=>{showAllChecks=!showAllChecks;render()};
 
+get('gxc-practice-chart').onclick=()=>select('BTCUSD',null);
 get('gxc-go-live').onclick=()=>select(symbol,null);
 get('gxc-refresh').onclick=()=>refresh(true);
 get('gxc-full-chart').onclick=()=>window.dispatchEvent(new CustomEvent('gracex:cockpit-chart-request',{detail:{symbol}}));
@@ -440,7 +491,7 @@ for(const v of host.querySelectorAll('[data-step]'))v.onclick=()=>{
 };
 for(const a of host.querySelectorAll('.gxm-audit'))a.addEventListener('toggle',()=>{if(a.open&&j)render()});
 for(const v of host.querySelectorAll('[data-feed]'))v.onclick=()=>{feed=v.dataset.feed;for(const b of host.querySelectorAll('[data-feed]'))b.setAttribute('aria-pressed',String(b===v));render()};
-new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(shown()){if(j){refresh();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else{stop()}});
 new ResizeObserver(()=>{schedule();if(j){const a=trades().filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now())&&n(pnl(r))).sort((l,r)=>ms(l.closedAt)-ms(r.closedAt));equity(a)}}).observe(host);
 setInterval(()=>refresh(),20000);

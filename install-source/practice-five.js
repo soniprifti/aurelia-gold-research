@@ -1,6 +1,28 @@
-let fetchedAt=0, current;
+let fetchedAt=0,current,pending;
+export async function readPaperPractice(force=false){
+ if(pending)return pending;
+ if(!force&&current&&Date.now()-fetchedAt<18000)return current;
+ pending=fetch('/api/robot/practice-five',{cache:'no-store',signal:AbortSignal.timeout(10000)})
+  .then(r=>{if(!r.ok)throw Error('Practice ledger unavailable');return r.json()})
+  .then(d=>{if(!Array.isArray(d?.rows))throw Error('Invalid practice ledger');current=d;fetchedAt=Date.now();return current})
+  .finally(()=>{pending=null});
+ return pending;
+}
+// After the current cycle is saved, do not re-read the whole ledger until
+// the next scheduled minute. The foreground desk still checks every 20s.
+export function practiceDue(d,now){
+ const cycle=300000;
+ return !d?.continuous||!Number.isFinite(d.lastCheck)||d.lastCheck<Math.floor((now-60000)/cycle)*cycle;
+}
+export function practiceTrade(r){
+ if(!['open','closed','unscored'].includes(r?.status)||!Number.isFinite(r.entry)||r.entry<=0||!Number.isFinite(r.openedAt)||![1,-1].includes(r.direction))return null;
+ if(r.status==='closed'&&(![r.exit,r.closedAt,r.net].every(Number.isFinite)||r.exit<=0||r.closedAt<r.openedAt))return null;
+ return {id:'practice-'+r.slot,practice:true,type:'trade',symbol:'BTCUSD',status:r.status.toUpperCase(),side:r.direction>0?'long':'short',
+  openedAt:r.openedAt,entry:r.entry,closedAt:r.status==='closed'?r.closedAt:null,exitPrice:r.status==='closed'?r.exit:null,
+  net:r.status==='closed'?r.net:null,exitReason:r.lesson,learned:r.learned===true,samples:r.samples};
+}
 const labels={starting:'Waiting for the first scan',running:'Running',settling:'Scoring remaining trades',ended:'Session finished',expired:'Session did not start in time',delayed:'Waiting for the next verified check'};
-export function paperPractice(node){
+export function paperPractice(node,{select,refresh:request}={}){
  const box=node('details');box.className='gx-history-list';
  box.append(node('summary','5-minute paper training'));
  const body=node('div');box.append(body);
@@ -8,16 +30,18 @@ export function paperPractice(node){
   for(const r of rows.slice().reverse()){
    const at=new Date(r.openedAt||r.slot).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
    const line=r.status==='skipped'?'Skipped · '+r.lesson:(r.direction>0?'Long':'Short')+(r.learned?' (adapted)':'')+' · '+(r.status==='open'?'Scoring pending':r.status==='unscored'?r.lesson:r.lesson+' · '+(100*r.net).toFixed(2)+'% after costs');
-   host.append(node('p',at+' · '+line));
+   const trade=host===body&&last?.continuous&&practiceTrade(r);
+   if(select&&trade){const row=node('button',at+' · '+line,'gxc-small');row.type='button';row.onclick=()=>select(trade);const p=node('p');p.append(row);host.append(p)}
+   else host.append(node('p',at+' · '+line));
   }
  };
- const show=()=>{
-  body.textContent='Checking practice trades…';
-  if(!current||Date.now()-fetchedAt>20000){
-   fetchedAt=Date.now();
-   current=fetch('/api/robot/practice-five',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()});
-  }
-  current.then(d=>{
+ const status=node('p');box.append(status);
+ let last,stale=false;
+ box.receive=d=>{
+   status.textContent='';
+   if(last===d&&!stale)return;
+   const archiveOpen=body.querySelector('details')?.open;
+   stale=false;last=d;
    const p=Array.isArray(d.rows)?d.rows:[],closed=p.filter(r=>r.status==='closed');
    body.replaceChildren(node('p',(labels[d.state]||'Unknown')+' · BTC/USD · practice only'),
     node('p',p.filter(r=>r.status==='open').length+' open · '+closed.length+' scored · '+p.filter(r=>r.status==='skipped').length+' skipped'),
@@ -39,11 +63,16 @@ export function paperPractice(node){
    renderRows(body,p);
    if(d.previous?.length){
     const archive=node('details');archive.append(node('summary','Earlier practice sessions · '+d.previous.length+' records'));
-    renderRows(archive,d.previous);body.append(archive);
+    renderRows(archive,d.previous);archive.open=Boolean(archiveOpen);body.append(archive);
    }
-  }).catch(()=>{body.textContent='Training status unavailable. Tap Refresh.';});
  };
- const refresh=node('button','Refresh');refresh.type='button';refresh.onclick=()=>{fetchedAt=0;show()};box.append(refresh);
- box.addEventListener('toggle',()=>{if(box.open)show()});
+ box.unavailable=()=>{stale=true;status.textContent=last?'Refresh failed · showing the last saved records.':'Training status unavailable. Try Refresh.'};
+ const show=(force=false)=>{
+  if(!last)status.textContent='Checking practice trades…';
+  if(request){request(force);return}
+  readPaperPractice(force).then(box.receive,box.unavailable);
+ };
+ const refresh=node('button','Refresh');refresh.type='button';refresh.onclick=()=>show(true);box.append(refresh);
+ box.addEventListener('toggle',()=>{if(box.open&&!last)show()});
  return box;
 }
