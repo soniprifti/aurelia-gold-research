@@ -10,7 +10,7 @@
   const a=host.querySelector('[data-gx-dock="'+name+'"]')?.getBoundingClientRect(),b=host.getBoundingClientRect();
   if(!a||!b.width)return null;
   // Keep the actor docked outside the canvas and interactive controls.
-  return {x:a.left-b.left-host.clientLeft,y:a.top-b.top-host.clientTop,k:name==='home'?1:.43};
+  return {x:a.left-b.left-host.clientLeft,y:a.top-b.top-host.clientTop,k:name==='home'?.66:.62};
  }
  const place=p=>'translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%) scale('+p.k+')';
  function target(name,animate){
@@ -23,18 +23,22 @@
   flight?.cancel();station=name;pilot.dataset.route=name;
   pilot.style.transform=place(to);pilot.classList.add('gxc-ready');
   if(!animate||reduced.matches||!canMove||shift<3)return;
-  const bend=Math.max(30,Math.min(host.clientWidth-30,Math.max(start.x,to.x)+36));
+  const bend=(start.x+to.x)/2, crest=Math.min(start.y,to.y)-20;
   const at=t=>{
    const a=1-t;
-   return {x:a*a*start.x+2*a*t*bend+t*t*to.x,y:a*start.y+t*to.y,k:a*start.k+t*to.k};
+   return {x:a*a*start.x+2*a*t*bend+t*t*to.x,y:a*a*start.y+2*a*t*crest+t*t*to.y,k:a*start.k+t*to.k};
   };
-  line.setAttribute('d','M'+start.x+' '+start.y+' Q'+bend+' '+(start.y+to.y)/2+' '+to.x+' '+to.y);
+  line.setAttribute('d','M'+start.x+' '+start.y+' Q'+bend+' '+crest+' '+to.x+' '+to.y);
   trail.classList.remove('gxc-travel');void trail.getBoundingClientRect();trail.classList.add('gxc-travel');
   flight=pilot.animate(Array.from({length:9},(_,i)=>({transform:place(at(i/8))})),{duration:name==='home'?910:750,easing:'cubic-bezier(.25,.52,.26,1)'});
  }
+ let sceneTimer=0;
  function receive(e){
   if(!shown()||host.dataset.gxVisible!=='true')return;
   const end=route[e.detail?.kind];if(!end)return;
+  const kind=e.detail.kind;
+  clearTimeout(sceneTimer);delete host.dataset.shot;void pilot.offsetWidth;host.dataset.shot=kind;
+  sceneTimer=setTimeout(()=>delete host.dataset.shot,1650);
   target(end,true);
   ret=setTimeout(()=>target('home',true),2200);
  }

@@ -9,7 +9,7 @@ const hourMin=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London
 const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
-let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, pricePending=null, focusView=null;
+let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
 const shown=()=>!page.hidden&&!document.hidden;
 const t0=r=>ms(r?.fillAt)||ms(r?.openedAt);
 const trades=()=>j.trades.filter(x=>x.automatic===true&&x.strategy==='trinity'&&x.realOrders!==true).sort((a,b)=>t0(b)-t0(a));
@@ -56,33 +56,59 @@ function showTape(){
  }));
  get('gxc-market-hint').textContent=j?j.scans.length+' latest': '';
 }
-function showActivity(x,fresh){
+function showActivity(x,fresh,replay=false){
  if(!x)return;
  currentActivity=x;
- get('gxc-now-kind').textContent=(fresh?'NEWLY RECEIVED · ':'LAST RECORDED · ')+x.label.toUpperCase()+(x.symbol===symbol?'':' · OTHER MARKET');
- get('gxc-now').textContent=(pair(x.symbol)||x.symbol)+' · '+x.body+' · '+stamp(x.t);
+ const market=pair(x.symbol)||x.symbol;
+ get('gxc-now-kind').textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+market+(x.symbol===symbol?'':' · OTHER MARKET');
+ get('gxc-now').textContent=x.body+' · '+stamp(x.t);
  if(fresh){
    const view=host.querySelector('.gxc-watch-strip');
    view.classList.remove('gxc-arrived');requestAnimationFrame(()=>view.classList.add('gxc-arrived'));
    window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:x.kind}}));
  }
- if(follow&&!picked&&x.symbol===symbol&&fresh){
+ if(follow&&!picked&&x.symbol===symbol&&fresh&&!replay){
   setStage(x.kind);reason()
  }
 }
 function syncTape(){
  const events=tapeEvents(),known=tapeMemo.size>0;
- const fresh=known?events.filter(x=>!tapeMemo.has(x.id)&&x.t>Date.now()-120000).slice(0,4).reverse():[];
+ // A burst of scans must not hide a newly recorded fill or exit.
+ const unseen=known?events.filter(x=>!tapeMemo.has(x.id)&&x.t>Date.now()-120000):[];
+ const fresh=[unseen.find(x=>x.kind==='scan'),unseen.find(x=>x.kind==='setup'),unseen.find(x=>x.kind==='fill'),unseen.find(x=>x.kind==='review')].filter(Boolean).sort((a,b)=>a.t-b.t);
  tape=events.slice(0,12);tapeMemo=new Set(events.map(x=>x.id));showTape();
+ get('gxc-replay').disabled=!events.length;
+ if(replaying)return;
  if(!shown()||picked||!follow){if(!currentActivity)showActivity(tape[0],false);return}
  clearTimeout(followTimer);let i=0;
  const animate=()=>{
   if(!shown()||!follow||picked)return;
   const next=fresh[i++];
-  if(next){showActivity(next,true);followTimer=setTimeout(animate,660)}
+  if(next){showActivity(next,true);followTimer=setTimeout(animate,1850)}
   else if(!fresh.length)showActivity(tape[0],false);
  };
  animate();
+}
+function stopReplay(){
+ if(!replaying)return;
+ clearTimeout(replayTimer);replaying=false;
+ const b=get('gxc-replay');b.textContent='Replay activity';b.setAttribute('aria-pressed','false');
+ showActivity(tape[0],false);reason();
+}
+function replay(){
+ if(replaying){stopReplay();return}
+ const all=tapeEvents();
+ const frames=['scan','setup','fill','review'].map(kind=>all.find(e=>e.kind===kind)).filter(Boolean).sort((a,b)=>a.t-b.t);
+ if(!frames.length)return;
+ clearTimeout(followTimer);replaying=true;
+ const b=get('gxc-replay');b.textContent='Back to live';b.setAttribute('aria-pressed','true');
+ let i=0;
+ const next=()=>{
+  if(!shown()||i>=frames.length){stopReplay();return}
+  showActivity(frames[i++],true,true);
+  replayTimer=setTimeout(next,2500);
+ };
+ next();
 }
 function reason(){
  if(!j)return;
@@ -171,7 +197,7 @@ function syncFocus(){
 }
 function select(s,r,user=true){
  if(!pair(s))return;
- if(user)mode(false);
+ if(user){stopReplay();mode(false)}
  symbol=s;picked=r;setStage(r?.type==='trade'?'review':r?'setup':'scan');
  if(r)get('gxc-focus-context').textContent='Reviewing a recorded '+(r.type==='trade'?'paper trade':'setup');
  for(const b of host.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step));
@@ -185,8 +211,8 @@ function draw(){
  if(anchor){const unit=frame*60000;b=b.filter(x=>x.t>=anchor-unit*36&&x.t<=Math.max(end,anchor+unit*24)+unit*5)}
  else b=b.slice(-76);
  plot(get('gxc-price'),(c,w,h)=>{
-  const right=w-58,left=8,top=12,bottom=h-21;
-  c.font='11px system-ui';c.fillStyle='#b5c0de';
+  const right=w-76,left=8,top=12,bottom=h-21;
+  c.font='10px system-ui';c.fillStyle='#b5c0de';
   if(!b.length){c.fillText(chartStatus,10,30);return}
   const a=b[0].t,z=b.at(-1).t+frame*60000;
   const has=t=>t>=a&&t<z&&b.some(x=>t>=x.t&&t<x.t+frame*60000);
@@ -290,20 +316,21 @@ async function refresh(force=false){
  finally{busy=false}
  load(force);
 }
+get('gxc-replay').onclick=replay;
 get('gxc-go-live').onclick=()=>select(symbol,null);
 get('gxc-refresh').onclick=()=>refresh(true);get('gxc-all-signals').onclick=()=>get('signals-open')?.click();
 get('gxc-full-chart').onclick=()=>window.dispatchEvent(new CustomEvent('gracex:cockpit-chart-request',{detail:{symbol}}));
 get('gxc-follow').onclick=()=>{
- if(follow){mode(false);reason();return}
+ stopReplay();if(follow){mode(false);reason();return}
  mode(true);if(picked)select(symbol,null,false);
  syncFocus();render();showActivity(tape[0],false);
 };
 for(const v of host.querySelectorAll('[data-step]'))v.onclick=()=>{
- clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
+ stopReplay();clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
 };
 for(const v of host.querySelectorAll('[data-feed]'))v.onclick=()=>{feed=v.dataset.feed;for(const b of host.querySelectorAll('[data-feed]'))b.setAttribute('aria-pressed',String(b===v));render()};
-new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else stop()}).observe(page,{attributes:true,attributeFilter:['hidden']});
-document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else stop()});
+new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stopReplay();stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else{stopReplay();stop()}});
 new ResizeObserver(()=>{schedule();if(j){const a=trades().filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now())&&n(pnl(r))).sort((l,r)=>ms(l.closedAt)-ms(r.closedAt));equity(a)}}).observe(host);
 setInterval(()=>refresh(),45000);
 setInterval(()=>{if(!shown()||picked)return;if(socket&&lastFrameAt&&Date.now()-lastFrameAt>20000)socket.close();else if(!socket&&!retryTimer)connect();if(!streamAt||Date.now()-streamAt>35000)load();schedule()},5000);
