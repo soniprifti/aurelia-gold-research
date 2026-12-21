@@ -64,7 +64,7 @@ function showActivity(x,fresh){
  if(fresh){
    const view=host.querySelector('.gxc-watch-strip');
    view.classList.remove('gxc-arrived');requestAnimationFrame(()=>view.classList.add('gxc-arrived'));
-   window.dispatchEvent(new Event('gracex:cockpit-pulse'));
+   window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:x.kind}}));
  }
  if(follow&&!picked&&x.symbol===symbol&&fresh){
   setStage(x.kind);reason()
@@ -109,6 +109,7 @@ function levels(){
  get('gxc-levels').replaceChildren(...(out.length?out:[el('p','Choose a trade or setup from the journal.','gxc-stamp')]));
  get('gxc-ladder-status').textContent=r?.type==='trade'?'Paper ledger':r?.type==='setup'?'Proposed only':r?'Open paper position':'No trade selected';
 }
+host.querySelector('.gxc-results').addEventListener('toggle',()=>{if(j)render()});
 function render(){
  if(!j)return;const tr=trades(),closed=tr.filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now()));
  const dollar=closed.filter(r=>n(pnl(r))).sort((a,b)=>ms(a.closedAt)-ms(b.closedAt));const net=dollar.length?dollar.reduce((s,r)=>s+pnl(r),0):null;
@@ -121,6 +122,18 @@ function render(){
  get('gxc-health').textContent=!j.enabled?'Robot disabled':ok?'Robot scanning':'Scanner delayed';
  get('gxc-checked').textContent='Last ready scan · '+stamp(ready);
  get('gxc-journal-clock').textContent='Ledger received · '+stamp(robotAt)+' · saved checks, not internal steps.';
+ const checks=[...j.scans].sort((a,b)=>ms(b.checked_at)-ms(a.checked_at)).slice(0,30);
+ const radar=get('gxc-scan-map');
+ const signature=checks.map(r=>r.symbol+':'+r.state+':'+r.checked_at).join('|');
+ if(radar.dataset.signature!==signature){
+  radar.dataset.signature=signature;
+  radar.replaceChildren(...checks.map((r,i)=>{
+   const dot=el('i');dot.dataset.state=r.state==='ready'?'ready':r.state==='waiting'?'waiting':'unavailable';
+   const rad=10+34*Math.sqrt((i+.5)/checks.length),angle=i*2.39996322972865;
+   dot.style.left=(50+rad*Math.cos(angle))+'%';dot.style.top=(50+rad*Math.sin(angle))+'%';
+   dot.dataset.latest=String(i===0&&Date.now()-ms(r.checked_at)<120000);return dot;
+  }));
+ }
  get('gxc-check-log').replaceChildren(...[...j.scans].sort((a,b)=>ms(b.checked_at)-ms(a.checked_at)).slice(0,30).map(r=>{
   const row=el('div','', 'gxc-check-entry');row.append(el('strong',(pair(r.symbol)||r.symbol)+' · '+stamp(ms(r.checked_at))),el('small',r.detail||'No reason recorded'));return row
  }));
@@ -152,7 +165,7 @@ function syncFocus(){
   const chart=host.querySelector('.gxc-chart-card');
   chart?.classList.remove('gxc-refocus');
   requestAnimationFrame(()=>chart?.classList.add('gxc-refocus'));
-  window.dispatchEvent(new Event('gracex:cockpit-pulse'));
+  window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:'focus'}}));
   load(true);
  }
 }
@@ -286,7 +299,7 @@ get('gxc-follow').onclick=()=>{
  syncFocus();render();showActivity(tape[0],false);
 };
 for(const v of host.querySelectorAll('[data-step]'))v.onclick=()=>{
- clearTimeout(followTimer);setStage(v.dataset.step);reason();
+ clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
 };
 for(const v of host.querySelectorAll('[data-feed]'))v.onclick=()=>{feed=v.dataset.feed;for(const b of host.querySelectorAll('[data-feed]'))b.setAttribute('aria-pressed',String(b===v));render()};
 new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else stop()}).observe(page,{attributes:true,attributeFilter:['hidden']});

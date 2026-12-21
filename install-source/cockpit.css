@@ -51,3 +51,57 @@
 @keyframes gxc-refocus-sweep{0%{transform:translateX(-110%);opacity:0}20%{opacity:.76}100%{transform:translateX(104%);opacity:0}}
 @keyframes gxc-refocus-number{from{text-shadow:0 0 16px #bfa0ff;opacity:.6}to{text-shadow:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#gx-cockpit .gxc-chart-card.gxc-refocus:after,#gx-cockpit .gxc-chart-card.gxc-refocus .gxc-live-price{animation:none}}
+
+/* Mission Control: a small animated guide connects the actual desk sections. */
+#gx-cockpit{--gx-signal:#c6b4ff;--gx-rule:#aeb1ff30;--gx-muted:#bdc0e0;background:#0d0d1a;border:1px solid #9383ca42;border-radius:26px;overflow:hidden;padding:0 0 12px;box-shadow:0 16px 55px #08061575}
+.gxc-chamber{overflow:hidden;border:0;padding:22px 20px 12px;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 42%,#5c2bad95,transparent 62%),linear-gradient(170deg,#201339,#100d21 78%,#10101c)}
+.gxc-chamber:before{background-size:30px 30px;mask-image:linear-gradient(transparent,#000 35%,transparent 98%)}
+.gxc-title h1{font-size:clamp(1.95rem,7vw,4rem);font-weight:760;letter-spacing:-.068em}
+.gxc-reactor{height:clamp(168px,25vw,250px);margin:0 -20px;overflow:hidden;background:radial-gradient(ellipse at 50% 78%,#8a4aff42,transparent 58%)}
+.gxc-reactor .gxc-core{z-index:1;opacity:.74;width:clamp(165px,25vw,245px);height:clamp(165px,25vw,245px);filter:none}
+.gxc-reactor-tag{z-index:1;letter-spacing:.16em;font-size:.52rem;color:#d8cbff}
+.gxc-reactor-tag-l{left:5%;top:49%}.gxc-reactor-tag-r{right:5%;bottom:32%;color:#b2c9ff}
+.gxc-horizon{position:absolute;width:150%;height:70%;bottom:-27%;transform:perspective(130px) rotateX(42deg);background:linear-gradient(#8b66ff60 1px,transparent 1px),linear-gradient(90deg,#8b66ff60 1px,transparent 1px);background-size:22px 16px;mask-image:radial-gradient(ellipse,#000,transparent 70%)}
+.gxc-horizon:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 20%,#d69cff55 50%,transparent 75%);transform:translateX(-65%);animation:gxc-horizon 9s ease-in-out infinite}
+@keyframes gxc-horizon{50%{transform:translateX(64%)}}
+.gxc-chamber .gxc-watch-strip{z-index:2;position:relative;min-height:64px;padding:9px 12px;border:1px solid #a592ff66;background:linear-gradient(105deg,#2b1d4f,#16152b);border-radius:15px}
+.gxc-watch-copy p:last-child{font-size:.82rem}.gxc-watch-copy .gxc-kicker{color:#e6cbff}
+.gxc-chamber .gxc-stages{gap:7px;margin:13px 0 8px}
+#gxc-cockpit .gxc-chamber .gxc-stages button{display:grid;place-items:center;gap:2px;padding:7px 1px!important;border-radius:11px;background:#17152b;min-height:46px!important}
+.gxc-stages button span{font:500 1.15rem/1 system-ui;color:#c6b4ff}
+.gxc-chamber .gxc-reason{padding:3px 0;color:#d3c8ee}
+.gxc-main{margin:0;gap:0;grid-template-columns:minmax(0,1.8fr) minmax(230px,1fr);border-top:1px solid #9980d544}
+#gxc-cockpit .gxc-main .gxc-chart-card,#gx-cockpit .gxc-main .gxc-intel,.gxc-journal{border:0;border-radius:0;background:linear-gradient(148deg,#16172c,#0f1220);padding:16px 20px}
+#gxc-cockpit .gxc-main .gxc-intel{position:relative;border-left:1px solid #9980d544}
+.gxc-chart{height:clamp(218px,37vh,415px);border-color:#a291ef4a;background:#0c101a}
+.gxc-tape li{padding:5px 0}.gxc-tape li i{box-shadow:0 0 9px #a989ffbb}
+.gxc-results{padding:11px 20px;border-block:1px solid #9980d544;background:#151428}
+.gxc-results summary{cursor:pointer;color:#e9dfff;font-weight:700}
+.gxc-results summary span{float:right;font-size:.7rem;color:var(--gx-muted);font-weight:500}
+.gxc-journal{position:relative;margin:0}.gxc-journal .gxc-event{border:0;border-left:2px solid #8269bf;background:#141628;margin:4px 0;padding:7px 10px;border-radius:0 7px 7px 0}.gxc-journal .gxc-event[aria-current=true]{border-left-color:#dad2ff}
+.gxc-dock{position:absolute;top:17px;right:124px;width:1px;height:1px;pointer-events:none}
+.gxc-reactor .gxc-dock{left:50%;top:49%}.gxc-chart-card .gxc-dock{right:146px;top:30px}.gxc-journal>.gxc-dock{right:107px;top:25px}
+.gxc-pilot,.gxc-flight-path{position:absolute;top:0;left:0;z-index:5;pointer-events:none}
+.gxc-flight-path{width:100%;height:100%;overflow:visible}.gxc-flight-path path{fill:none;stroke:#cbb4ff;stroke-width:2;stroke-dasharray:3 8;opacity:0}
+.gxc-flight-path.gxc-travel path{animation:gxc-trail 1.12s ease-out both}
+.gxc-pilot{width:114px;height:104px;color:#acfff2;opacity:0;will-change:transform;transition:opacity .2s}
+.gxc-pilot.gxc-ready{opacity:1}.gxc-pilot svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px #b08affaa);animation:gxc-hover 3.3s ease-in-out infinite}
+.gxc-pilot[data-route=chart]{color:#8cfbd3}.gxc-pilot[data-route=journal]{color:#ffc3fd}.gxc-pilot[data-route=pulse]{color:#ffd3ad}
+.gxc-pilot .gxc-eyes{filter:drop-shadow(0 0 3px currentColor);animation:gxc-eyes 5.1s linear infinite;transform-origin:50% 46%}
+.gxc-pilot .gxc-exhaust{animation:gxc-thruster .52s alternate infinite;transform-origin:50% 83%}
+@keyframes gxc-trail{0%{opacity:0;stroke-dashoffset:42}38%{opacity:.7}100%{opacity:0;stroke-dashoffset:0}}
+@keyframes gxc-hover{50%{transform:translateY(-6%)}}
+@keyframes gxc-eyes{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.16)}}
+@keyframes gxc-thruster{to{transform:scaleY(.64);opacity:.3}}
+@media(max-width:730px){.gxc-chamber{padding:16px 12px 9px}.gxc-reactor{height:174px;margin:0 -12px}.gxc-main{grid-template-columns:1fr}#gx-cockpit .gxc-main .gxc-chart-card,#gx-cockpit .gxc-main .gxc-intel,.gxc-journal{padding:12px}#gx-cockpit .gxc-main .gxc-intel{border-left:0;border-top:1px solid #9980d544}.gxc-results{padding:10px 12px}.gxc-results summary span{font-size:.64rem}.gxc-pilot{width:108px;height:99px}}
+@media(max-width:345px){.gxc-results summary span{display:none}.gxc-reactor-tag{font-size:.45rem}}
+#gx-cockpit:not([data-gx-visible=true]) :is(.gxc-horizon:before,.gxc-pilot svg,.gxc-eyes,.gxc-exhaust){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.gxc-pilot svg,.gxc-eyes,.gxc-exhaust,.gxc-horizon:before,.gxc-flight-path.gxc-travel path{animation:none}.gxc-pilot{transition:none}}
+.gxc-radar{margin:10px 0 7px;border:1px solid #8e81d54c;border-radius:12px;background:radial-gradient(ellipse at 50% 65%,#32225c,#151429 68%)}
+.gxc-radar-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;padding:6px 9px;color:#e8dcff;font-size:.74rem}.gxc-radar-head small{font-size:.63rem;color:var(--gx-muted)}
+#gxc-scan-map{height:95px;width:min(100%,235px);margin:auto;position:relative;background:radial-gradient(ellipse,#211d4300 22%,#a28afd37 23%,transparent 24%,transparent 42%,#a28afd42 43%,transparent 44%,transparent 63%,#a28afd42 64%,transparent 65%),linear-gradient(90deg,transparent 49.7%,#a28afd38 49.9%,#a28afd38 50.1%,transparent 50.3%)}
+#gxc-scan-map i,.gxc-radar-legend i{width:5px;height:5px;border-radius:50%;background:currentColor;color:#8df5db}
+#gxc-scan-map i{position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 8px currentColor}#gxc-scan-map i[data-state=waiting],.gxc-radar-legend span:nth-child(2) i{color:#ffce97}#gxc-scan-map i[data-state=unavailable],.gxc-radar-legend span:nth-child(3) i{color:#e99bd9}
+#gxc-scan-map i[data-latest=true]{outline:3px solid #ffffff55;outline-offset:2px;width:7px;height:7px}
+.gxc-radar-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:11px;padding:5px 5px 7px;font-size:.65rem;color:var(--gx-muted)}
+.gxc-radar-legend span{display:flex;align-items:center;gap:4px}
