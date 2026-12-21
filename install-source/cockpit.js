@@ -9,7 +9,7 @@ const hourMin=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London
 const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
-let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null;
+let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, pricePending=null;
 const shown=()=>!page.hidden&&!document.hidden;
 const t0=r=>ms(r?.fillAt)||ms(r?.openedAt);
 const trades=()=>j.trades.filter(x=>x.automatic===true&&x.strategy==='trinity'&&x.realOrders!==true).sort((a,b)=>t0(b)-t0(a));
@@ -30,7 +30,7 @@ function equity(rs){
  });
 }
 function setStage(next){
- step=next;
+ step=next;host.dataset.phase=next;
  for(const b of host.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step));
 }
 function tapeEvents(){
@@ -64,6 +64,7 @@ function showActivity(x,fresh){
  if(fresh){
    const view=host.querySelector('.gxc-watch-strip');
    view.classList.remove('gxc-arrived');requestAnimationFrame(()=>view.classList.add('gxc-arrived'));
+   window.dispatchEvent(new Event('gracex:cockpit-pulse'));
  }
  if(follow&&!picked){
   if(fresh&&(x.kind==='fill'||x.kind==='review')&&pair(x.symbol)&&x.symbol!==symbol){
@@ -213,9 +214,10 @@ async function load(reset=false){
  const r=picked,s=pair(symbol);if(!s)return;
  const anchor=r?.type==='trade'?t0(r):ms(r?.at)||ms(r?.checkedAt);
  const age=anchor?Date.now()-anchor:0;
- const key=s+':'+(r?.id||'now');if(!reset&&chartKey===key&&(!r&&(Date.now()-snapshot<55000||Date.now()-streamAt<35000)||r&&snapshot))return;
+ const key=s+':'+(r?.id||'now');if(!reset&&pricePending?.key===key)return;
+ if(!reset&&chartKey===key&&(!r&&(Date.now()-snapshot<16000||Date.now()-streamAt<35000)||r&&snapshot))return;
  if(reset||key!==chartKey){stop();marks=[];streamAt=snapshot=0}
- const gen=++token,started=Date.now();chartKey=key;frame=age<11.5*3600000?1:age<27*86400000?60:240;
+ const gen=++token,started=Date.now();pricePending={key,gen};chartKey=key;frame=age<11.5*3600000?1:age<27*86400000?60:240;
  chartStatus='Loading market data';schedule();if(!r)connect();
  try{
   const u=new URL('https://api.kraken.com/0/public/OHLC');u.searchParams.set('pair',s.replace('/',''));u.searchParams.set('interval',String(frame));
@@ -226,6 +228,7 @@ async function load(reset=false){
   marks=[...new Map((streamAt>=started?[...rest,...marks]:rest).map(x=>[x.t,x])).values()].sort((k,l)=>k.t-l.t);snapshot=Date.now();
   chartStatus='No exchange candles for this trade window.';
  }catch{if(gen!==token)return;chartStatus='Market price feed unavailable.'}
+ finally{if(pricePending?.gen===gen)pricePending=null}
  schedule();
 }
 function accept(d){
@@ -263,6 +266,6 @@ new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>
 document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else stop()});
 new ResizeObserver(()=>{schedule();if(j){const a=trades().filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now())&&n(pnl(r))).sort((l,r)=>ms(l.closedAt)-ms(r.closedAt));equity(a)}}).observe(host);
 setInterval(()=>refresh(),45000);
-setInterval(()=>{if(!shown()||picked)return;if(socket&&lastFrameAt&&Date.now()-lastFrameAt>20000)socket.close();else if(!socket&&!retryTimer)connect();schedule()},5000);
+setInterval(()=>{if(!shown()||picked)return;if(socket&&lastFrameAt&&Date.now()-lastFrameAt>20000)socket.close();else if(!socket&&!retryTimer)connect();if(!streamAt||Date.now()-streamAt>35000)load();schedule()},5000);
 setTimeout(()=>refresh(),3500);
 })();

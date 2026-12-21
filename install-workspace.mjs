@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.21.4';
+const version='2026.12.21.5';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -187,8 +187,9 @@ assert.ok(homeStart>=0&&homeInner>homeStart&&homeEnd>homeInner);
 const cockpit=await readFile('install-source/cockpit.html','utf8');
 const oldHome=update(main.slice(homeInner,homeEnd),'id="home-title"','id="gx-classic-home-title"');
 main=main.slice(0,homeInner)+cockpit+'<details class="gxc-guide"><summary>Market overview and guides</summary>'+oldHome+'</details>'+main.slice(homeEnd);
-main=update(main,'</head>','<link rel="stylesheet" href="/workspace/cockpit.css?v='+version+'"><script defer src="/workspace/cockpit.js?v='+version+'"></script></head>');
+main=update(main,'</head>','<link rel="stylesheet" href="/workspace/cockpit.css?v='+version+'"><script defer src="/workspace/cockpit.js?v='+version+'"></script><script defer src="/workspace/cockpit-orbit.js?v='+version+'"></script></head>');
 bundle['cockpit.js']=await readFile('install-source/cockpit.js','utf8');
+bundle['cockpit-orbit.js']=await readFile('install-source/cockpit-orbit.js','utf8');
 bundle['cockpit.css']=await readFile('install-source/cockpit.css','utf8');
 const cockpitChartBridge="window.addEventListener('gracex:cockpit-chart-request',e=>{const s=e.detail?.symbol;if(marketOK(s))chartMarket(s,timeframe);else navigate('chart',{focus:false});});";
 bundle['workspace.js']=update(bundle['workspace.js'],"function selectMarket(",""+cockpitChartBridge+"\nfunction selectMarket(");
@@ -206,6 +207,7 @@ main=main.replace('src="/workspace/workspace.js"','src="/workspace/workspace.js?
 // Open the notes by default so they show without a tap.
 main=update(main,'<details class="release-details"><summary>What changed in this update','<details class="release-details" open><summary>What changed in this update');
 main=update(main,'<summary>What changed in this update</summary>','<summary>What changed in this update</summary><p><strong>Version '+version+':</strong></p><ul>'
+ +'<li>Trading Desk redesign: the GX visual core, connected decision path and compact chart layout. The path responds to actual recorded robot actions; presentation only.</li></ul><p><strong>Version 2026.12.21.4:</strong></p><ul>'
  +'<li>The Trading Desk follows the selected market live and overlays recorded paper entries and exits. Back to live returns from historical trade review. Separate timestamps show market data, scan and ledger freshness.</li></ul><p><strong>Version 2026.12.21.3:</strong></p><ul>'
  +'<li>Home is now the GRACEX Trading Desk: actual paper results, a chart and price ladder, robot check reasons, and a tap-to-review journal. No change to the robot strategy, account data or alerts.</li></ul><p><strong>Version 2026.12.21.2:</strong></p><ul>'
  +'<li>Optional Manager corner tab: enabled only on a device that chooses it. The separate dashboard still requires owner sign-in. No robot, paper positions, or alert rules changed.</li></ul><p><strong>Version 2026.12.21.1:</strong></p><ul>'
