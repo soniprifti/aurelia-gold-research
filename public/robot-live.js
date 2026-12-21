@@ -6,17 +6,35 @@ const hm=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',
 const node=(tag,t,k)=>{const x=document.createElement(tag);x.textContent=t||'';if(k)x.className=k;return x};
 let rows=[], socket, retry, reconnect=1000, marketAt=0, snapshotAt=0, pending=0, busy=false, ended=false, seedBusy=false;
 let lastCheck=0, roundTrip=.0025, audio=null, soundOn=false, eventState;
-let positionMarks=[];
+let positionMarks=[], exampleSize=1000, lastLedger, checkedAt=0;
+const sizeField=el('position-size');
+try{const n=Number(localStorage.getItem('gx-live-paper-example-usd'));if(n>=1&&n<=1000000){exampleSize=n;sizeField.value=String(n)}}catch{}
+const usd=(value,signedValue=false)=> (value<0?'−':signedValue&&value>0?'+':'')+'$'+fmt(Math.abs(value));
+const breakdown=r=>usd(exampleSize)+' notional · '+(exampleSize/r.entry).toFixed(6)+' BTC at 1×';
+function sizeSummary(){
+ el('size-summary').textContent='1× example · Modeled round-trip cost: '+usd(exampleSize*roundTrip)+' ('+(roundTrip*100).toFixed(2)+'%) per trade';
+}
+function applySize(){
+ const n=Number(sizeField.value);
+ if(!Number.isFinite(n)||n<1||n>1000000){sizeField.setCustomValidity('Choose an example size from $1 to $1,000,000.');return;}
+ sizeField.setCustomValidity('');exampleSize=n;
+ try{localStorage.setItem('gx-live-paper-example-usd',String(n))}catch{}
+ sizeSummary();if(lastLedger)render(lastLedger,false);else drawSoon();
+}
+sizeField.addEventListener('input',applySize);
+sizeField.addEventListener('change',()=>{if(!sizeField.checkValidity()){sizeField.value=String(exampleSize);sizeField.setCustomValidity('')}});
+sizeSummary();
 const signed=n=>(n>0?'+':'')+(100*n).toFixed(2)+'%';
 function markOpen(last){
  const now=Date.now(), live=Boolean(marketAt&&now-marketAt<25000), snapshot=Boolean(snapshotAt&&now-snapshotAt<30000);
  const label=live?'Live estimate':snapshot?'Snapshot estimate':'Waiting for a price';
  if(el('mark-status').textContent!==label)el('mark-status').textContent=label;
- for(const [r,n] of positionMarks){
+ for(const [r,n,percent] of positionMarks){
   const pnl=last&&Number.isFinite(last.c)&&(live||snapshot)?(last.c/r.entry-1)*r.direction-roundTrip:null;
-  const value=pnl===null?'—':signed(pnl);
+  const value=pnl===null?'—':usd(pnl*exampleSize,true);
   if(n.textContent!==value)n.textContent=value;
   n.className=pnl===null?'':pnl<0?'mark-down':'mark-up';
+  const p=pnl===null?'':signed(pnl);if(percent.textContent!==p)percent.textContent=p;
  }
 }
 function showPositions(open){
@@ -24,10 +42,10 @@ function showPositions(open){
  const heading=node('div','','position pos-head');heading.append(node('span','Side'),node('span','Paper entry'),node('span','Open P/L'));
  h.replaceChildren(heading);
  for(const r of open.slice().reverse()){
-  const pos=node('div','','position'),value=node('span','—');
-  pos.append(node('strong',r.direction>0?'LONG':'SHORT',r.direction>0?'good':'bad'),node('span','$'+fmt(r.entry)),value,
-   node('span','Opened '+hm(r.openedAt)+' UK · Score at '+hm(r.slot+1800000)+' UK'+(r.learned?' · Adapted':''),'detail'));
-  h.append(pos);positionMarks.push([r,value]);
+  const pos=node('div','','position'),value=node('strong','—'),percent=node('small','','percent'),mark=node('span','','money-return');mark.append(value,percent);
+  pos.append(node('strong',r.direction>0?'LONG':'SHORT',r.direction>0?'good':'bad'),node('span','$'+fmt(r.entry)),mark,
+   node('span','Opened '+hm(r.openedAt)+' UK · Score at '+hm(r.slot+1800000)+' UK'+(r.learned?' · Adapted':'')+' · '+breakdown(r)+' · '+usd(roundTrip*exampleSize)+' modeled cost','detail'));
+  h.append(pos);positionMarks.push([r,value,percent]);
  }
  if(!open.length)h.append(node('p','No open practice positions.','empty'));
 }
@@ -126,17 +144,19 @@ function connect(){
  s.onerror=()=>s.close();
  s.onclose=()=>{if(socket!==s)return;socket=null;market.textContent=snapshotAt?'Price snapshot · reconnecting':'Market disconnected';clearTimeout(retry);if(!document.hidden){retry=setTimeout(connect,reconnect);reconnect=Math.min(30000,reconnect*2)}};
 }
-function render(j){
+function render(j,fresh=true){
+ lastLedger=j;if(fresh)checkedAt=Date.now();
  rows=Array.isArray(j.rows)?j.rows:[];
  lastCheck=Number.isFinite(j.lastCheck)?j.lastCheck:0;
  roundTrip=Number.isFinite(j.roundTripCost)?j.roundTripCost:.0025;
- hearChanges(rows);
+ if(fresh)hearChanges(rows);
+ sizeSummary();
  ended=j.state==='ended'||j.state==='expired';
  const list=el('events'), counts=el('counts'), closed=rows.filter(r=>r.status==='closed'),open=rows.filter(r=>r.status==='open');
  showPositions(open);
  const wins=closed.filter(r=>r.net>0).length,losses=closed.filter(r=>r.net<0).length;
  const status={starting:'Waiting for the first scan',running:'Training running',settling:'Scoring remaining trades',ended:'Training complete',expired:'Training did not start'};
- paper.textContent=(status[j.state]||'Training state unavailable')+' · '+rows.length+'/'+(j.plannedSlots||12)+' slots recorded · Checked '+hm(Date.now())+' UK';
+ paper.textContent=(status[j.state]||'Training state unavailable')+' · '+rows.length+'/'+(j.plannedSlots||12)+' slots recorded · Checked '+hm(checkedAt)+' UK';
  const row=rows.find(r=>r.slot===lastCheck);
  const scanType=row?.status==='skipped'?'Skipped: '+row.lesson:row?'Paper '+(row.direction>0?'long':'short')+(row.learned?' · adapted from similar outcomes':' · original direction rule'):'Scoring check; no scheduled entry recorded';
  el('scan').textContent=lastCheck?'Last scan slot '+hm(lastCheck)+' UK · '+scanType+(j.state==='running'?' · Next slot '+hm(lastCheck+300000)+' UK':''):'Waiting for the first reported scan.';
@@ -146,7 +166,7 @@ function render(j){
   if(r.status==='skipped'){events.push([r.slot,'Slot skipped','',r.lesson,'']);continue}
   const name=r.direction>0?'Long':'Short';
   events.push([r.openedAt,name+' opened','$'+fmt(r.entry),r.learned?'Adapted · similar completed setups leaned '+(r.direction>0?'up':'down')+' ('+r.up+' up / '+r.down+' down).':r.status==='open'?'Waiting for the 30-minute result.':'Original direction rule.','accent']);
-  if(r.status==='closed')events.push([r.slot+1800000,name+' scored', (r.net>0?'+':'')+(r.net*100).toFixed(2)+'%',r.lesson+' · exit $'+fmt(r.exit)+' · after costs',r.net<0?'bad':r.net>0?'good':'']);
+  if(r.status==='closed')events.push([r.slot+1800000,name+' scored', usd(r.net*exampleSize,true)+' · '+signed(r.net),r.lesson+' · exit $'+fmt(r.exit)+' · '+breakdown(r)+' · Gross '+usd(r.gross*exampleSize,true)+' − '+usd(roundTrip*exampleSize)+' modeled costs',r.net<0?'bad':r.net>0?'good':'']);
  }
  list.replaceChildren(...events.sort((a,b)=>b[0]-a[0]).map(([t,n,p,d,k])=>{const a=node('li');a.append(node('time',hm(t)),node('strong',n),node('b',p,k),node('span',d,'detail'));return a}));
  if(!events.length)list.append(node('p','No actions recorded yet.'));
