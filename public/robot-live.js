@@ -5,13 +5,67 @@ const hms=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'
 const hm=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
 const node=(tag,t,k)=>{const x=document.createElement(tag);x.textContent=t||'';if(k)x.className=k;return x};
 let rows=[], socket, retry, reconnect=1000, marketAt=0, snapshotAt=0, pending=0, busy=false, ended=false, seedBusy=false;
+let lastCheck=0, roundTrip=.0025, audio=null, soundOn=false, eventState;
+let positionMarks=[];
+const signed=n=>(n>0?'+':'')+(100*n).toFixed(2)+'%';
+function markOpen(last){
+ const now=Date.now(), live=Boolean(marketAt&&now-marketAt<25000), snapshot=Boolean(snapshotAt&&now-snapshotAt<30000);
+ const label=live?'Live estimate':snapshot?'Snapshot estimate':'Waiting for a price';
+ if(el('mark-status').textContent!==label)el('mark-status').textContent=label;
+ for(const [r,n] of positionMarks){
+  const pnl=last&&Number.isFinite(last.c)&&(live||snapshot)?(last.c/r.entry-1)*r.direction-roundTrip:null;
+  const value=pnl===null?'—':signed(pnl);
+  if(n.textContent!==value)n.textContent=value;
+  n.className=pnl===null?'':pnl<0?'mark-down':'mark-up';
+ }
+}
+function showPositions(open){
+ const h=el('positions-list');positionMarks=[];
+ const heading=node('div','','position pos-head');heading.append(node('span','Side'),node('span','Paper entry'),node('span','Open P/L'));
+ h.replaceChildren(heading);
+ for(const r of open.slice().reverse()){
+  const pos=node('div','','position'),value=node('span','—');
+  pos.append(node('strong',r.direction>0?'LONG':'SHORT',r.direction>0?'good':'bad'),node('span','$'+fmt(r.entry)),value,
+   node('span','Opened '+hm(r.openedAt)+' UK · Score at '+hm(r.slot+1800000)+' UK'+(r.learned?' · Adapted':''),'detail'));
+  h.append(pos);positionMarks.push([r,value]);
+ }
+ if(!open.length)h.append(node('p','No open practice positions.','empty'));
+}
+function ping(kind){
+ if(!soundOn||audio?.state!=='running'||document.hidden)return;
+ const start=audio.currentTime, frequencies=kind==='entry'?[480,680]:kind==='win'?[620,830]:[480,320];
+ frequencies.forEach((f,i)=>{
+  const o=audio.createOscillator(),g=audio.createGain(),at=start+i*.12;
+  o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.055,at+.02);
+  g.gain.exponentialRampToValueAtTime(.001,at+.14);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+.15);
+ });
+}
+el('sound').onclick=async()=>{
+ try{
+  if(!soundOn){const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error();audio??=new A();await audio.resume();soundOn=audio.state==='running'}
+  else soundOn=false;
+  el('sound').textContent=soundOn?'Sound on':'Sound off';
+  el('sound').setAttribute('aria-pressed',String(soundOn));
+  if(soundOn)ping('entry');
+ }catch{el('sound').textContent='Sound unavailable';}
+};
+function hearChanges(records){
+ const next=new Map(records.map(r=>[r.slot,r.status]));
+ if(eventState){
+  const entered=records.some(r=>r.status==='open'&&!eventState.has(r.slot));
+  const result=records.filter(r=>r.status==='closed'&&eventState.get(r.slot)!=='closed');
+  if(result.length)ping(result.some(r=>r.net<0)?'loss':result.some(r=>r.net>0)?'win':'entry');
+  else if(entered)ping('entry');
+ }
+ eventState=next;
+}
 const add=b=>{if([b.t,b.o,b.h,b.l,b.c].every(Number.isFinite)&&b.l>0&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c))data.set(b.t,b)};
 function drawSoon(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;draw()})}
 function draw(){
  const w=C.clientWidth,h=C.clientHeight;if(!w||!h)return;
  const d=Math.min(2,window.devicePixelRatio||1);C.width=w*d;C.height=h*d;ctx.scale(d,d);
  const bars=[...data.values()].sort((a,b)=>a.t-b.t).slice(-62);
- if(!bars.length){ctx.fillStyle='#c0b4d0';ctx.font='13px system-ui';ctx.fillText('Waiting for verified market candles…',14,32);return}
+ if(!bars.length){markOpen(null);ctx.fillStyle='#c0b4d0';ctx.font='13px system-ui';ctx.fillText('Waiting for verified market candles…',14,32);return}
  const lo=bars[0].t,hi=bars.at(-1).t+60000,l=12,right=w-64,top=18,bot=h-26;
  const points=rows.flatMap(r=>{
   if(r.status==='skipped')return [];
@@ -23,6 +77,14 @@ function draw(){
  const x=t=>l+(t-lo)/(hi-lo)*(right-l),y=p=>top+(high+pad-p)/(high-low+pad*2)*(bot-top);
  ctx.font='10px system-ui';ctx.textBaseline='middle';
  for(let i=0;i<5;i++){const cy=top+i*(bot-top)/4;ctx.strokeStyle='#8e7aa231';ctx.beginPath();ctx.moveTo(l,cy);ctx.lineTo(right+3,cy);ctx.stroke();ctx.fillStyle='#c0b4d0';ctx.fillText(fmt(high+pad-i*(high-low+2*pad)/4),right+7,cy)}
+ if(lastCheck>=lo&&lastCheck<hi){
+  const sx=x(lastCheck);ctx.strokeStyle='#c68df1a0';ctx.setLineDash([2,4]);
+  ctx.beginPath();ctx.moveTo(sx,top);ctx.lineTo(sx,bot);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=violet;ctx.fillText('SCAN',Math.max(l,Math.min(right-28,sx+3)),top+8);
+ }
+ for(const r of rows)if(r.status==='open'&&Number.isFinite(r.entry)){
+  const py=y(r.entry);if(py>=top&&py<=bot){ctx.strokeStyle=r.direction>0?'#71e8c477':'#ff9c9477';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(Math.max(l,x(r.openedAt)),py);ctx.lineTo(right,py);ctx.stroke();ctx.setLineDash([])}
+ }
  const cw=Math.max(1,Math.min(8,(right-l)/(hi-lo)*40000));
  for(const b of bars){const px=x(b.t+30000), color=b.c>=b.o?won:lost;ctx.fillStyle=ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(px,y(b.h));ctx.lineTo(px,y(b.l));ctx.stroke();ctx.fillRect(px-cw/2,Math.min(y(b.o),y(b.c)),cw,Math.max(1,Math.abs(y(b.o)-y(b.c))))}
  for(const p of points){const px=x(p.t),py=y(p.p);ctx.fillStyle=p.k==='win'||p.k==='long'?won:p.k==='loss'||p.k==='short'?lost:violet;ctx.strokeStyle='#15111f';ctx.lineWidth=1.5;
@@ -30,7 +92,7 @@ function draw(){
   else if(p.k==='adapted'){ctx.moveTo(px,py-6);ctx.lineTo(px+6,py);ctx.lineTo(px,py+6);ctx.lineTo(px-6,py);ctx.closePath()}
   else ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();ctx.stroke()}
  ctx.fillStyle='#c0b4d0';ctx.fillText(hm(lo),l,h-10);ctx.fillText(hm(hi),right-27,h-10);
- const last=bars.at(-1);el('price').textContent='$'+fmt(last.c);
+ const last=bars.at(-1);el('price').textContent='$'+fmt(last.c);markOpen(last);
 }
 async function seed(){
  if(seedBusy)return;seedBusy=true;const started=Date.now();
@@ -66,12 +128,19 @@ function connect(){
 }
 function render(j){
  rows=Array.isArray(j.rows)?j.rows:[];
+ lastCheck=Number.isFinite(j.lastCheck)?j.lastCheck:0;
+ roundTrip=Number.isFinite(j.roundTripCost)?j.roundTripCost:.0025;
+ hearChanges(rows);
  ended=j.state==='ended'||j.state==='expired';
  const list=el('events'), counts=el('counts'), closed=rows.filter(r=>r.status==='closed'),open=rows.filter(r=>r.status==='open');
+ showPositions(open);
  const wins=closed.filter(r=>r.net>0).length,losses=closed.filter(r=>r.net<0).length;
  const status={starting:'Waiting for the first scan',running:'Training running',settling:'Scoring remaining trades',ended:'Training complete',expired:'Training did not start'};
  paper.textContent=(status[j.state]||'Training state unavailable')+' · '+rows.length+'/'+(j.plannedSlots||12)+' slots recorded · Checked '+hm(Date.now())+' UK';
- counts.replaceChildren(...[[open.length,'Open','accent'],[wins,'Wins','good'],[losses,'Losses','bad'],[rows.filter(r=>r.learned).length,'Adapted','accent']].map(([n,t,k])=>{const a=node('div');a.append(node('strong',String(n),k),node('span',t));return a}));
+ const row=rows.find(r=>r.slot===lastCheck);
+ const scanType=row?.status==='skipped'?'Skipped: '+row.lesson:row?'Paper '+(row.direction>0?'long':'short')+(row.learned?' · adapted from similar outcomes':' · original direction rule'):'Scoring check; no scheduled entry recorded';
+ el('scan').textContent=lastCheck?'Last scan slot '+hm(lastCheck)+' UK · '+scanType+(j.state==='running'?' · Next slot '+hm(lastCheck+300000)+' UK':''):'Waiting for the first reported scan.';
+ counts.replaceChildren(...[[open.length,'Open','accent'],[wins,'Scored wins','good'],[losses,'Scored losses','bad'],[rows.filter(r=>r.learned).length,'Adapted','accent']].map(([n,t,k])=>{const a=node('div');a.append(node('strong',String(n),k),node('span',t));return a}));
  const events=[];
  for(const r of rows){
   if(r.status==='skipped'){events.push([r.slot,'Slot skipped','',r.lesson,'']);continue}
@@ -103,6 +172,7 @@ setInterval(()=>{if(!document.hidden&&Date.now()-marketAt>15000)seed()},15000);
 setInterval(()=>{
  if(document.hidden)return;
  if(marketAt&&Date.now()-marketAt>25000)market.textContent='Waiting for next market trade';
+ drawSoon();
  el('chart-meta').textContent=marketAt?'Last streamed update '+hms(marketAt)+' UK · Paper journal checks every 20 sec.':snapshotAt?'Price snapshot received '+hms(snapshotAt)+' UK · Not streaming.':'No fresh tick yet · Paper journal checks every 20 sec.';
 },4000);
 drawSoon();poll();seed();connect();
