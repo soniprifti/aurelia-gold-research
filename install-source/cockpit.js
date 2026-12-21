@@ -1,7 +1,9 @@
+import {paperPractice} from './practice-five.js';
 import {chartFrames,normalizeOHLC,visualStudy} from './cockpit-study.js';
 (()=>{
 const get=x=>document.getElementById(x), host=get('gx-cockpit'), page=get('home-page');if(!host||!page)return;
 const el=(tag,txt='',cls='')=>{const a=document.createElement(tag);a.textContent=txt;if(cls)a.className=cls;return a};
+get('gxm-practice').append(paperPractice(el));
 const n=x=>typeof x==='number'&&Number.isFinite(x), ms=x=>n(x)?x:Date.parse(x||'')||0;
 const px=x=>n(x)?x.toLocaleString('en-GB',{maximumFractionDigits:8}):'—';
 const dollars=x=>n(x)?new Intl.NumberFormat('en-GB',{style:'currency',currency:'USD',signDisplay:'exceptZero'}).format(x):'—';

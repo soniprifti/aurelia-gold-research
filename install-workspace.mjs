@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.21.13';
+const version='2026.12.21.14';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -143,7 +143,7 @@ bundle['robot-desk.js']=update(bundle['robot-desk.js'],"  const rows=view==='his
    host.append(node('h3','Archived signals'));
   }
   const rows=view==='history'?`);
-bundle['robot-desk.js']=`import {paperPractice} from './practice-five.js?v=2';\n`+bundle['robot-desk.js'];
+bundle['robot-desk.js']=`import {paperPractice} from './practice-five.js?v=3';\n`+bundle['robot-desk.js'];
 bundle['practice-five.js']=await readFile('install-source/practice-five.js','utf8');
 // Demo trades are shown with a DEMO label and never counted.
 bundle['robot-desk.js']=update(bundle['robot-desk.js'],"data.trades.filter(r=>r.status==='OPEN'&&r.test!==true).length","data.trades.filter(r=>r.status==='OPEN'&&r.test!==true&&r.demo!==true).length");
@@ -188,7 +188,7 @@ const cockpit=await readFile('install-source/cockpit.html','utf8');
 const oldHome=update(main.slice(homeInner,homeEnd),'id="home-title"','id="gx-classic-home-title"');
 main=main.slice(0,homeInner)+cockpit+'<div hidden class="gxc-legacy-home">'+oldHome+'</div>'+main.slice(homeEnd);
 main=update(main,'</head>','<link rel="stylesheet" href="/workspace/cockpit.css?v='+version+'"><script defer src="/workspace/cockpit-focus.js?v='+version+'"></script><script type="module" src="/workspace/cockpit.js?v='+version+'"></script><script defer src="/workspace/cockpit-flight.js?v='+version+'"></script></head>');
-bundle['cockpit.js']=(await readFile('install-source/cockpit.js','utf8')).replace("'./cockpit-study.js'","'./cockpit-study.js?v="+version+"'");
+bundle['cockpit.js']=(await readFile('install-source/cockpit.js','utf8')).replace("'./practice-five.js'","'./practice-five.js?v=3'").replace("'./cockpit-study.js'","'./cockpit-study.js?v="+version+"'");
 bundle['cockpit-study.js']=(await readFile('install-source/cockpit-study.js','utf8')).replace("'./trinity.js'","'./trinity.js?v="+version+"'");
 bundle['cockpit-focus.js']=await readFile('install-source/cockpit-focus.js','utf8');
 bundle['cockpit-flight.js']=await readFile('install-source/cockpit-flight.js','utf8');

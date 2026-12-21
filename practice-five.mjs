@@ -1,3 +1,4 @@
+import {START_CONTINUOUS,runContinuous,continuousStatus} from './practice-continuous.mjs';
 import {requestJSON} from './cloud-feed.mjs';
 import {parseOHLC,parseTicker} from './market-feed.mjs';
 export const STEP=300000, HOLD=6, SLOTS=12, COST=.0025;
@@ -50,6 +51,11 @@ async function read(db,config){
  catch(e){if(!String(e?.message).includes('no such table'))throw e;return null;}
 }
 export async function practiceStatus(db,now=Date.now()){
+ if(now>=START_CONTINUOUS){
+  const [status,one,two]=await Promise.all([continuousStatus(db,now),read(db,first),read(db,extended)]);
+  return {...status,previous:[...one?JSON.parse(one.blob).rows:[],...two?JSON.parse(two.blob).rows:[]]};
+ }
+
  const c=configAt(now), row=await read(db,c), previous=c===extended?await read(db,first):null;
  const archive=previous?JSON.parse(previous.blob).rows:[];
  if(!row)return {state:now>=c.deadline?'expired':'starting',realOrders:false,rows:[],plannedSlots:c.slots,previous:archive};
@@ -59,6 +65,7 @@ export async function practiceStatus(db,now=Date.now()){
   intervalMinutes:5,holdMinutes:30,roundTripCost:COST,plannedSlots:c.slots,rows:s.rows,previous:archive};
 }
 export async function runPractice(env,{now=Date.now(),clock=Date.now,load}={}){
+ if(now>=START_CONTINUOUS)return runContinuous(env,{now,clock,load});
  const db=env.DB,minute=new Date(now).getUTCMinutes(),config=configAt(now),{table,slots,deadline}=config;
  if(!db?.prepare||minute%5!==1||now>=deadline+(slots+HOLD)*STEP)return;
  const slot=Math.floor(now/STEP)*STEP;
