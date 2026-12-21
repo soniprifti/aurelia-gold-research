@@ -43,3 +43,11 @@
 @keyframes gxc-signal-wave{from{stroke-dashoffset:280;opacity:.3}to{stroke-dashoffset:0;opacity:1}}
 @media(max-width:730px){.gxc-chamber{padding:12px 10px 9px}.gxc-reactor{margin:1px -10px -2px;height:151px}.gxc-reactor .gxc-core{width:150px;height:150px}.gxc-overview{grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:4px}.gxc-overview .gxc-pnl{grid-column:auto;display:block;padding:7px 6px}.gxc-overview .gxc-pnl strong{font-size:clamp(.88rem,4vw,1.24rem);overflow-wrap:anywhere}.gxc-overview .gxc-pnl>span{font-size:.58rem}#gxc-pnl-line{height:13px;margin-top:3px}.gxc-overview .gxc-stat{padding:5px 2px}.gxc-overview .gxc-stat span{font-size:.61rem}.gxc-overview .gxc-stat b{font-size:.91rem}}
 @media(prefers-reduced-motion:reduce){.gxc-chamber.gxc-activated .gxc-circuits path:first-of-type,.gxc-reactor .gxc-core.is-new span,.gxc-watch-strip.gxc-arrived{animation:none}}
+
+#gx-cockpit .gxc-chart-card{position:relative;isolation:isolate;overflow:hidden}
+#gx-cockpit .gxc-chart-card:after{content:"";position:absolute;pointer-events:none;inset:0;z-index:1;background:linear-gradient(106deg,transparent 23%,#bba1ff1c 44%,#b5e6ff45 50%,transparent 71%);transform:translateX(-110%);opacity:0}
+#gx-cockpit .gxc-chart-card.gxc-refocus:after{animation:gxc-refocus-sweep .8s cubic-bezier(.19,1,.22,1) both}
+#gx-cockpit .gxc-chart-card.gxc-refocus .gxc-live-price{animation:gxc-refocus-number .65s ease-out both}
+@keyframes gxc-refocus-sweep{0%{transform:translateX(-110%);opacity:0}20%{opacity:.76}100%{transform:translateX(104%);opacity:0}}
+@keyframes gxc-refocus-number{from{text-shadow:0 0 16px #bfa0ff;opacity:.6}to{text-shadow:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#gx-cockpit .gxc-chart-card.gxc-refocus:after,#gx-cockpit .gxc-chart-card.gxc-refocus .gxc-live-price{animation:none}}

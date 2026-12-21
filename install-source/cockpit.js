@@ -148,7 +148,13 @@ function syncFocus(){
  symbol=f.symbol;focusView=f;get('gxc-symbol').textContent=pair(symbol);
  get('gxc-focus-context').textContent=f.reason;
  if(!same)setStage(f.stage);
- if(changed&&shown())load(true);
+ if(changed&&shown()){
+  const chart=host.querySelector('.gxc-chart-card');
+  chart?.classList.remove('gxc-refocus');
+  requestAnimationFrame(()=>chart?.classList.add('gxc-refocus'));
+  window.dispatchEvent(new Event('gracex:cockpit-pulse'));
+  load(true);
+ }
 }
 function select(s,r,user=true){
  if(!pair(s))return;
