@@ -1,0 +1,310 @@
+{
+  "source": "BTCUSDT spot 1m; modeled cost 0.25% RT / 0.375% stressed",
+  "developmentWindow": "2026-08-01 through 2026-09-30 UTC",
+  "development": [
+    {
+      "id": "Original",
+      "config": {},
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 415,
+          "trades": 348,
+          "wins": 161,
+          "losses": 187,
+          "net": -421.38943702622043,
+          "netR": -92.20778513206687,
+          "maxDrawdownR": 92.44011629323104,
+          "profitFactor": 0.24898485038654633,
+          "stops": 137,
+          "targetExits": 141,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 371,
+          "trades": 303,
+          "wins": 108,
+          "losses": 195,
+          "net": -542.9848754383702,
+          "netR": -92.74287490334966,
+          "maxDrawdownR": 92.83724785833247,
+          "profitFactor": 0.1589898062338783,
+          "stops": 130,
+          "targetExits": 93,
+          "incomplete": null
+        }
+      ]
+    },
+    {
+      "id": "Cost floor 1× ATR",
+      "config": {
+        "minAtrCost": 1
+      },
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 69,
+          "trades": 51,
+          "wins": 36,
+          "losses": 15,
+          "net": -17.52836413489488,
+          "netR": -2.5476208359193366,
+          "maxDrawdownR": 4.5589470548560245,
+          "profitFactor": 0.7368352352590373,
+          "stops": 8,
+          "targetExits": 21,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 27,
+          "trades": 21,
+          "wins": 11,
+          "losses": 10,
+          "net": -14.926481121713387,
+          "netR": -1.2184879922059315,
+          "maxDrawdownR": 2.0463788227262634,
+          "profitFactor": 0.6092960678470802,
+          "stops": 3,
+          "targetExits": 8,
+          "incomplete": null
+        }
+      ]
+    },
+    {
+      "id": "Cost floor 0.5× ATR",
+      "config": {
+        "minAtrCost": 0.5
+      },
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 243,
+          "trades": 204,
+          "wins": 113,
+          "losses": 91,
+          "net": -201.8102336598132,
+          "netR": -36.5433274045384,
+          "maxDrawdownR": 36.5433274045384,
+          "profitFactor": 0.3545594747705012,
+          "stops": 64,
+          "targetExits": 93,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 106,
+          "trades": 82,
+          "wins": 37,
+          "losses": 45,
+          "net": -150.71377562343025,
+          "netR": -18.785795729825722,
+          "maxDrawdownR": 18.79260571902479,
+          "profitFactor": 0.21181709143301256,
+          "stops": 23,
+          "targetExits": 27,
+          "incomplete": null
+        }
+      ]
+    },
+    {
+      "id": "Wide steps",
+      "config": {
+        "spacing": 0.8,
+        "stopAtr": 6,
+        "targetAtr": 2.7
+      },
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 361,
+          "trades": 264,
+          "wins": 119,
+          "losses": 145,
+          "net": -171.72964262654142,
+          "netR": -33.83064289916082,
+          "maxDrawdownR": 34.279104045660375,
+          "profitFactor": 0.35076121204578625,
+          "stops": 67,
+          "targetExits": 93,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 336,
+          "trades": 241,
+          "wins": 81,
+          "losses": 160,
+          "net": -231.44436082014556,
+          "netR": -35.552870041051186,
+          "maxDrawdownR": 35.83032439508929,
+          "profitFactor": 0.2125162193794019,
+          "stops": 63,
+          "targetExits": 64,
+          "incomplete": null
+        }
+      ]
+    },
+    {
+      "id": "Wide target",
+      "config": {
+        "spacing": 0.5,
+        "stopAtr": 4,
+        "targetAtr": 3.5
+      },
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 351,
+          "trades": 291,
+          "wins": 111,
+          "losses": 180,
+          "net": -356.85191704158325,
+          "netR": -77.85423046567752,
+          "maxDrawdownR": 78.45402960521099,
+          "profitFactor": 0.29320178167923594,
+          "stops": 128,
+          "targetExits": 78,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 325,
+          "trades": 268,
+          "wins": 79,
+          "losses": 189,
+          "net": -501.7746324009632,
+          "netR": -84.79918447664062,
+          "maxDrawdownR": 85.00916603117642,
+          "profitFactor": 0.151356988641311,
+          "stops": 120,
+          "targetExits": 57,
+          "incomplete": null
+        }
+      ]
+    },
+    {
+      "id": "Wide steps and cost gate",
+      "config": {
+        "spacing": 0.8,
+        "stopAtr": 6,
+        "targetAtr": 3,
+        "minAtrCost": 0.5
+      },
+      "results": [
+        {
+          "costMultiple": 1,
+          "proposals": 202,
+          "trades": 143,
+          "wins": 68,
+          "losses": 75,
+          "net": -85.40545197681104,
+          "netR": -13.474695279485172,
+          "maxDrawdownR": 13.474695279485172,
+          "profitFactor": 0.4081844403280861,
+          "stops": 31,
+          "targetExits": 46,
+          "incomplete": null
+        },
+        {
+          "costMultiple": 1.5,
+          "proposals": 95,
+          "trades": 60,
+          "wins": 27,
+          "losses": 33,
+          "net": -67.24413171444738,
+          "netR": -7.2983388301172925,
+          "maxDrawdownR": 7.2983388301172925,
+          "profitFactor": 0.29348688859937544,
+          "stops": 10,
+          "targetExits": 14,
+          "incomplete": null
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "selected": "Wide steps",
+    "selectionRule": "Highest stress net per completed basket among development variants with 100 or more stressed completions",
+    "window": "2026-10-01 through 2026-11-30 UTC",
+    "status": "Second-look evaluation: this period was already examined for the original grid",
+    "selectedConfig": {
+      "spacing": 0.8,
+      "stopAtr": 6,
+      "targetAtr": 2.7
+    },
+    "results": [
+      {
+        "costMultiple": 1,
+        "proposals": 327,
+        "trades": 241,
+        "wins": 99,
+        "losses": 142,
+        "net": -231.48803340591618,
+        "netR": -36.4947831265834,
+        "maxDrawdownR": 37.35145524047116,
+        "profitFactor": 0.24152823523837952,
+        "stops": 65,
+        "targetExits": 79,
+        "incomplete": {
+          "status": "HOLDING",
+          "fills": 1
+        }
+      },
+      {
+        "costMultiple": 1.5,
+        "proposals": 308,
+        "trades": 223,
+        "wins": 68,
+        "losses": 155,
+        "net": -312.2941444294639,
+        "netR": -41.762805705113124,
+        "maxDrawdownR": 41.762805705113124,
+        "profitFactor": 0.13037440892131924,
+        "stops": 63,
+        "targetExits": 50,
+        "incomplete": {
+          "status": "HOLDING",
+          "fills": 1
+        }
+      }
+    ],
+    "control": [
+      {
+        "costMultiple": 1,
+        "proposals": 316,
+        "trades": 230,
+        "wins": 73,
+        "losses": 157,
+        "net": -741.2051102938804,
+        "netR": -73.6042362060899,
+        "maxDrawdownR": 73.6042362060899,
+        "profitFactor": 0.2574842122369554,
+        "stops": 65,
+        "targetExits": 60,
+        "incomplete": {
+          "status": "HOLDING",
+          "fills": 1
+        }
+      },
+      {
+        "costMultiple": 1.5,
+        "proposals": 304,
+        "trades": 216,
+        "wins": 51,
+        "losses": 165,
+        "net": -967.6513909118514,
+        "netR": -86.92359649601659,
+        "maxDrawdownR": 86.92359649601659,
+        "profitFactor": 0.1644057396322856,
+        "stops": 63,
+        "targetExits": 41,
+        "incomplete": {
+          "status": "HOLDING",
+          "fills": 1
+        }
+      }
+    ]
+  }
+}

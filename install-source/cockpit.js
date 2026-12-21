@@ -10,7 +10,7 @@ const hourMin=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London
 const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
-let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
+let pressTimer=0, j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
 const layers=['robot','levels','trend','wave'];let chapter=0,showAllChecks=false,studyFrames={},studyMarket='',studyKey='',studyCache=null,studyRequested=0,studyPending=null;
 const authored=q=>({time:q.t,open:q.o,high:q.h,low:q.l,close:q.c,volume:q.v??0});
 function showStudy(next){
@@ -108,6 +108,18 @@ function showTape(){
 function showActivity(x,fresh,replay=false){
  if(!x)return;
  currentActivity=x;
+ const pipe=get('gxm-pipeline-state'),spark=get('gxm-signal');
+ const names={scan:'Market check',setup:x.label==='Skip'?'Setup skipped':'Setup recorded',risk:'Risk check',fill:'Paper fill',review:'Paper exit'};
+ const coords={scan:[55,79],setup:[173,30],risk:[298,73],fill:[418,23],review:[541,60]};
+ pipe.textContent=(replay?'Replay · ':'')+(names[x.kind]||x.label);
+ const loc=coords[x.kind];
+ if(loc){spark.style.transform='translate('+loc[0]+'px,'+loc[1]+'px)';spark.removeAttribute('visibility');host.dataset.activeNode=x.kind}
+ if((x.kind==='fill'||x.kind==='review')&&fresh&&x.symbol===symbol){
+  const print=get('gxm-print');clearTimeout(pressTimer);
+  print.textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+x.body;
+  print.dataset.kind=x.kind;print.hidden=false;
+  pressTimer=setTimeout(()=>{print.hidden=true},4200);
+ }
  const market=pair(x.symbol)||x.symbol;
  get('gxc-now-kind').textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+market+(x.symbol===symbol?'':' · OTHER MARKET');
  get('gxc-now').textContent=x.body+' · '+stamp(x.t);
@@ -142,7 +154,7 @@ function syncTape(){
 function stopReplay(){
  if(!replaying)return;
  clearTimeout(replayTimer);replaying=false;
- const b=get('gxc-replay');b.textContent='Replay activity';b.setAttribute('aria-pressed','false');
+ const b=get('gxc-replay');b.textContent='Replay';b.setAttribute('aria-pressed','false');
  showActivity(tape[0],false);reason();
 }
 function replay(){
@@ -179,21 +191,18 @@ function reason(){
 function levels(){
  const confirmed=focusView?.stage==='setup'&&focusView.symbol===symbol?j?.signals?.find(s=>s.id===focusView.id):null;
  const r=picked||liveOpen()||(confirmed?.plan?{...confirmed.plan,type:'setup'}:null),out=[];
- const line=(name,v)=>{if(n(v)){const a=el('div','','gxc-level');a.append(el('span',name),el('strong',px(v)));out.push(a)}};
- if(r){line(r.type==='setup'?'Candidate entry':'Recorded entry',r.entry);line('Stop',r.stop);line('Selected target',r.target);
-  if(Array.isArray(r.exits))r.exits.forEach((v,i)=>line('Target '+(i+1),v));if(r.type!=='setup')line('Recorded exit',r.exitPrice)}
- get('gxc-levels').replaceChildren(...(out.length?out:[el('p','Choose a trade or setup from the journal.','gxc-stamp')]));
- get('gxc-ladder-status').textContent=r?.type==='trade'?'Paper ledger':r?.type==='setup'?'Proposed only':r?'Open paper position':'No trade selected';
+ const closed=r?.status==='CLOSED', setup=r?.type==='setup';
+ const line=(name,v,state,kind)=>{if(n(v)){const a=el('div','','gxm-order');a.dataset.kind=kind;a.append(el('span',name),el('strong',px(v)),el('small',state));out.push(a)}};
+ if(r){
+  line('Target',r.target,closed?'Plan':setup?'Proposed':'Selected','target');
+  line('Entry',r.entry,setup?'Proposed':'Filled','entry');
+  if(Array.isArray(r.exits))r.exits.forEach((v,i)=>{if(v!==r.target)line('Level '+(i+1),v,'Reference','target')});
+  line('Stop',r.stop,closed?'Plan':setup?'Proposed':'Protection','stop');
+  if(!setup)line('Exit',r.exitPrice,'Recorded','exit');
+ }
+ get('gxc-levels').replaceChildren(...(out.length?out:[el('p','No order is active for this market.','gxc-stamp')]));
+ get('gxc-ladder-status').textContent=closed?'Closed paper':setup?'Proposed':r?'Open paper':'Standby';
 }
-const panels={live:get('gxc-live-panel'),paper:get('gxc-paper-panel'),details:get('gxc-detail-panel')};
-function deskPanel(name){
- if(!panels[name])return;
- for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
- for(const b of host.querySelectorAll('[data-desk-panel]'))b.setAttribute('aria-pressed',String(b.dataset.deskPanel===name));
- if(j&&name==='paper')render();
-}
-for(const b of host.querySelectorAll('[data-desk-panel]'))b.onclick=()=>deskPanel(b.dataset.deskPanel);
-
 function render(){
  if(!j)return;const tr=trades(),closed=tr.filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now()));
  const dollar=closed.filter(r=>n(pnl(r))).sort((a,b)=>ms(a.closedAt)-ms(b.closedAt));const net=dollar.length?dollar.reduce((s,r)=>s+pnl(r),0):null;
@@ -225,6 +234,16 @@ function render(){
  get('gxc-check-log').replaceChildren(...checks.slice(0,limit).map(r=>{
   const row=el('div','', 'gxc-check-entry');row.append(el('strong',(pair(r.symbol)||r.symbol)+' · '+stamp(ms(r.checked_at))),el('small',r.detail||'No reason recorded'));return row
  }));
+ const outcomes=decisions().slice(0,72), wall=get('gxm-wall'),wallKey=outcomes.map(r=>r.id+':'+r.checkedAt+':'+r.action).join('|');
+ if(wall.dataset.key!==wallKey){
+  wall.dataset.key=wallKey;
+  wall.replaceChildren(...outcomes.map(r=>{
+   const a=el('button',r.action==='opened'?'＋':'·');a.type='button';a.dataset.result=r.action==='opened'?'opened':'skipped';
+   a.title=(pair(r.symbol)||r.symbol)+' · '+(r.reason||r.action);a.setAttribute('aria-label',a.title);
+   a.onclick=()=>{get('gxm-wall-detail').textContent=a.title;select(r.symbol,{...r,type:'setup'})};return a
+  }));
+ }
+ get('gxm-wall-count').textContent=outcomes.filter(r=>r.action==='opened').length+' opened / '+outcomes.length+' shown';
  const events=feed==='trades'?[...tr].sort((a,b)=>Number(b.status==='OPEN')-Number(a.status==='OPEN')||t0(b)-t0(a)):decisions();
  get('gxc-scope').textContent=feed==='trades'?'Recorded automatic Trinity positions. Tap a row to see its levels.':'Latest recorded outcome per setup. A skip is not a paper fill.';
  get('gxc-events').replaceChildren(...(events.length?events.slice(0,9).map(r=>{
@@ -285,7 +304,7 @@ function draw(){
  const study=current?studyCache:null,visibleStudy=study&&b.length?study.closed.filter(q=>q.time>=b[0].t):[];
  studyPaint(study,visibleStudy);
  plot(get('gxc-price'),(c,w,h)=>{
-  const right=w-76,left=8,top=12,bottom=h-21;
+  const right=w-73,left=8,top=12,bottom=h-56,volumeFloor=h-20;
   c.font='10px system-ui';c.fillStyle='#b5c0de';
   if(!b.length){c.fillText(chartStatus,10,30);return}
   const a=b[0].t,z=b.at(-1).t+frame*60000;
@@ -305,6 +324,12 @@ function draw(){
   const X=t=>left+(t-a)/(z-a)*(right-left),Y=p=>top+(ceil+pad-p)/(ceil-floor+pad*2)*(bottom-top);
   for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;c.strokeStyle='#9aa5ed24';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillStyle='#aebad5';c.fillText(px(ceil+pad-(ceil-floor+2*pad)*i/4).slice(0,10),right+4,y+3)}
   const pin=(t,price,label)=>{const x=X(t),y=Y(price);if(n(x)&&n(y)&&x>=left&&x<=right&&y>=top&&y<=bottom)beacons.push({x,y,label})};
+  const maxVol=Math.max(0,...b.map(q=>q.v||0));
+  if(maxVol>0){
+   c.fillStyle='#a594c9';c.fillText('VOL',left,bottom+15);c.globalAlpha=.46;
+   for(const q of b){const x=X(q.t+frame*30000),vol=(q.v||0)/maxVol*22;c.fillStyle=q.c>=q.o?'#75f5cc':'#ffa49c';c.fillRect(x-1,volumeFloor-vol,3,vol)}
+   c.globalAlpha=1;
+  }
   const width=Math.max(1,Math.min(7,(right-left)*frame*60000/(z-a)*.56));
   for(const q of b){const x=X(q.t+frame*30000);c.fillStyle=c.strokeStyle=q.c>=q.o?'#75f5cc':'#ffa49c';c.beginPath();c.moveTo(x,Y(q.h));c.lineTo(x,Y(q.l));c.stroke();c.fillRect(x-width/2,Math.min(Y(q.o),Y(q.c)),width,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))}
   if(study&&visibleStudy.length){
@@ -326,7 +351,7 @@ function draw(){
    }
    c.restore();
   }
-  for(const [p,label,col] of lines){c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(Math.max(a,overlayAt)),Y(p));c.lineTo(X(endLine),Y(p));c.stroke();c.setLineDash([]);c.fillStyle=col;c.fillText(label,left+3,Y(p)-4)}
+  for(const [p,label,col] of lines){c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(left,Y(p));c.lineTo(X(endLine),Y(p));c.stroke();c.setLineDash([]);c.fillStyle=col;c.fillText(label,left+3,Y(p)-4)}
   if(m?.type==='setup'&&has(anchor)){c.strokeStyle='#9eb4ff';c.setLineDash([3,3]);c.beginPath();c.moveTo(X(anchor),top);c.lineTo(X(anchor),bottom);c.stroke();c.setLineDash([])}
   for(const p of points){
     const x=X(p.t),y=Y(p.v);c.fillStyle=p.kind==='entry'?'#9eb4ff':p.r.pnlR<0?'#ffa49c':'#75f5cc';
@@ -422,7 +447,7 @@ function accept(d){
 window.addEventListener('gx-robot-data',event=>{accept(event.detail);});
 async function refresh(force=false){
  if(!shown()||busy)return;
- if(!force&&j&&Date.now()-robotAt<60000){render();load();return}
+ if(!force&&j&&Date.now()-robotAt<18000){render();load();return}
  busy=true;
  try{
   const res=await fetch('/api/robot',{cache:'no-store',signal:AbortSignal.timeout(11000)}),d=await res.json();
@@ -447,11 +472,12 @@ get('gxc-follow').onclick=()=>{
 for(const v of host.querySelectorAll('[data-step]'))v.onclick=()=>{
  stopReplay();clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
 };
+for(const a of host.querySelectorAll('.gxm-audit'))a.addEventListener('toggle',()=>{if(a.open&&j)render()});
 for(const v of host.querySelectorAll('[data-feed]'))v.onclick=()=>{feed=v.dataset.feed;for(const b of host.querySelectorAll('[data-feed]'))b.setAttribute('aria-pressed',String(b===v));render()};
 new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stopReplay();stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else{stopReplay();stop()}});
 new ResizeObserver(()=>{schedule();if(j){const a=trades().filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now())&&n(pnl(r))).sort((l,r)=>ms(l.closedAt)-ms(r.closedAt));equity(a)}}).observe(host);
-setInterval(()=>refresh(),45000);
+setInterval(()=>refresh(),20000);
 setInterval(()=>{if(!shown()||picked)return;if(socket&&lastFrameAt&&Date.now()-lastFrameAt>20000)socket.close();else if(!socket&&!retryTimer)connect();if(!streamAt||Date.now()-streamAt>35000)load();schedule()},5000);
 setTimeout(()=>refresh(),3500);
 })();

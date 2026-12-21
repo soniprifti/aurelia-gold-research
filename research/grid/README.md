@@ -1,0 +1,23 @@
+# Paper grid candidate — rejected for activation
+
+The reference shows a styled and active grid/DCA desk, not executable strategy rules. This is a separate, original research candidate. It never sends orders and is not imported by production.
+
+At a completed 5-minute close with EMA 20 above EMA 50, closing price at or above EMA 50, and ATR 14 between 0.05% and 0.6% of price, arm one basket. Relative to the close, reserve six long-only bid rungs 0.5 ATR apart, weighted 1:2:3:4:5:6; put the shared stop 4 ATR below the reference. No leverage or added bankroll. Total maximum notional and modeled input costs together do not exceed 1,000 USDT; collective modeled planned-stop loss (including exit costs) does not exceed 25 USDT. Gap stops can exceed modeled risk. Lower untouched rungs expire after one hour; remaining position time-exits after four hours. Basket target is volume-weighted basis plus a 1.85 ATR net allowance, explicitly including modeled entry and exit costs. Basis updates only on fills.
+
+Entry is eligible no earlier than the next 1m candle after the forming signal bar. A touch is assumed to fill at the limit; no queue depth, actual bid/ask, tick ordering or partial-fill proof is available. Stop wins ambiguous minutes; target is prohibited during minutes with new fills. A gap through the stop exits existing size at the open, cancels residual limits; an unopened basket cancels without a fill. One basket at a time. Gaps in minute history cause replay to fail if any basket is open/armed, otherwise indicators warm up again. Through-boundary open baskets are reported, not counted as completed. Marketable stop/time exits and limit fills use the same modeled per-side cost (12.5bp base or 18.75bp stress); that aggregates fees, spread and slippage rather than claiming measured historical execution. Figures sum independent fixed-basis basket results, not compounded account balances; no leverage, funding, reinvestment or equity protection modeled. The one-rung control uses the same entry filters, first rung, stop, costs and exit policy, subject to unit sizing; its deployed exposure differs.
+
+Source: single market BTCUSDT spot from the [exchange's spot public data archive](https://data.binance.vision/?prefix=data/spot/monthly/klines/BTCUSDT/1m/), 2026-08 through 2026-11, 175,680 one-minute candles. Microsecond timestamps are normalized to UTC epoch milliseconds. Spot data is not the reference's perp product or GRACEX’s production exchange pair. Execution statistics are hypothetical and do not prove the video’s claims. No parameter sweep or tuning was done on these results.
+
+August–September base: 348 closed, 161 wins, 187 losses, −421.39 USDT (−92.21R). Later October–November base: 304 closed, 128 wins, 176 losses, −424.51 USDT (−79.98R), profit factor .22. Later stressed: 280 closed, 93 wins, 187 losses, −549.40 USDT (−83.71R), profit factor .15. One-rung control also negative (−889.51 USDT in the later period base case). The later periods each had an unfinished basket not scored. **Do not activate.**
+
+Run: `node --test research/grid/engine.test.mjs` and `node research/grid/backtest.mjs <sorted-minute-csv-paths>`. `result.jsonl` is the full runner summary. Historical candle and chart replay data are not shipped. Any chart replay must disclose that actions are simulated and not the production robot.
+
+SHA-256 of source archives:
+- 2026-08: acab442e02745177063031d402929703ae983715010064b40cf811c4beb843d4
+- 2026-09: 7a021fb5981cfdb1a56457d68fa81360ab27350c981ddfe63112b2322df44b56
+- 2026-10: 17168f260306752e39177a6c038bb8952f52bf08ff20e36d8da6068732621f1c
+- 2026-11: 3df0dc85c91e2bbfa94ffeeb2ad8892361cd53321858765585f4dac472cf20ab
+
+## Limited widened-grid comparison
+
+Before the second evaluation, compare the same six-rung premise with one of: ATR ≥ all-in round-trip percentage, ATR ≥ half that percentage, wider rungs (0.8 ATR) and stop (6 ATR) with net target allowance 2.7 ATR, wider target allowance alone (3.5 ATR), or wider rungs plus half-cost gate. A minimum of 100 completed stressed development baskets and highest net USDT per stressed completion selects a comparison configuration, not a profitable candidate. Every configuration lost on Aug–Sep; the least-negative eligible was wider rungs, −231.44 USDT on 241 completed stressed baskets. Frozen on Oct–Nov, that configuration closed 241 baskets (99 wins, 142 losses) at −231.49 USDT base, and 223 baskets (68 wins, 155 losses) at −312.29 USDT stressed. October–November has already been examined for the original grid; this is a second look, not a pristine holdout. Nothing passed or was promoted. Run `node research/grid/compare.mjs <sorted-minute-csv-paths>` to reproduce `variants.json`.
