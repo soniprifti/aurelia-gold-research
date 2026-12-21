@@ -7,19 +7,19 @@ const read=p=>readFileSync(p,'utf8');
 test('same app origin, five tabs, same live account and private journal escape hatch',()=>{
  const main=read('build-public/index.html'), transport=read('build-public/workspace/robot-transport.js');
  for(const id of ['home-open','chart-open','watch-open','signals-open','paper-open'])assert.ok(main.includes('id="'+id+'"'),id);
- for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.21.5','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
+ for(const path of ['/manifest.json','/phone-alerts.html','/workspace/workspace.js?v=2026.12.21.6','/workspace/installed-controls.js'])assert.ok(main.includes(path),path);
  assert.match(transport,/const LIVE='\/api\/robot'/);
  assert.doesNotMatch(transport,/\bgx-feed\b/);
  assert.match(read('build-public/workspace/robot-desk.js'),/gracex-open-signal/);
  assert.match(read('build-public/workspace/workspace.js'),/\/workspace\/data\/robot-snapshot.json/);
  assert.match(main,/font|workspace\.css/);
- assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.21.5');
+ assert.equal(JSON.parse(read('build-public/release.json')).version,'2026.12.21.6');
  assert.equal(JSON.parse(read('build-public/manifest.json')).start_url,'./index.html');
 });
 test('original engine, service worker and alert enrollment are retained without private research',()=>{
  const a=read('public/index.html'),b=read('build-public/classic.html');
  const runtime=s=>s.match(/<script id="gx-oneview-runtime">([\s\S]*?)<\/script>/)[1];
- assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.21.5'"),runtime(b));
+ assert.equal(runtime(a).replace("VERSION='2026.12.07.20'","VERSION='2026.12.21.6'"),runtime(b));
  assert.ok(b.includes("'sha256-"+createHash('sha256').update(runtime(b)).digest('base64')+"'"));
  assert.match(b,/data-page="journal"/);
  for(const file of ['gracex-sw.js','manifest.json'])assert.equal(read('public/'+file),read('build-public/'+file));
@@ -311,18 +311,35 @@ test('the update check knows its own release version, so it never offers the ins
 test('Home carries the GraceX Intelligence card fed by the shared robot feed',async()=>{
  const {readFile}=await import('node:fs/promises');
  const main=await readFile('build-public/index.html','utf8');
- assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.21.5'));
- assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.21.5'));
+ assert.ok(main.includes('/workspace/live-intel.js?v=2026.12.21.6'));
+ assert.ok(main.includes('/workspace/tab-motion.js?v=2026.12.21.6'));
  const desk=await readFile('build-public/workspace/robot-desk.js','utf8');
  assert.ok(desk.includes("dispatchEvent(new CustomEvent('gx-robot-data'"));
 });
 
 test('in-app Trading Desk extends Home and preserves all workspace routes',()=>{
  const root=read('build-public/index.html');
- assert.ok(root.includes('/workspace/cockpit.js?v=2026.12.21.5'));
- assert.ok(root.includes('/workspace/cockpit-orbit.js?v=2026.12.21.5'));
+ assert.ok(root.includes('/workspace/cockpit.js?v=2026.12.21.6'));
+ assert.ok(root.includes('/workspace/cockpit-orbit.js?v=2026.12.21.6'));
  assert.ok(!root.includes('/workspace/manager-corner.js'));
  const home=root.slice(root.indexOf('<main id="home-page"'),root.indexOf('<main id="chart-page"'));
- for(const id of ['home-title','gx-cockpit','gxc-price','gxc-levels','gxc-reason','gxc-events','gxc-go-live','gxc-follow','gxc-tape','gxc-journal-clock','gxc-orb','gx-home-market-list'])assert.equal(home.split('id="'+id+'"').length,2,id);
+ for(const id of ['home-title','gx-cockpit','gxc-price','gxc-levels','gxc-reason','gxc-events','gxc-go-live','gxc-follow','gxc-tape','gxc-journal-clock','gxc-orb','gxc-focus-context','gx-home-market-list'])assert.equal(home.split('id="'+id+'"').length,2,id);
  for(const id of ['home-open','chart-open','signals-open','watch-open'])assert.equal(root.split('id="'+id+'"').length,2,id);
+});
+
+test('Robot Focus follows an actual open paper position, then a fresh setup, else a stable market',async()=>{
+ const {createRequire}=await import('node:module');
+ const {focus}=createRequire(import.meta.url)('./install-source/cockpit-focus.js');
+ const now=2_000_000;
+ const base={enabled:true,scannerDown:false,lastReadyScan:now-1000,trades:[],
+  scans:[{symbol:'ETHUSD',state:'ready',checked_at:now-10},{symbol:'BTCUSD',state:'ready',checked_at:now-20}],signals:[]};
+ assert.equal(focus(base,'BTCUSD',now).symbol,'BTCUSD');
+ const setup={id:'a',symbol:'ETHUSD',strategy:'trinity',entered:false,status:'confirmed',expiresAt:now+3000,createdAt:now-1000};
+ assert.equal(focus({...base,signals:[setup]},'BTCUSD',now).stage,'setup');
+ const open={id:'b',symbol:'SOLUSD',strategy:'trinity',automatic:true,status:'OPEN',fillAt:now-1000,realOrders:false};
+ assert.equal(focus({...base,signals:[setup],trades:[open]},'BTCUSD',now).symbol,'SOLUSD');
+ assert.equal(focus({...base,signals:[setup],trades:[{...open,realOrders:true}]},'BTCUSD',now).symbol,'ETHUSD');
+ assert.equal(focus({...base,scannerDown:true,signals:[setup]},'BTCUSD',now).symbol,'BTCUSD');
+ assert.equal(focus({...base,signals:[{...setup,expiresAt:now-1}]},'BTCUSD',now).symbol,'BTCUSD');
+ assert.equal(focus({...base,trades:[{...open,fillAt:now+1}]},'BTCUSD',now).symbol,'BTCUSD');
 });
