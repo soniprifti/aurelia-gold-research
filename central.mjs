@@ -1,3 +1,4 @@
+import {shadowAtFill,learningStatus} from './trinity-adapt.mjs';
 import {captureTrinityEntry,gradeTrinityClose,TRINITY_EVIDENCE_VERSION} from './trinity-evidence.mjs';
 import {potentialSetup,confirmationSnapshot,withSignalStatus,alertPayload} from './signal-flow.mjs';
 import {GRACEX,spreadTooWide,INTERVAL_MS,HIGHER_INTERVAL,SCAN_INTERVALS,automaticPaperPlan,paperCooldownUntil,managePaperTrade,quoteMidpoint,autoPaperSignalSide,unifiedAutoPaperSide} from './gracex-core.mjs';
@@ -338,6 +339,11 @@ export async function trinityScan(db,env,symbol,result,now,{enabled=true,send=de
     if(action==='opened'){
      const t={...r.plan,id,symbol,interval:w.tf,strategy:'trinity',status:'OPEN',automatic:true,signalAt:w.at,fillAt:now,openedAt:new Date(now).toISOString(),initialRisk:r.plan.risk,paperRiskUsd:25,costPct:TRINITY.costPct,notes:r.notes,mode:'paper',realOrders:false,strategyVersion:TRINITY_EVIDENCE_VERSION};
      t.entryEvidence=captureTrinityEntry(t,q,now);
+     if(t.entryEvidence)try{
+      const lookback=(await all(db,"SELECT data FROM gx8_trades WHERE status='CLOSED' AND json_extract(data,'$.strategy')='trinity' ORDER BY updated_at DESC LIMIT 60")).map(x=>parse(x.data,null));
+      const opinion=shadowAtFill(t,lookback);if(opinion)t.shadowLearning=opinion;
+     }catch{/* A shadow model must never interrupt the paper strategy. */}
+
      signal={id,symbol,side:w.side,barTime:w.at,createdAt:now,expiresAt:w.expiresAt,entered:true,plan:r.plan,strategy:'trinity',scanner:'TRINITY',scannerInterval:w.tf,scannerAt:w.at,reason:'TRINITY. '+r.decision.reason,checks:[]};
      st.push(db.prepare('INSERT OR IGNORE INTO gx8_trades VALUES(?,?,?,?,?)').bind(id,symbol,'OPEN',now,JSON.stringify(t)),db.prepare('INSERT OR IGNORE INTO gx8_signals VALUES(?,?,?,?)').bind(id,symbol,now,JSON.stringify(signal)));trades.push(t);
     }
@@ -398,7 +404,7 @@ export async function centralStatus(db,now=Date.now()){
  const watching=activeWatchesPublic[0]||null;
  const trinity={mode:TRINITY_MODE,records:(await all(db,'SELECT data FROM gx15_trinity ORDER BY at DESC LIMIT 200')).map(r=>parse(r.data,{}))};
  const trinityPipeline=trinityFunnel((await all(db,"SELECT json_extract(data,'$.action') AS action,json_extract(data,'$.reason') AS reason FROM gx15_trinity WHERE at>?",now-7*864e5)));
- return {trinity,trinityPipeline,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 6 minutes. GraceX Trinity is the robot strategy (paper only).'};
+ return {trinity,trinityPipeline,preview,watching,activeWatches:activeWatchesPublic,watchingCount:activeWatchesPublic.length,activeConfirmedCount:signals.filter(r=>r.status==='confirmed'&&!r.demo).length,enabled:control.enabled===1,catalog:cat?.state||'waiting',marketCount:markets.length,scannedCount:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).length,markets:markets.map(m=>m[0]),scans:scans.filter(r=>markets.some(m=>m[0]===r.symbol)).slice(0,300),lastScan:scans[0]?.checked_at||null,lastReadyScan:lastReady,scannerDown:Number.isFinite(lastReady)&&now-lastReady>SCANNER_DOWN_MS,totals,learning,trinityLearning:learningStatus(trades,now),trades,signals,interval,mode,rotation:'Top '+CRYPTO_LIMIT+' crypto by 24h volume plus open trades. Up to '+SCAN_PER_RUN+' markets per minute, so each one is re-checked about every 6 minutes. GraceX Trinity is the robot strategy (paper only).'};
 }
 // Trinity pipeline: how many Wave setups reached each check, from the robot's own skip reasons (last 7 days).
 // Each skip is counted at the first check it failed; expired setups count at their last check.

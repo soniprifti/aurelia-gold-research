@@ -70,6 +70,7 @@ test('robot: TRINITY paper trade opens once, then closes on 1m candles with 0.2%
  const [r]=await scan(d,ENTER+5000);
  assert.equal(r.action,'opened');assert.equal(r.mode,'PAPER');assert.equal(r.id,`gx8-tri-ETHUSD-${r.tf}-${r.at}-long`);
  let [t]=trades(d);assert.equal(t.strategy,'trinity');assert.equal(t.entry,quote(ENTER).ask);
+ assert.equal(t.shadowLearning.action,'observe');assert.equal(t.shadowLearning.at,t.fillAt);assert.equal(t.shadowLearning.samples,0);
  const evidence=t.entryEvidence;assert.equal(evidence.bid,t.entry);assert.equal(evidence.modeledCostR,.2/100*t.entry/t.risk);
  const sig=JSON.parse(d.sql.prepare('SELECT data FROM gx8_signals').get().data);assert.equal(sig.scanner,'TRINITY');assert.equal(sig.strategy,'trinity');
  assert.equal((await scan(d,ENTER+6e4)).length,0,'an opened signal is not recorded again');

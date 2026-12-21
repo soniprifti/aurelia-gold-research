@@ -240,3 +240,5 @@
 #gxm-signal{transform-box:view-box;transition:transform .65s cubic-bezier(.24,.77,.27,1)}
 .gxm-research{padding:1px 8px 8px;font-size:.75rem;color:#d0c3e9}.gxm-research p{margin:.25rem 0}
 @media(prefers-reduced-motion:reduce){#gxm-signal{transition:none}}
+.gxm-actual .gxc-watch-strip{margin:4px;border:0;box-shadow:none;background:none}.gxm-learn .gxm-research{padding-top:7px}
+#gxm-learn-journal p{border-top:1px solid #ac8ce32a;padding-top:4px;margin-top:5px}
