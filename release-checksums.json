@@ -28,5 +28,8 @@
   "release.json": "9ff553e729ad8f344464dd234026800a3f59910a",
   "shared-summary.js": "b7c26f1335abdd2a04493705475c8865f7211f62",
   "signal-home.css": "07ebcf6ce0b63fcf77137b62aeaeb62073d400e0",
-  "signal-home.js": "9483595344798c36c3ce84fc4260ee742210906f"
+  "signal-home.js": "9483595344798c36c3ce84fc4260ee742210906f",
+  "robot-live.html": "e73cbafe2af845016ac43b9596621f2e4067003d",
+  "robot-live.css": "79290fcb3bf746458f8e4434fc0100e26ba09ff7",
+  "robot-live.js": "2d3280b6fcd0928bfad170b1da32e1de9721c766"
 }
