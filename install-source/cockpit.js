@@ -10,7 +10,7 @@ const hourMin=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London
 const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
-let pressTimer=0, j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
+let pressTimer=0, j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, pricePending=null, focusView=null;
 const layers=['robot','levels','trend','wave'];let chapter=0,showAllChecks=false,studyFrames={},studyMarket='',studyKey='',studyCache=null,studyRequested=0,studyPending=null;
 const authored=q=>({time:q.t,open:q.o,high:q.h,low:q.l,close:q.c,volume:q.v??0});
 function showStudy(next){
@@ -103,25 +103,23 @@ function showTape(){
   };
   a.append(el('i'),b,el('time',stamp(x.t).split(',').at(-1).trim()));return a
  }));
+ if(!tape.length)get('gxc-tape').append(el('li','No recorded paper fills or exits.','gxc-stamp'));
  get('gxc-market-hint').textContent=j?j.scans.length+' latest': '';
 }
-function showActivity(x,fresh,replay=false){
+function showActivity(x,fresh){
  if(!x)return;
  currentActivity=x;
- const pipe=get('gxm-pipeline-state'),spark=get('gxm-signal');
+ const pipe=get('gxm-pipeline-state');
  const names={scan:'Market check',setup:x.label==='Skip'?'Setup skipped':'Setup recorded',risk:'Risk check',fill:'Paper fill',review:'Paper exit'};
- const coords={scan:[55,79],setup:[173,30],risk:[298,73],fill:[418,23],review:[541,60]};
- pipe.textContent=(replay?'Replay · ':'')+(names[x.kind]||x.label);
- const loc=coords[x.kind];
- if(loc){spark.style.transform='translate('+loc[0]+'px,'+loc[1]+'px)';spark.removeAttribute('visibility');host.dataset.activeNode=x.kind}
+ pipe.textContent=names[x.kind]||x.label;
  if((x.kind==='fill'||x.kind==='review')&&fresh&&x.symbol===symbol){
   const print=get('gxm-print');clearTimeout(pressTimer);
-  print.textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+x.body;
+  print.textContent=x.label.toUpperCase()+' · '+x.body;
   print.dataset.kind=x.kind;print.hidden=false;
   pressTimer=setTimeout(()=>{print.hidden=true},4200);
  }
  const market=pair(x.symbol)||x.symbol;
- get('gxc-now-kind').textContent=(replay?'REPLAY · ':'')+x.label.toUpperCase()+' · '+market+(x.symbol===symbol?'':' · OTHER MARKET');
+ get('gxc-now-kind').textContent=x.label.toUpperCase()+' · '+market+(x.symbol===symbol?'':' · OTHER MARKET');
  get('gxc-now').textContent=x.body+' · '+stamp(x.t);
  if(fresh){
    schedule();
@@ -129,7 +127,7 @@ function showActivity(x,fresh,replay=false){
    view.classList.remove('gxc-arrived');requestAnimationFrame(()=>view.classList.add('gxc-arrived'));
    window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:x.kind}}));
  }
- if(follow&&!picked&&x.symbol===symbol&&fresh&&!replay){
+ if(follow&&!picked&&x.symbol===symbol&&fresh){
   setStage(x.kind);reason()
  }
 }
@@ -137,40 +135,18 @@ function syncTape(){
  const events=tapeEvents(),known=tapeMemo.size>0;
  // A burst of scans must not hide a newly recorded fill or exit.
  const unseen=known?events.filter(x=>!tapeMemo.has(x.id)&&x.t>Date.now()-120000):[];
- const fresh=[unseen.find(x=>x.kind==='scan'),unseen.find(x=>x.kind==='setup'),unseen.find(x=>x.kind==='fill'),unseen.find(x=>x.kind==='review')].filter(Boolean).sort((a,b)=>a.t-b.t);
- tape=events.slice(0,12);tapeMemo=new Set(events.map(x=>x.id));showTape();
- get('gxc-replay').disabled=!events.length;
- if(replaying)return;
+ const fresh=[unseen.find(x=>x.kind==='fill'),unseen.find(x=>x.kind==='review')].filter(Boolean).sort((a,b)=>a.t-b.t);
+ tape=events.filter(e=>e.kind==='fill'||e.kind==='review').slice(0,12);tapeMemo=new Set(events.map(x=>x.id));showTape();
+
  if(!shown()||picked||!follow){if(!currentActivity)showActivity(tape[0],false);return}
  clearTimeout(followTimer);let i=0;
  const animate=()=>{
   if(!shown()||!follow||picked)return;
   const next=fresh[i++];
   if(next){showActivity(next,true);followTimer=setTimeout(animate,1850)}
-  else if(!fresh.length)showActivity(tape[0],false);
+  else if(!fresh.length){if(tape[0])showActivity(tape[0],false);else{get('gxc-now').textContent='No paper fill or exit recorded.';get('gxm-pipeline-state').textContent='No paper event'}}
  };
  animate();
-}
-function stopReplay(){
- if(!replaying)return;
- clearTimeout(replayTimer);replaying=false;
- const b=get('gxc-replay');b.textContent='Replay';b.setAttribute('aria-pressed','false');
- showActivity(tape[0],false);reason();
-}
-function replay(){
- if(replaying){stopReplay();return}
- const all=tapeEvents();
- const frames=['scan','setup','fill','review'].map(kind=>all.find(e=>e.kind===kind)).filter(Boolean).sort((a,b)=>a.t-b.t);
- if(!frames.length)return;
- clearTimeout(followTimer);replaying=true;
- const b=get('gxc-replay');b.textContent='Back to live';b.setAttribute('aria-pressed','true');
- let i=0;
- const next=()=>{
-  if(!shown()||i>=frames.length){stopReplay();return}
-  showActivity(frames[i++],true,true);
-  replayTimer=setTimeout(next,2500);
- };
- next();
 }
 function reason(){
  if(!j)return;
@@ -234,16 +210,14 @@ function render(){
  get('gxc-check-log').replaceChildren(...checks.slice(0,limit).map(r=>{
   const row=el('div','', 'gxc-check-entry');row.append(el('strong',(pair(r.symbol)||r.symbol)+' · '+stamp(ms(r.checked_at))),el('small',r.detail||'No reason recorded'));return row
  }));
- const outcomes=decisions().slice(0,72), wall=get('gxm-wall'),wallKey=outcomes.map(r=>r.id+':'+r.checkedAt+':'+r.action).join('|');
- if(wall.dataset.key!==wallKey){
-  wall.dataset.key=wallKey;
-  wall.replaceChildren(...outcomes.map(r=>{
-   const a=el('button',r.action==='opened'?'＋':'·');a.type='button';a.dataset.result=r.action==='opened'?'opened':'skipped';
-   a.title=(pair(r.symbol)||r.symbol)+' · '+(r.reason||r.action);a.setAttribute('aria-label',a.title);
-   a.onclick=()=>{get('gxm-wall-detail').textContent=a.title;select(r.symbol,{...r,type:'setup'})};return a
-  }));
+ const lesson=j.trinityLearning;
+ const title=get('gxm-learn-state'),score=get('gxm-learn-score'),log=get('gxm-learn-journal');
+ if(lesson?.mode==='shadow'){
+  title.textContent=n(lesson.cap)?'Testing a '+lesson.cap.toFixed(2)+'R cost cap':lesson.samples<lesson.minimum?'Learning from verified paper results':'No cost rule has passed the training gate';
+  score.textContent=lesson.samples+' verified closes'+(lesson.samples<lesson.minimum?' / '+lesson.minimum+' needed before testing a change':'')+' · '+(lesson.compared?lesson.compared+' forward comparisons · '+lesson.skipped+' shadow skips · '+lesson.baselineR+'R baseline / '+lesson.candidateR+'R shadow':'No forward comparisons yet')+'. Trinity trades are unchanged.';
+  const labels={cost_flipped_loss:'Costs turned it into a loss',beyond_stop:'Exit beyond stop',price_loss:'Market moved against the trade',win:'Win',near_flat:'Near flat'};
+  log.replaceChildren(...(Array.isArray(lesson.recent)?lesson.recent.slice(0,3).map(r=>el('p',(pair(r.symbol)||r.symbol)+' · '+(labels[r.outcome]||'Closed')+' · '+r.netR+'R net'+(r.decision?' · shadow '+r.decision:''))):[]));
  }
- get('gxm-wall-count').textContent=outcomes.filter(r=>r.action==='opened').length+' opened / '+outcomes.length+' shown';
  const events=feed==='trades'?[...tr].sort((a,b)=>Number(b.status==='OPEN')-Number(a.status==='OPEN')||t0(b)-t0(a)):decisions();
  get('gxc-scope').textContent=feed==='trades'?'Recorded automatic Trinity positions. Tap a row to see its levels.':'Latest recorded outcome per setup. A skip is not a paper fill.';
  get('gxc-events').replaceChildren(...(events.length?events.slice(0,9).map(r=>{
@@ -277,7 +251,7 @@ function syncFocus(){
 }
 function select(s,r,user=true){
  if(!pair(s))return;
- if(user){stopReplay();mode(false)}
+ if(user){mode(false)}
  symbol=s;picked=r;setStage(r?.type==='trade'?'review':r?'setup':'scan');
  if(r)get('gxc-focus-context').textContent='Reviewing a recorded '+(r.type==='trade'?'paper trade':'setup');
  for(const b of host.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step));
@@ -363,20 +337,10 @@ function draw(){
   }
   if(m?.type==='trade'){
    for(const p of points)pin(p.t,p.v,p.kind==='entry'?'Recorded paper entry':'Recorded paper exit');
-  }else if(!m&&(chapter===0||replaying)){
+  }else if(!m&&chapter===0){
    const action=currentActivity?.symbol===symbol?currentActivity:null;
-   const event=action&&(replaying||now-action.t<15000)&&points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
+   const event=action&&now-action.t<15000&&points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
    if(event){beacons.length=0;pin(event.t,event.v,event.kind==='entry'?'Recorded paper entry':'Recorded paper exit')}
-   else if(!replaying&&chapter===0){
-    const check=recent(),t=ms(check?.checked_at);
-    const bar=b.find(q=>t>=q.t&&t<q.t+frame*60000);
-    // A saved scan is a timestamp, not a fill. Pin it to the candle time on the chart floor.
-    if(bar){
-     const x=X(t),y=bottom-13;
-     c.strokeStyle='#bda2ff80';c.setLineDash([2,5]);c.beginPath();c.moveTo(x,top);c.lineTo(x,y);c.stroke();c.setLineDash([]);
-     beacons.push({x,y,label:'Recorded market check',key:t});
-    }
-   }
   }
   c.fillStyle='#9ca9c9';c.fillText(hourMin(a),left,h-6);c.fillText(hourMin(z),right-34,h-6);
  });
@@ -460,22 +424,22 @@ showStudy(0);
 get('gxc-study-auto').onclick=()=>showStudy(0);
 for(const btn of host.querySelectorAll('[data-study]'))btn.onclick=()=>showStudy(layers.indexOf(btn.dataset.study));
 get('gxc-check-more').onclick=()=>{showAllChecks=!showAllChecks;render()};
-get('gxc-replay').onclick=replay;
+
 get('gxc-go-live').onclick=()=>select(symbol,null);
 get('gxc-refresh').onclick=()=>refresh(true);
 get('gxc-full-chart').onclick=()=>window.dispatchEvent(new CustomEvent('gracex:cockpit-chart-request',{detail:{symbol}}));
 get('gxc-follow').onclick=()=>{
- stopReplay();if(follow){mode(false);reason();return}
+ if(follow){mode(false);reason();return}
  mode(true);if(picked)select(symbol,null,false);
  syncFocus();render();showActivity(tape[0],false);
 };
 for(const v of host.querySelectorAll('[data-step]'))v.onclick=()=>{
- stopReplay();clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
+ clearTimeout(followTimer);setStage(v.dataset.step);reason();window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:v.dataset.step}}));
 };
 for(const a of host.querySelectorAll('.gxm-audit'))a.addEventListener('toggle',()=>{if(a.open&&j)render()});
 for(const v of host.querySelectorAll('[data-feed]'))v.onclick=()=>{feed=v.dataset.feed;for(const b of host.querySelectorAll('[data-feed]'))b.setAttribute('aria-pressed',String(b===v));render()};
-new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stopReplay();stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
-document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else{stopReplay();stop()}});
+new MutationObserver(()=>{if(shown()){if(j){render();load()}else setTimeout(()=>refresh(),3500);schedule()}else{stop()}}).observe(page,{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('visibilitychange',()=>{if(shown()){refresh();schedule()}else{stop()}});
 new ResizeObserver(()=>{schedule();if(j){const a=trades().filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now())&&n(pnl(r))).sort((l,r)=>ms(l.closedAt)-ms(r.closedAt));equity(a)}}).observe(host);
 setInterval(()=>refresh(),20000);
 setInterval(()=>{if(!shown()||picked)return;if(socket&&lastFrameAt&&Date.now()-lastFrameAt>20000)socket.close();else if(!socket&&!retryTimer)connect();if(!streamAt||Date.now()-streamAt>35000)load();schedule()},5000);
