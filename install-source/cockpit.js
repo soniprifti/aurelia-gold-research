@@ -10,25 +10,26 @@ const hourMin=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London
 const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
-let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
-const layers=['levels','trend','wave'];let chapter=0,automaticStudy=true,studyFrames={},studyMarket='',studyKey='',studyCache=null,studyRequested=0,studyPending=null,studyCue=0;
+let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
+const layers=['robot','levels','trend','wave'];let chapter=0,showAllChecks=false,studyFrames={},studyMarket='',studyKey='',studyCache=null,studyRequested=0,studyPending=null;
 const authored=q=>({time:q.t,open:q.o,high:q.h,low:q.l,close:q.c,volume:q.v??0});
 function showStudy(next){
  chapter=next;host.dataset.study=layers[next];
+ get('gxc-study-auto').setAttribute('aria-pressed',String(next===0));
  for(const btn of host.querySelectorAll('[data-study]'))btn.setAttribute('aria-pressed',String(btn.dataset.study===layers[next]));
  schedule();
 }
-function syncStudyMode(on){
- automaticStudy=on;get('gxc-study-auto').setAttribute('aria-pressed',String(on));get('gxc-study-auto').textContent=on?'Auto on':'Auto';
-}
 function studyPaint(part,visible){
  const caption=get('gxc-study-caption'),summary=get('gxc-study-summary'),detail=get('gxc-study-detail');
- if(!part){caption.textContent=picked?'Historical view · showing saved trade levels.':'Waiting for closed candles.';summary.textContent='No current reading';detail.replaceChildren();return}
+ const followChecks=layers[chapter]==='robot';
+ const check=recent();
+ const robotCaption=picked?'Saved record · chart marker follows its recorded timestamp.':check?'Last '+(pair(check.symbol)||check.symbol)+' check · '+stamp(ms(check.checked_at))+' · '+(check.detail||'No reason recorded.'):'Waiting for a saved robot check on this market.';
+ if(!part){caption.textContent=followChecks?robotCaption:picked?'Historical view · showing saved trade levels.':'Waiting for closed candles.';summary.textContent='No current reading';detail.replaceChildren();return}
  const f=frame+'m', key=layers[chapter];
  const hi=visible.reduce((a,b)=>!a||b.high>a.high?b:a,null),lo=visible.reduce((a,b)=>!a||b.low<a.low?b:a,null);
  const trend=part.lines.map(x=>x.points.at(-1)?.[1]),dir=trend.every(n)?trend[0]>trend[1]?'Fast EMA above slow':trend[0]<trend[1]?'Fast EMA below slow':'EMAs even':'Waiting for EMA history';
  const r=part.read,w=r?.wave;
- const msgs={levels:hi&&lo?'Visible closed candles · High '+px(hi.high)+' · Low '+px(lo.low):'Waiting for visible closed candles.',
+ const msgs={robot:robotCaption,levels:hi&&lo?'Visible closed candles · High '+px(hi.high)+' · Low '+px(lo.low):'Waiting for visible closed candles.',
   trend:f+' closed candles · '+dir+' · EMA 20 '+px(trend[0])+' / 50 '+px(trend[1]),
   wave:w?w.tf+' '+w.side+' Supertrend flip · Wave line '+px(w.entry)+' · invalidation '+px(w.stop):part.wave.points.length?'5m Supertrend · '+(r?'no qualifying flip in the current window.':'waiting for full Trinity context.'):'Waiting for 5m Wave data.'};
  if(caption.textContent!==msgs[key])caption.textContent=msgs[key];
@@ -184,7 +185,15 @@ function levels(){
  get('gxc-levels').replaceChildren(...(out.length?out:[el('p','Choose a trade or setup from the journal.','gxc-stamp')]));
  get('gxc-ladder-status').textContent=r?.type==='trade'?'Paper ledger':r?.type==='setup'?'Proposed only':r?'Open paper position':'No trade selected';
 }
-host.querySelector('.gxc-results').addEventListener('toggle',()=>{if(j)render()});
+const panels={live:get('gxc-live-panel'),paper:get('gxc-paper-panel'),details:get('gxc-detail-panel')};
+function deskPanel(name){
+ if(!panels[name])return;
+ for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
+ for(const b of host.querySelectorAll('[data-desk-panel]'))b.setAttribute('aria-pressed',String(b.dataset.deskPanel===name));
+ if(j&&name==='paper')render();
+}
+for(const b of host.querySelectorAll('[data-desk-panel]'))b.onclick=()=>deskPanel(b.dataset.deskPanel);
+
 function render(){
  if(!j)return;const tr=trades(),closed=tr.filter(r=>r.status==='CLOSED'&&ms(r.closedAt)&&day(ms(r.closedAt))===day(Date.now()));
  const dollar=closed.filter(r=>n(pnl(r))).sort((a,b)=>ms(a.closedAt)-ms(b.closedAt));const net=dollar.length?dollar.reduce((s,r)=>s+pnl(r),0):null;
@@ -209,11 +218,14 @@ function render(){
    dot.dataset.latest=String(i===0&&Date.now()-ms(r.checked_at)<120000);return dot;
   }));
  }
- get('gxc-check-log').replaceChildren(...[...j.scans].sort((a,b)=>ms(b.checked_at)-ms(a.checked_at)).slice(0,30).map(r=>{
+ const limit=showAllChecks?30:5;
+ get('gxc-check-more').hidden=checks.length<=5;
+ get('gxc-check-more').textContent=showAllChecks?'Show fewer checks':'Show all '+checks.length+' checks';
+ get('gxc-check-more').setAttribute('aria-expanded',String(showAllChecks));
+ get('gxc-check-log').replaceChildren(...checks.slice(0,limit).map(r=>{
   const row=el('div','', 'gxc-check-entry');row.append(el('strong',(pair(r.symbol)||r.symbol)+' · '+stamp(ms(r.checked_at))),el('small',r.detail||'No reason recorded'));return row
  }));
- if(ready&&ready!==lastReady){const core=host.querySelector('.gxc-core');core.classList.remove('is-new');requestAnimationFrame(()=>core.classList.add('is-new'));lastReady=ready}
- const events=feed==='trades'?tr:decisions();
+ const events=feed==='trades'?[...tr].sort((a,b)=>Number(b.status==='OPEN')-Number(a.status==='OPEN')||t0(b)-t0(a)):decisions();
  get('gxc-scope').textContent=feed==='trades'?'Recorded automatic Trinity positions. Tap a row to see its levels.':'Latest recorded outcome per setup. A skip is not a paper fill.';
  get('gxc-events').replaceChildren(...(events.length?events.slice(0,9).map(r=>{
   const a=el('button','','gxc-event'), trade=feed==='trades', val=pnl(r);a.type='button';a.setAttribute('aria-current',String(r.id===picked?.id&&picked?.type===(trade?'trade':'setup')));
@@ -305,7 +317,7 @@ function draw(){
      const x=X(q.time+frame*30000),y=Y(v);c.strokeStyle=c.fillStyle=col;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,y);c.lineTo(right,y);c.stroke();c.setLineDash([]);
      c.beginPath();c.arc(x,y,3,0,7);c.fill();c.fillText(label,Math.min(right-27,x+6),Math.min(bottom-3,Math.max(top+10,y-4)));
     }
-   }else for(const layer of currentLayer==='trend'?study.lines:[study.wave]){
+   }else if(currentLayer!=='robot')for(const layer of currentLayer==='trend'?study.lines:[study.wave]){
     const points=layer.points.filter(([t])=>t>=a&&t<=z);
     if(points.length<2)continue;
     const [t,p]=points.at(-1);pin(t,p,currentLayer==='wave'?'5m Supertrend':layer===study.lines[0]?'EMA 20':'EMA 50');
@@ -326,16 +338,26 @@ function draw(){
   }
   if(m?.type==='trade'){
    for(const p of points)pin(p.t,p.v,p.kind==='entry'?'Recorded paper entry':'Recorded paper exit');
-  }else if(!m&&currentActivity?.symbol===symbol&&(replaying||now-currentActivity.t<5000)){
-   const action=currentActivity;
-   const event=points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
+  }else if(!m&&(chapter===0||replaying)){
+   const action=currentActivity?.symbol===symbol?currentActivity:null;
+   const event=action&&(replaying||now-action.t<15000)&&points.find(p=>p.r.id===action.record&&((p.kind==='entry'&&action.kind==='fill')||(p.kind==='exit'&&action.kind==='review')));
    if(event){beacons.length=0;pin(event.t,event.v,event.kind==='entry'?'Recorded paper entry':'Recorded paper exit')}
+   else if(!replaying&&chapter===0){
+    const check=recent(),t=ms(check?.checked_at);
+    const bar=b.find(q=>t>=q.t&&t<q.t+frame*60000);
+    // A saved scan is a timestamp, not a fill. Pin it to the candle time on the chart floor.
+    if(bar){
+     const x=X(t),y=bottom-13;
+     c.strokeStyle='#bda2ff80';c.setLineDash([2,5]);c.beginPath();c.moveTo(x,top);c.lineTo(x,y);c.stroke();c.setLineDash([]);
+     beacons.push({x,y,label:'Recorded market check',key:t});
+    }
+   }
   }
   c.fillStyle='#9ca9c9';c.fillText(hourMin(a),left,h-6);c.fillText(hourMin(z),right-34,h-6);
  });
  const canvas=get('gxc-price');
  const pinned=beacons[0]?.label.startsWith('Recorded')?'record':layers[chapter];
- window.dispatchEvent(new CustomEvent('gracex:chart-pilot',{detail:{key:[symbol,picked?.id??'',pinned].join(':'),points:beacons,
+ window.dispatchEvent(new CustomEvent('gracex:chart-pilot',{detail:{key:[symbol,picked?.id??'',pinned,beacons[0]?.key??''].join(':'),points:beacons,
    width:canvas.clientWidth,height:canvas.clientHeight}}));
  const clock=streamAt?stamp(streamAt):snapshot?stamp(snapshot):null;
  const fresh=streamAt&&Date.now()-streamAt<35000;
@@ -409,23 +431,13 @@ async function refresh(force=false){
  finally{busy=false}
  load(force);
 }
-syncStudyMode(true);showStudy(0);
-get('gxc-study-auto').onclick=()=>syncStudyMode(!automaticStudy);
-for(const btn of host.querySelectorAll('[data-study]'))btn.onclick=()=>{
- syncStudyMode(false);showStudy(layers.indexOf(btn.dataset.study));
- window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:btn.dataset.study==='levels'?'scan':'setup'}}));
-};
-setInterval(()=>{
- if(!shown()||picked||!automaticStudy||replaying||!studyCache?.closed.length||host.dataset.gxVisible!=='true')return;
- showStudy((chapter+1)%layers.length);
- if(Date.now()-studyCue>6500){
-  studyCue=Date.now();
-  window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:chapter===0?'scan':'setup'}}));
- }
-},7200);
+showStudy(0);
+get('gxc-study-auto').onclick=()=>showStudy(0);
+for(const btn of host.querySelectorAll('[data-study]'))btn.onclick=()=>showStudy(layers.indexOf(btn.dataset.study));
+get('gxc-check-more').onclick=()=>{showAllChecks=!showAllChecks;render()};
 get('gxc-replay').onclick=replay;
 get('gxc-go-live').onclick=()=>select(symbol,null);
-get('gxc-refresh').onclick=()=>refresh(true);get('gxc-all-signals').onclick=()=>get('signals-open')?.click();
+get('gxc-refresh').onclick=()=>refresh(true);
 get('gxc-full-chart').onclick=()=>window.dispatchEvent(new CustomEvent('gracex:cockpit-chart-request',{detail:{symbol}}));
 get('gxc-follow').onclick=()=>{
  stopReplay();if(follow){mode(false);reason();return}
