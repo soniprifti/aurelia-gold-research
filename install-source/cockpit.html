@@ -1,9 +1,6 @@
-<section id="gx-cockpit" aria-labelledby="home-title">
-<div class="gxc-chamber">
-<header class="gxc-head gxc-title"><div><p class="gxc-kicker">GRACEX INTELLIGENCE / TRINITY</p><h1 id="home-title" tabindex="-1">Mission Control</h1></div><span class="gxc-mode"><i></i> PAPER ONLY</span></header>
-</div>
-<div class="gxc-main">
-<section class="gxc-card gxc-chart-card"><div class="gxc-head gxc-scene-instrument">
+<section id="gx-cockpit" class="gxc-onedesk" aria-labelledby="home-title">
+<header class="gxc-head gxc-title"><div><p class="gxc-kicker">GRACEX / TRINITY</p><h1 id="home-title" tabindex="-1">Mission Control</h1></div><span class="gxc-mode"><i></i> PAPER ONLY</span></header>
+<div class="gxc-head gxc-scene-instrument">
  <div><p class="gxc-kicker" id="gxc-chart-kicker">MARKET CHART</p><h2 id="gxc-symbol">BTC/USD</h2><p id="gxc-focus-context" class="gxc-stamp">Waiting for robot focus</p></div>
  <div><output id="gxc-last-price" class="gxc-live-price">—</output><span class="gxc-stamp" id="gxc-price-state">Waiting for candles</span></div>
 </div>
@@ -26,13 +23,16 @@
  </svg>
 </div>
 </div>
-<div class="gxc-study" aria-label="Chart analysis">
-<div class="gxc-study-row"><strong>GX analysis</strong><button type="button" id="gxc-study-auto" class="gxc-small" aria-pressed="true">Auto</button><button type="button" class="gxc-small" data-study="levels" aria-pressed="false">Levels</button><button type="button" class="gxc-small" data-study="trend" aria-pressed="false">EMA</button><button type="button" class="gxc-small" data-study="wave" aria-pressed="false">Wave</button></div>
-<p id="gxc-study-caption">Waiting for closed candles.</p>
-<details class="gxc-study-checks"><summary>Trinity checks <span id="gxc-study-summary">Waiting for frames</span></summary><div id="gxc-study-detail"></div></details>
+<div class="gxc-chart-footer"><span id="gxc-chart-note">Waiting for market data.</span><div class="gxc-actions"><button type="button" class="gxc-small" id="gxc-go-live" hidden>Back to live</button><button type="button" class="gxc-small" id="gxc-full-chart">Full Chart</button></div></div>
+
+<div class="gxc-desk-switch" aria-label="Dashboard view">
+ <button type="button" data-desk-panel="live" aria-controls="gxc-live-panel" aria-pressed="true">Robot live</button>
+ <button type="button" data-desk-panel="paper" aria-controls="gxc-paper-panel" aria-pressed="false">Paper trades</button>
+ <button type="button" data-desk-panel="details" aria-controls="gxc-detail-panel" aria-pressed="false">Checks</button>
 </div>
+<div class="gxc-desk-pane" id="gxc-live-panel">
 <div class="gxc-watch-strip" aria-live="polite" aria-atomic="true"><div class="gxc-watch-copy"><p class="gxc-kicker" id="gxc-now-kind">LAST RECORDED ACTION</p><p id="gxc-now">Waiting for robot records.</p></div><button type="button" id="gxc-follow" aria-pressed="true" class="gxc-small">Robot focus</button></div>
-<div class="gxc-scene-controls"><p class="gxc-kicker">DECISION PATH</p><button type="button" id="gxc-replay" class="gxc-small" aria-pressed="false" disabled>Replay activity</button></div>
+<details class="gxc-reason-drawer"><summary>Why this decision?</summary><div class="gxc-scene-controls"><p class="gxc-kicker">DECISION PATH</p><button type="button" id="gxc-replay" class="gxc-small" aria-pressed="false" disabled>Replay activity</button></div>
 <div class="gxc-stages" aria-label="Explore the robot’s decisions">
  <button type="button" data-step="scan" aria-pressed="true">Scan</button>
  <button type="button" data-step="setup" aria-pressed="false">Setup</button>
@@ -41,13 +41,22 @@
  <button type="button" data-step="review" aria-pressed="false">Review</button>
 </div>
 <p id="gxc-reason" class="gxc-reason" aria-live="polite">Waiting for recorded robot activity.</p>
-<div class="gxc-chart-footer"><span id="gxc-chart-note">Waiting for market data.</span><div class="gxc-actions"><button type="button" class="gxc-small" id="gxc-go-live" hidden>Back to live</button><button type="button" class="gxc-small" id="gxc-full-chart">Full Chart</button></div></div>
-<details class="gxc-ladder"><summary>Price ladder <span id="gxc-ladder-status">No trade selected</span></summary><div id="gxc-levels"></div></details>
-</section></div>
-<details class="gxc-backstage"><summary>Desk details <span>Market checks, paper results and history</span></summary><section class="gxc-card gxc-intel"><div class="gxc-head"><div><p class="gxc-kicker">MARKET PULSE</p><h2 id="gxc-health">Checking…</h2></div><button type="button" id="gxc-refresh" class="gxc-small">Refresh</button></div><p class="gxc-stamp" id="gxc-checked">No scan received yet.</p><p class="gxc-stamp" id="gxc-journal-clock">No ledger response yet.</p>
-<div class="gxc-radar"><div class="gxc-radar-head"><span>Scan map</span><small>Latest saved check per market</small></div><div id="gxc-scan-map" aria-hidden="true"></div><div class="gxc-radar-legend"><span><i></i>Ready</span><span><i></i>Waiting</span><span><i></i>Unverified</span></div></div><ol id="gxc-tape" class="gxc-tape" aria-label="Latest recorded activity"></ol><details class="gxc-ladder gxc-market-list"><summary>Markets checked <span id="gxc-market-hint"></span></summary><div id="gxc-markets" class="gxc-markets" aria-label="Last reported market checks"></div><div id="gxc-check-log"></div></details></section>
-<details class="gxc-results"><summary>Paper session results <span>Net P&amp;L · positions · win/loss</span></summary><div class="gxc-overview"><section class="gxc-pnl"><span class="gxc-kicker">TODAY · UK</span><strong id="gxc-net">—</strong><span id="gxc-net-meta">Closed paper P&amp;L</span><canvas id="gxc-pnl-line" aria-label="Cumulative paper profit and loss for the available records today" role="img"></canvas></section>
-<div class="gxc-stat"><b id="gxc-open">—</b><span>Open</span></div><div class="gxc-stat"><b id="gxc-wl">—</b><span>Wins / losses</span></div><div class="gxc-stat"><b id="gxc-market-count">—</b><span>Markets checked</span></div></div></details>
-<section class="gxc-card gxc-journal"><div class="gxc-head"><h2>Activity journal</h2><button type="button" id="gxc-all-signals" class="gxc-small">Signals</button></div><div class="gxc-filter" aria-label="Journal filters"><button type="button" data-feed="trades" aria-pressed="true">Paper trades</button><button type="button" data-feed="decisions" aria-pressed="false">Setup decisions</button></div><p class="gxc-stamp" id="gxc-scope"></p><div id="gxc-events"></div></section>
+<div class="gxc-study" aria-label="Chart analysis">
+<div class="gxc-study-row"><strong>GX analysis</strong><button type="button" id="gxc-study-auto" class="gxc-small" aria-pressed="true">Robot</button><button type="button" class="gxc-small" data-study="levels" aria-pressed="false">Levels</button><button type="button" class="gxc-small" data-study="trend" aria-pressed="false">EMA</button><button type="button" class="gxc-small" data-study="wave" aria-pressed="false">Wave</button></div>
+<p id="gxc-study-caption">Waiting for closed candles.</p>
+<details class="gxc-study-checks"><summary>Trinity checks <span id="gxc-study-summary">Waiting for frames</span></summary><div id="gxc-study-detail"></div></details>
+</div>
 </details>
+</div>
+<div class="gxc-desk-pane" id="gxc-paper-panel" hidden>
+<div class="gxc-results"><div class="gxc-overview"><section class="gxc-pnl"><span class="gxc-kicker">TODAY · UK</span><strong id="gxc-net">—</strong><span id="gxc-net-meta">Closed paper P&amp;L</span><canvas id="gxc-pnl-line" aria-label="Cumulative paper profit and loss for the available records today" role="img"></canvas></section>
+<div class="gxc-stat"><b id="gxc-open">—</b><span>Open</span></div><div class="gxc-stat"><b id="gxc-wl">—</b><span>Wins / losses</span></div><div class="gxc-stat"><b id="gxc-market-count">—</b><span>Markets checked</span></div></div></div>
+<section class="gxc-card gxc-journal"><div class="gxc-head"><h2>Paper journal</h2></div><div class="gxc-filter" aria-label="Journal filters"><button type="button" data-feed="trades" aria-pressed="true">Paper trades</button><button type="button" data-feed="decisions" aria-pressed="false">Setup decisions</button></div><p class="gxc-stamp" id="gxc-scope"></p><div id="gxc-events"></div></section><details class="gxc-ladder"><summary>Price ladder <span id="gxc-ladder-status">No trade selected</span></summary><div id="gxc-levels"></div></details>
+
+</div>
+<div class="gxc-desk-pane gxc-backstage" id="gxc-detail-panel" hidden>
+<section class="gxc-card gxc-intel"><div class="gxc-head"><div><p class="gxc-kicker">SCANNER STATUS</p><h2 id="gxc-health">Checking…</h2></div><button type="button" id="gxc-refresh" class="gxc-small">Refresh</button></div><p class="gxc-stamp" id="gxc-checked">No scan received yet.</p><p class="gxc-stamp" id="gxc-journal-clock">No ledger response yet.</p>
+<div class="gxc-radar"><div class="gxc-radar-head"><span>Scan map</span><small>Latest per market</small></div><div id="gxc-scan-map" aria-hidden="true"></div><div class="gxc-radar-legend"><span><i></i>Ready</span><span><i></i>Waiting</span><span><i></i>Unverified</span></div></div><ol id="gxc-tape" class="gxc-tape" aria-label="Latest recorded activity"></ol><details class="gxc-ladder gxc-market-list"><summary>Markets checked <span id="gxc-market-hint"></span></summary><div id="gxc-markets" class="gxc-markets" aria-label="Last reported market checks"></div><div id="gxc-check-log"></div><button type="button" class="gxc-small" id="gxc-check-more" aria-controls="gxc-check-log" aria-expanded="false" hidden>Show more checks</button></details></section>
+
+</div>
 </section>

@@ -166,3 +166,24 @@
 .gxc-screen .gxc-pilot svg{animation-name:gxc-chart-hover;filter:drop-shadow(0 0 8px #ad81ffb0)}
 @keyframes gxc-chart-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.gxc-screen .gxc-pilot svg{animation:none}}
+
+#gxc-check-more:not([hidden]){margin-top:8px}
+
+/* One surface, one chart. Secondary views swap underneath instead of stacking. */
+#gx-cockpit.gxc-onedesk{margin:8px 0 14px;padding:12px;border:1px solid #9d7fda61;border-radius:19px;
+ background:radial-gradient(ellipse at 88% 0%,#6f41a344,transparent 50%),linear-gradient(160deg,#181229,#141425 54%,#171529);
+ box-shadow:0 8px 28px #07081366}
+.gxc-onedesk .gxc-title{padding:0 2px 9px;border-bottom:1px solid #aa8fdb35}
+.gxc-onedesk .gxc-title h1{font-size:clamp(1.42rem,6vw,2.1rem)}
+.gxc-onedesk .gxc-scene-instrument{min-height:0;padding:8px 2px}
+.gxc-onedesk .gxc-screen>.gxc-chart{height:clamp(225px,38svh,438px)}
+.gxc-onedesk .gxc-chart-footer{min-height:34px;gap:5px;padding:4px 0 5px}
+.gxc-onedesk .gxc-chart-footer>span{font-size:.68rem}
+.gxc-desk-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#0f1023;border:1px solid #ab90fb3c;border-radius:11px;margin-top:2px}
+#gx-cockpit .gxc-desk-switch button{padding:6px 3px;min-height:34px;white-space:nowrap;font-size:.76rem;border:1px solid transparent;background:transparent;border-radius:8px}
+#gx-cockpit .gxc-desk-switch button[aria-pressed=true]{background:#342850;border-color:#ac97f193;color:#f6ecff;box-shadow:inset 0 0 12px #a178f750}
+.gxc-desk-pane{padding-top:4px}.gxc-desk-pane[hidden],.gxc-legacy-home[hidden]{display:none!important}
+.gxc-reason-drawer>summary{cursor:pointer;padding:5px 6px;font-size:.78rem;color:#d9c7f8}
+.gxc-onedesk .gxc-study{margin-top:6px}.gxc-onedesk .gxc-intel,.gxc-onedesk .gxc-journal,.gxc-onedesk .gxc-results{background:none;border:0;box-shadow:none;margin:0;padding:9px 2px}
+.gxc-onedesk .gxc-journal h2,.gxc-onedesk #gxc-health{font-size:1.08rem}
+.gxc-onedesk .gxc-backstage{margin:0;border:0;background:none;box-shadow:none}

@@ -29,7 +29,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const output='build-public';
-const version='2026.12.21.10';
+const version='2026.12.21.11';
 const bundle=JSON.parse(gunzipSync(Buffer.from((await readFile('workspace-bundle.b64','utf8')).trim(),'base64'),{maxOutputLength:2_000_000}));
 const update=(s,a,b)=>{assert.equal(s.split(a).length,2,'Missing or ambiguous workspace anchor: '+a.slice(0,80));return s.replace(a,()=>b);};
 const legacy=await readFile('public/index.html','utf8');
@@ -186,7 +186,7 @@ const homeEnd=main.indexOf('</main>',homeInner);
 assert.ok(homeStart>=0&&homeInner>homeStart&&homeEnd>homeInner);
 const cockpit=await readFile('install-source/cockpit.html','utf8');
 const oldHome=update(main.slice(homeInner,homeEnd),'id="home-title"','id="gx-classic-home-title"');
-main=main.slice(0,homeInner)+cockpit+'<details class="gxc-guide"><summary>Market overview and guides</summary>'+oldHome+'</details>'+main.slice(homeEnd);
+main=main.slice(0,homeInner)+cockpit+'<div hidden class="gxc-legacy-home">'+oldHome+'</div>'+main.slice(homeEnd);
 main=update(main,'</head>','<link rel="stylesheet" href="/workspace/cockpit.css?v='+version+'"><script defer src="/workspace/cockpit-focus.js?v='+version+'"></script><script type="module" src="/workspace/cockpit.js?v='+version+'"></script><script defer src="/workspace/cockpit-flight.js?v='+version+'"></script></head>');
 bundle['cockpit.js']=(await readFile('install-source/cockpit.js','utf8')).replace("'./cockpit-study.js'","'./cockpit-study.js?v="+version+"'");
 bundle['cockpit-study.js']=(await readFile('install-source/cockpit-study.js','utf8')).replace("'./trinity.js'","'./trinity.js?v="+version+"'");
