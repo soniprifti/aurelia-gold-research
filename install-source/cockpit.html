@@ -16,6 +16,11 @@
 </div>
 <canvas class="gxc-chart" id="gxc-price" aria-label="Market candles and recorded paper entry, stop, target and exit" role="img"></canvas>
 </div>
+<div class="gxc-study" aria-label="Chart analysis">
+<div class="gxc-study-row"><strong>GX analysis</strong><button type="button" id="gxc-study-auto" class="gxc-small" aria-pressed="true">Auto</button><button type="button" class="gxc-small" data-study="levels" aria-pressed="false">Levels</button><button type="button" class="gxc-small" data-study="trend" aria-pressed="false">EMA</button><button type="button" class="gxc-small" data-study="wave" aria-pressed="false">Wave</button></div>
+<p id="gxc-study-caption">Waiting for closed candles.</p>
+<details class="gxc-study-checks"><summary>Trinity checks <span id="gxc-study-summary">Waiting for frames</span></summary><div id="gxc-study-detail"></div></details>
+</div>
 <div class="gxc-watch-strip" aria-live="polite" aria-atomic="true"><div class="gxc-watch-copy"><p class="gxc-kicker" id="gxc-now-kind">LAST RECORDED ACTION</p><p id="gxc-now">Waiting for robot records.</p></div><button type="button" id="gxc-follow" aria-pressed="true" class="gxc-small">Robot focus</button></div>
 <div class="gxc-scene-controls"><p class="gxc-kicker">DECISION PATH</p><button type="button" id="gxc-replay" class="gxc-small" aria-pressed="false" disabled>Replay activity</button></div>
 <div class="gxc-stages" aria-label="Explore the robot’s decisions">

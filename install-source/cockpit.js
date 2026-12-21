@@ -1,3 +1,4 @@
+import {chartFrames,normalizeOHLC,visualStudy} from './cockpit-study.js';
 (()=>{
 const get=x=>document.getElementById(x), host=get('gx-cockpit'), page=get('home-page');if(!host||!page)return;
 const el=(tag,txt='',cls='')=>{const a=document.createElement(tag);a.textContent=txt;if(cls)a.className=cls;return a};
@@ -10,6 +11,53 @@ const day=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'num
 const pair=x=>typeof x==='string'&&/^[A-Z0-9]{2,14}USD$/.test(x)?x.slice(0,-3)+'/USD':null;
 const pnl=r=>n(r?.pnlR)&&n(r?.paperRiskUsd)?r.pnlR*r.paperRiskUsd:null;
 let j, picked=null, symbol='BTCUSD', feed='trades', step='scan', busy=false, token=0, socket, frame=1, marks=[], chartStatus='Loading market data', lastReady=0, robotAt=0, snapshot=0, streamAt=0, chartKey='', raf=0, socketUp=false, retryTimer=0, delay=1000, lastFrameAt=0, follow=true, tapeMemo=new Set(), tape=[], followTimer=0, currentActivity=null, replayTimer=0, replaying=false, pricePending=null, focusView=null;
+const layers=['levels','trend','wave'];let chapter=0,automaticStudy=true,studyFrames={},studyMarket='',studyKey='',studyCache=null,studyRequested=0,studyPending=null,studyCue=0;
+const authored=q=>({time:q.t,open:q.o,high:q.h,low:q.l,close:q.c,volume:q.v??0});
+function showStudy(next){
+ chapter=next;host.dataset.study=layers[next];
+ for(const btn of host.querySelectorAll('[data-study]'))btn.setAttribute('aria-pressed',String(btn.dataset.study===layers[next]));
+ schedule();
+}
+function syncStudyMode(on){
+ automaticStudy=on;get('gxc-study-auto').setAttribute('aria-pressed',String(on));get('gxc-study-auto').textContent=on?'Auto on':'Auto';
+}
+function studyPaint(part,visible){
+ const caption=get('gxc-study-caption'),summary=get('gxc-study-summary'),detail=get('gxc-study-detail');
+ if(!part){caption.textContent=picked?'Historical view · showing saved trade levels.':'Waiting for closed candles.';summary.textContent='No current reading';detail.replaceChildren();return}
+ const f=frame+'m', key=layers[chapter];
+ const hi=visible.reduce((a,b)=>!a||b.high>a.high?b:a,null),lo=visible.reduce((a,b)=>!a||b.low<a.low?b:a,null);
+ const trend=part.lines.map(x=>x.points.at(-1)?.[1]),dir=trend.every(n)?trend[0]>trend[1]?'Fast EMA above slow':trend[0]<trend[1]?'Fast EMA below slow':'EMAs even':'Waiting for EMA history';
+ const r=part.read,w=r?.wave;
+ const msgs={levels:hi&&lo?'Visible closed candles · High '+px(hi.high)+' · Low '+px(lo.low):'Waiting for visible closed candles.',
+  trend:f+' closed candles · '+dir+' · EMA 20 '+px(trend[0])+' / 50 '+px(trend[1]),
+  wave:w?w.tf+' '+w.side+' Supertrend flip · Wave line '+px(w.entry)+' · invalidation '+px(w.stop):part.wave.points.length?'5m Supertrend · '+(r?'no qualifying flip in the current window.':'waiting for full Trinity context.'):'Waiting for 5m Wave data.'};
+ if(caption.textContent!==msgs[key])caption.textContent=msgs[key];
+ const label=r?'Chart estimate · '+r.confirm.score+'/8':part.missing.length?'Waiting · '+part.missing.join(' / '):'Waiting for current price';
+ if(summary.textContent!==label)summary.textContent=label;
+ const lines=r?[
+  'Chart estimate using Trinity rules and the displayed price; not a robot execution decision.',
+  ...['15m','30m','1h','4h'].map(tf=>{const b=r.bias.rows[tf];return tf+' bias · '+b.direction+' · '+b.phase+' · '+b.strength}),
+  'Confirm · '+r.confirm.boxes.map(b=>b.key+' '+(b.ok?'✓':'–')).join(' · '),
+  '15m volume · '+r.confirm.volume.ratio.toFixed(2)+'× average',
+  'Wave · '+r.decision.reason
+ ]:['Needs consecutive closed candles for every required frame and a current chart price. The latest recorded robot action remains separate.'];
+ const fingerprint=lines.join('|');if(detail.dataset.study!==fingerprint){detail.dataset.study=fingerprint;detail.replaceChildren(...lines.map(x=>el('p',x)))}
+}
+async function loadStudy(){
+ if(!shown()||picked||!pair(symbol))return;
+ if(studyMarket!==symbol){studyPending?.abort();studyPending=null;studyRequested=0;studyMarket=symbol;studyFrames={};studyKey='';studyCache=null}
+ if(studyPending||Date.now()-studyRequested<90000)return;
+ const market=symbol,controller=new AbortController();studyPending=controller;studyRequested=Date.now();
+ const timer=setTimeout(()=>controller.abort(),9500);
+ const results=await Promise.allSettled(Object.entries(chartFrames).map(async([tf,iv])=>{
+  const u=new URL('https://api.kraken.com/0/public/OHLC');u.searchParams.set('pair',market);u.searchParams.set('interval',String(iv));
+  const rsp=await fetch(u,{signal:controller.signal});if(!rsp.ok)throw Error('Market data unavailable');
+  return [tf,normalizeOHLC(await rsp.json())];
+ }));
+ clearTimeout(timer);if(studyPending!==controller)return;
+ studyPending=null;if(market!==symbol||!shown()||picked)return;
+ studyFrames=Object.fromEntries(results.flatMap(x=>x.status==='fulfilled'?[x.value]:[]));studyKey='';schedule();
+}
 const shown=()=>!page.hidden&&!document.hidden;
 const t0=r=>ms(r?.fillAt)||ms(r?.openedAt);
 const trades=()=>j.trades.filter(x=>x.automatic===true&&x.strategy==='trinity'&&x.realOrders!==true).sort((a,b)=>t0(b)-t0(a));
@@ -210,6 +258,18 @@ function draw(){
  let b=marks;
  if(anchor){const unit=frame*60000;b=b.filter(x=>x.t>=anchor-unit*36&&x.t<=Math.max(end,anchor+unit*24)+unit*5)}
  else b=b.slice(-76);
+ const now=Date.now(),current=!m&&studyMarket===symbol;
+ const closedTime=Math.floor(now/(frame*60000))*frame*60000;
+ const closed=marks.filter(q=>q.t<closedTime);
+ const fp=closed.at(-1),tail=fp?[fp.t,fp.o,fp.h,fp.l,fp.c,fp.v].join(':'):'';
+ const quote=b.at(-1)?.c,priceOK=(streamAt&&now-streamAt<45000||snapshot&&now-snapshot<45000)&&b.at(-1)?.t>=now-150000;
+ const closedKey=current?[symbol,frame,closedTime,closed.length,tail,priceOK?Math.floor(now/5000):'no-price'].join(':'):'';
+ // Reuse the indicators within one closed-candle window; only the latest price comparison can change.
+ if(current&&(closedKey!==studyKey||!studyCache)){
+  studyKey=closedKey;studyCache=visualStudy({bars:marks.map(authored),frames:studyFrames,now,mark:priceOK?quote:null,step:frame*60000});
+ }
+ const study=current?studyCache:null,visibleStudy=study&&b.length?study.closed.filter(q=>q.time>=b[0].t):[];
+ studyPaint(study,visibleStudy);
  plot(get('gxc-price'),(c,w,h)=>{
   const right=w-76,left=8,top=12,bottom=h-21;
   c.font='10px system-ui';c.fillStyle='#b5c0de';
@@ -232,6 +292,23 @@ function draw(){
   for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;c.strokeStyle='#9aa5ed24';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillStyle='#aebad5';c.fillText(px(ceil+pad-(ceil-floor+2*pad)*i/4).slice(0,10),right+4,y+3)}
   const width=Math.max(1,Math.min(7,(right-left)*frame*60000/(z-a)*.56));
   for(const q of b){const x=X(q.t+frame*30000);c.fillStyle=c.strokeStyle=q.c>=q.o?'#75f5cc':'#ffa49c';c.beginPath();c.moveTo(x,Y(q.h));c.lineTo(x,Y(q.l));c.stroke();c.fillRect(x-width/2,Math.min(Y(q.o),Y(q.c)),width,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))}
+  if(study&&visibleStudy.length){
+   c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
+   const currentLayer=layers[chapter];
+   if(currentLayer==='levels'){
+    const high=visibleStudy.reduce((k,q)=>q.high>k.high?q:k),low=visibleStudy.reduce((k,q)=>q.low<k.low?q:k);
+    for(const [q,v,label,col] of [[high,high.high,'HIGH','#ffd39b'],[low,low.low,'LOW','#88e7ff']]){
+     const x=X(q.time+frame*30000),y=Y(v);c.strokeStyle=c.fillStyle=col;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,y);c.lineTo(right,y);c.stroke();c.setLineDash([]);
+     c.beginPath();c.arc(x,y,3,0,7);c.fill();c.fillText(label,Math.min(right-27,x+6),Math.min(bottom-3,Math.max(top+10,y-4)));
+    }
+   }else for(const layer of currentLayer==='trend'?study.lines:[study.wave]){
+    const points=layer.points.filter(([t])=>t>=a&&t<=z);
+    if(points.length<2)continue;
+    c.lineWidth=1.5;c.strokeStyle=layer.color;c.beginPath();
+    points.forEach(([t,p],i)=>i?c.lineTo(X(t),Y(p)):c.moveTo(X(t),Y(p)));c.stroke();
+   }
+   c.restore();
+  }
   for(const [p,label,col] of lines){c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(Math.max(a,overlayAt)),Y(p));c.lineTo(X(endLine),Y(p));c.stroke();c.setLineDash([]);c.fillStyle=col;c.fillText(label,left+3,Y(p)-4)}
   if(m?.type==='setup'&&has(anchor)){c.strokeStyle='#9eb4ff';c.setLineDash([3,3]);c.beginPath();c.moveTo(X(anchor),top);c.lineTo(X(anchor),bottom);c.stroke();c.setLineDash([])}
   for(const p of points){
@@ -246,7 +323,6 @@ function draw(){
  });
  const clock=streamAt?stamp(streamAt):snapshot?stamp(snapshot):null;
  const fresh=streamAt&&Date.now()-streamAt<35000;
- const quote=b.at(-1)?.c;
  get('gxc-last-price').textContent=n(quote)?px(quote):'—';
  get('gxc-price-state').textContent=picked?(snapshot?'Trade history':'No verified history'):fresh?'Live market':socketUp?'Waiting for next tick':snapshot?'Snapshot · reconnecting':'No verified price';
  get('gxc-chart-note').textContent=b.length?(picked?'Historical candles · live mode is paused for this record.':(clock?'Price received '+clock+' · ':'')+'▲ paper entry · ● exit. Recent records only.'):chartStatus;
@@ -264,7 +340,7 @@ function connect(){
    if(v.channel!=='ohlc'||v.type!=='update')return;
    for(const a of v.data||[])if(a.symbol===s){
     const t=Date.parse(a.interval_begin),now=Date.now();const q=candle(t,a.open,a.high,a.low,a.close);
-    if(q&&t<=now+2000&&now-t<120000){marks=[...marks.filter(m=>m.t!==q.t),q].sort((l,r)=>l.t-r.t).slice(-100);streamAt=now;socketUp=true;delay=1000}
+    if(q&&t<=now+2000&&now-t<120000){marks=[...marks.filter(m=>m.t!==q.t),{...q,v:n(a.volume)&&a.volume>=0?a.volume:0}].sort((l,r)=>l.t-r.t).slice(-144);streamAt=now;socketUp=true;delay=1000}
    }schedule()
   }catch{}};
   ws.onerror=()=>ws.close();ws.onclose=()=>{if(socket!==ws)return;socket=null;socketUp=false;streamAt=0;schedule();
@@ -276,6 +352,7 @@ function candle(t,o,h,l,c){return [t,o,h,l,c].every(n)&&l>0&&l<=Math.min(o,c)&&h
 async function load(reset=false){
  if(!shown())return;
  const r=picked,s=pair(symbol);if(!s)return;
+ if(!r)loadStudy();
  const anchor=r?.type==='trade'?t0(r):ms(r?.at)||ms(r?.checkedAt);
  const age=anchor?Date.now()-anchor:0;
  const key=s+':'+(r?.id||'now');if(!reset&&pricePending?.key===key)return;
@@ -285,10 +362,10 @@ async function load(reset=false){
  chartStatus='Loading market data';schedule();if(!r)connect();
  try{
   const u=new URL('https://api.kraken.com/0/public/OHLC');u.searchParams.set('pair',s.replace('/',''));u.searchParams.set('interval',String(frame));
-  u.searchParams.set('since',String(Math.floor(((anchor||Date.now())-frame*60000*80)/1000)));
+  u.searchParams.set('since',String(Math.floor(((anchor||Date.now())-frame*60000*(r?80:140))/1000)));
   const resp=await fetch(u,{signal:AbortSignal.timeout(9000)}),d=await resp.json();if(gen!==token)return;
   const x=Object.entries(d.result||{}).filter(([k,v])=>k!=='last'&&Array.isArray(v));if(!resp.ok||d.error?.length||x.length!==1)throw Error();
-  const rest=x[0][1].map(v=>candle(+v[0]*1000,+v[1],+v[2],+v[3],+v[4])).filter(Boolean);
+  const rest=x[0][1].flatMap(v=>{const q=candle(+v[0]*1000,+v[1],+v[2],+v[3],+v[4]);return q&&n(+v[6])&&+v[6]>=0?[{...q,v:+v[6]}]:[]});
   marks=[...new Map((streamAt>=started?[...rest,...marks]:rest).map(x=>[x.t,x])).values()].sort((k,l)=>k.t-l.t);snapshot=Date.now();
   chartStatus='No exchange candles for this trade window.';
  }catch{if(gen!==token)return;chartStatus='Market price feed unavailable.'}
@@ -316,6 +393,20 @@ async function refresh(force=false){
  finally{busy=false}
  load(force);
 }
+syncStudyMode(true);showStudy(0);
+get('gxc-study-auto').onclick=()=>syncStudyMode(!automaticStudy);
+for(const btn of host.querySelectorAll('[data-study]'))btn.onclick=()=>{
+ syncStudyMode(false);showStudy(layers.indexOf(btn.dataset.study));
+ window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:btn.dataset.study==='levels'?'scan':'setup'}}));
+};
+setInterval(()=>{
+ if(!shown()||picked||!automaticStudy||replaying||!studyCache?.closed.length||host.dataset.gxVisible!=='true')return;
+ showStudy((chapter+1)%layers.length);
+ if(Date.now()-studyCue>6500){
+  studyCue=Date.now();
+  window.dispatchEvent(new CustomEvent('gracex:cockpit-pulse',{detail:{kind:chapter===0?'scan':'setup'}}));
+ }
+},7200);
 get('gxc-replay').onclick=replay;
 get('gxc-go-live').onclick=()=>select(symbol,null);
 get('gxc-refresh').onclick=()=>refresh(true);get('gxc-all-signals').onclick=()=>get('signals-open')?.click();

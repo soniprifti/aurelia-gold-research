@@ -147,3 +147,10 @@
 .gxc-scene-controls{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:1px 0}
 #gxc-cockpit #gxc-replay{min-height:32px;background:#261e3d;padding:3px 8px}
 #gxc-cockpit #gxc-replay:disabled{opacity:.55;cursor:default}
+.gxc-study{margin-top:6px;padding:6px 8px 3px;border:1px solid #8f73d654;border-radius:10px;background:linear-gradient(115deg,#261a42,#161629)}
+.gxc-study-row{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.gxc-study-row strong{margin-right:auto;font-size:.72rem;color:#e7d5ff}
+#gx-cockpit .gxc-study button{min-height:34px;font-size:.67rem;padding:2px 5px}
+#gx-cockpit .gxc-study button[aria-pressed=true]{color:#fff1cf;border-color:#e5b976;background:#372849}
+#gxc-study-caption{color:#f2dcbd;font-size:.72rem;margin-top:4px!important;min-height:1.45em}
+.gxc-study-checks{margin:3px 0 0;font-size:.72rem;color:#d8cbf7}.gxc-study-checks>summary{cursor:pointer;min-height:29px;padding-block:5px}.gxc-study-checks>summary span{margin-left:5px;color:#adacd3;font-size:.65rem}
+#gxc-study-detail p{padding:4px 0;border-block-start:1px solid #c7acff26}
