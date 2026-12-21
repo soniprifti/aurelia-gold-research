@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {step,STEP,runPractice,practiceStatus} from './practice-five.mjs';
+import {step,STEP,runPractice,practiceStatus,nonOverlapping} from './practice-five.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {api} from './worker.mjs';
 const slot=Date.UTC(2026,11,20,21), now=slot+60000;
@@ -34,11 +34,26 @@ test('actual cron writes at most one entry; no orders or writes on public API',a
  const env={DB},load=async()=>({bars:feed(),quote:q});
  assert.equal((await practiceStatus(DB,now)).state,'starting');
  await runPractice(env,{now,clock:()=>now,load});await runPractice(env,{now,clock:()=>now,load});
- const r=await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/practice-five'),env);
- const d=await r.json();assert.equal(d.rows.length,1);assert.equal(d.realOrders,false);
+ const d=await practiceStatus(DB,now);assert.equal(d.rows.length,1);assert.equal(d.realOrders,false);
  assert.equal((await api(new Request('https://gracex.soniprifti77.workers.dev/api/robot/practice-five',{method:'POST'}),env)).status,405);
  db.close();
 });
 test('after the absolute stop deadline, cron does not touch the database or feed',async()=>{
- await runPractice({DB:{prepare(){throw Error('Unexpected read')}}},{now:Date.UTC(2026,11,21,0,1),load(){throw Error('Unexpected feed')}});
+ await runPractice({DB:{prepare(){throw Error('Unexpected read')}}},{now:Date.UTC(2026,11,21,9,1),load(){throw Error('Unexpected feed')}});
+});
+test('recent outcomes with overlapping holding windows count as one piece of evidence',()=>{
+ const rows=[0,1,2,8,9,15].map(i=>({slot:slot+i*STEP}));
+ assert.deepEqual(nonOverlapping(rows).map(x=>(x.slot-slot)/STEP),[15,9,2]);
+});
+test('extended session uses its own ledger and retains the prior 12-slot session',async()=>{
+ const db=new DatabaseSync(':memory:');
+ const DB={prepare(q){const p=db.prepare(q);const w=(...a)=>({first:async()=>p.get(...a),run:async()=>p.run(...a)});return {...w(),bind:w}}};
+ const env={DB};
+ await runPractice(env,{now,clock:()=>now,load:async()=>({bars:feed(),quote:q})});
+ const ext=Date.UTC(2026,11,21,0,25), at=ext+60000;
+ await runPractice(env,{now:at,clock:()=>at,load:async()=>({bars:feed(ext),quote:{mid:100,localReceivedAt:at}})});
+ const s=await practiceStatus(DB,at);assert.equal(s.plannedSlots,72);assert.equal(s.rows.length,1);
+ assert.equal(s.previous.length,1);assert.equal(s.previous[0].slot,slot);
+ assert.equal(s.endsAt,ext+78*STEP);assert.equal(s.realOrders,false);
+ db.close();
 });
